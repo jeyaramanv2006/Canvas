@@ -306,6 +306,34 @@ export async function initDB() {
       recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (invoice_id) REFERENCES invoices(id)
     );
+
+    -- 9. Clients & Prospects Table (Batch 3 Refrens CRM)
+    CREATE TABLE IF NOT EXISTS clients (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE,
+      client_type TEXT DEFAULT 'Prospect',
+      industry TEXT DEFAULT 'Education',
+      phone TEXT,
+      email TEXT,
+      country TEXT DEFAULT 'IN',
+      currency TEXT DEFAULT 'INR',
+      status TEXT DEFAULT 'Active',
+      trust_score INTEGER DEFAULT 95,
+      contact_person TEXT,
+      designation TEXT,
+      gstin TEXT,
+      pan TEXT,
+      gst_state TEXT DEFAULT '33 - Tamil Nadu',
+      address_street TEXT,
+      city TEXT,
+      state TEXT DEFAULT 'Tamil Nadu',
+      pincode TEXT,
+      shipping_address TEXT,
+      notes TEXT,
+      custom_fields TEXT DEFAULT '{}',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables
@@ -388,6 +416,150 @@ export async function initDB() {
     }
   } catch (tagSyncErr) {
     console.warn('Note: Refrens Import tag synchronization:', tagSyncErr.message);
+  }
+
+  // ── Seed Initial Clients & Prospects (Batch 3 Refrens CRM) ───────────────
+  try {
+    await seedClientsData(db);
+  } catch (clientSeedErr) {
+    console.error('Error seeding CRM clients:', clientSeedErr);
+  }
+}
+
+async function seedClientsData(db) {
+  try {
+    const countRow = await db.prepare('SELECT COUNT(*) as count FROM clients').get();
+    if (Number(countRow ? countRow.count : 0) > 0) return;
+
+    // Collect unique client institutions from invoices, quotations, and master_schools
+    const invoiceSchools = await db.prepare(`
+      SELECT DISTINCT school_name, phone, district, contact_person 
+      FROM invoices 
+      WHERE school_name IS NOT NULL AND TRIM(school_name) != ''
+    `).all() || [];
+
+    const quoteSchools = await db.prepare(`
+      SELECT DISTINCT school_name, phone, district, contact_person 
+      FROM quotations 
+      WHERE school_name IS NOT NULL AND TRIM(school_name) != ''
+    `).all() || [];
+
+    const masterSchools = await db.prepare(`
+      SELECT DISTINCT school_name, district, contact_person, phone 
+      FROM master_schools 
+      WHERE school_name IS NOT NULL AND TRIM(school_name) != ''
+      LIMIT 25
+    `).all() || [];
+
+    const clientMap = new Map();
+
+    // 1. Invoices -> type 'Client'
+    for (const inv of invoiceSchools) {
+      const name = inv.school_name.trim();
+      if (!clientMap.has(name)) {
+        clientMap.set(name, {
+          name,
+          client_type: 'Client',
+          phone: inv.phone || '+91 94431 82910',
+          email: `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@muruganschools.edu.in`,
+          contact_person: inv.contact_person || 'Principal / Correspondent',
+          designation: 'Principal',
+          city: inv.district || 'Chennai',
+          address_street: `${name} Campus, Main Road`,
+          pincode: '600001'
+        });
+      }
+    }
+
+    // 2. Quotations -> if already exists keep 'Client', else 'Prospect'
+    for (const q of quoteSchools) {
+      const name = q.school_name.trim();
+      if (!clientMap.has(name)) {
+        clientMap.set(name, {
+          name,
+          client_type: 'Prospect',
+          phone: q.phone || '+91 98420 54120',
+          email: `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@gmail.com`,
+          contact_person: q.contact_person || 'Administrator',
+          designation: 'Correspondent',
+          city: q.district || 'Tirunelveli',
+          address_street: `${name} Campus, Educational Zone`,
+          pincode: '627001'
+        });
+      } else {
+        const existing = clientMap.get(name);
+        if (q.contact_person && (!existing.contact_person || existing.contact_person === 'Principal / Correspondent')) {
+          existing.contact_person = q.contact_person;
+        }
+        if (q.phone && (!existing.phone || existing.phone === '-')) {
+          existing.phone = q.phone;
+        }
+      }
+    }
+
+    // 3. Master schools -> add remaining up to 30
+    for (const ms of masterSchools) {
+      const name = ms.school_name.trim();
+      if (!clientMap.has(name) && clientMap.size < 30) {
+        clientMap.set(name, {
+          name,
+          client_type: 'Prospect',
+          phone: ms.phone || '+91 94422 10982',
+          email: `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@edu.in`,
+          contact_person: ms.contact_person || 'Headmistress',
+          designation: 'Principal',
+          city: ms.district || 'Madurai',
+          address_street: `${name} Campus, School Road`,
+          pincode: '625001'
+        });
+      }
+    }
+
+    let seq = 1;
+    const stmt = db.prepare(`
+      INSERT INTO clients (
+        id, name, client_type, industry, phone, email, country, currency,
+        status, trust_score, contact_person, designation, gstin, pan,
+        gst_state, address_street, city, state, pincode, shipping_address,
+        notes, custom_fields
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const [_, cl] of clientMap) {
+      const id = `CLT-${String(seq++).padStart(4, '0')}`;
+      const stateCode = '33';
+      const panBase = `AAACM${String(seq * 382).padStart(4, '0')}K`;
+      const gstin = `${stateCode}${panBase}1Z4`;
+
+      await stmt.run(
+        id,
+        cl.name,
+        cl.client_type,
+        'Education',
+        cl.phone,
+        cl.email,
+        'IN',
+        'INR',
+        'Active',
+        92 + (seq % 7), // Trust score 92% - 98%
+        cl.contact_person,
+        cl.designation,
+        gstin,
+        panBase,
+        '33 - Tamil Nadu',
+        cl.address_street,
+        cl.city,
+        'Tamil Nadu',
+        cl.pincode,
+        `${cl.address_street}, ${cl.city}, Tamil Nadu - ${cl.pincode}`,
+        cl.client_type === 'Client' ? 'Verified active educational client with recurring uniform orders' : 'Prospective institution engaged during field canvassing campaign',
+        JSON.stringify({ primaryBranch: cl.city, tier: cl.client_type === 'Client' ? 'A+' : 'Standard' })
+      );
+    }
+
+    console.log(`[ClientsSeeder] Initialized ${clientMap.size} clients & prospects in CRM`);
+  } catch (err) {
+    console.error('[ClientsSeeder] Error initializing clients:', err.message);
   }
 }
 

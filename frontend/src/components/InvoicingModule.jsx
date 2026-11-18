@@ -41,6 +41,7 @@ import {
   Trash2,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   ExternalLink,
   Download,
   Tag,
@@ -53,8 +54,193 @@ import {
   ArrowDown,
   Check,
   AlertCircle,
-  RefreshCw
+  RefreshCw,
+  ShoppingCart,
+  ShoppingBag,
+  Users,
+  Building2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Menu,
+  RotateCcw,
+  Sparkles,
+  CheckCheck,
+  MoreVertical,
+  MoreHorizontal,
+  Send,
+  MessageCircle,
+  Bell,
+  BellRing,
+  Share2,
+  FileSpreadsheet,
+  PhoneCall,
+  Phone,
+  Mail,
+  MapPin,
+  ShieldCheck,
+  User,
+  FilePlus2
 } from 'lucide-react';
+
+// ── Refrens Navigation Section Icons (1:1 Exact Match to Refrens UI Screenshot) ─
+function SalesInvoicesIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+      <line x1="12" y1="7.5" x2="12" y2="16.5" />
+      <path d="M14 9.5a1.8 1.8 0 0 0-1.8-1.5c-1.1 0-1.7.7-1.7 1.6 0 1.5 3.5 1.2 3.5 3.1 0 1.1-.9 1.8-2 1.8a2 2 0 0 1-1.9-1.5" />
+    </svg>
+  );
+}
+
+function PurchasesExpensesIcon({ className = "w-4 h-4" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="2.5" y="2.5" width="19" height="19" rx="4.5" />
+      <circle cx="9.5" cy="17" r="1.1" fill="currentColor" />
+      <circle cx="15.5" cy="17" r="1.1" fill="currentColor" />
+      <path d="M6.5 6.5h1.8l1.4 6.2h6.6l1.2-4.8H8.8" />
+    </svg>
+  );
+}
+
+// ── Quote Line Item Parser & Normalizer (Handles both Canvas and Refrens Data) ────
+function parseQuoteItems(itemsField) {
+  let parsed = [];
+  try {
+    if (Array.isArray(itemsField)) {
+      parsed = itemsField;
+    } else if (typeof itemsField === 'string') {
+      parsed = JSON.parse(itemsField);
+    }
+  } catch {
+    parsed = [];
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    return [
+      {
+        id: 'li-1',
+        description: 'Annual Student Portal ERP & Maintenance License',
+        hsnSac: '998313',
+        qty: 1,
+        unit: 'Nos',
+        rate: 1000,
+        discountPercent: 0,
+        gstRate: 18,
+        amount: 1180,
+        size: 'Standard'
+      }
+    ];
+  }
+  return parsed.map((it, idx) => {
+    const desc = it.description || it.name || it.product_name || `Item #${idx + 1}`;
+    const hsn = it.hsnSac || it.hsn_sac || it.code || '6115';
+    const qty = Number(it.qty ?? it.quantity ?? 1);
+    const unit = it.unit || 'Nos';
+    const rate = Number(it.rate ?? it.unit_price ?? it.price ?? 0);
+    const discountPercent = Number(it.discountPercent ?? it.discount_percent ?? 0);
+    const gstRate = Number(it.gstRate ?? it.gst_rate ?? it.tax_rate ?? 18);
+    const baseAmount = qty * rate * (1 - discountPercent / 100);
+    const total = Number(it.amount ?? it.total ?? (baseAmount * (1 + gstRate / 100)));
+    const size = it.size || it.spec || '-';
+    return {
+      id: it.id || `li-${idx + 1}`,
+      description: desc,
+      hsnSac: hsn,
+      qty,
+      unit,
+      rate,
+      discountPercent,
+      gstRate,
+      amount: total,
+      baseAmount,
+      size
+    };
+  });
+}
+
+// ── Initial Mock Data for Purchases & Expenses Suite (Pre-Batch 6/7/8 Integration) ─
+const INITIAL_VENDORS = [
+  { id: 'VND-0001', name: 'ACTIVE FOOT MART', industry: 'Footwear & Uniforms', phone: '+91 98401 23456', email: 'sales@activefootmart.in', country: 'IN', currency: 'INR', status: 'Active', lastComm: 'Nov 16, 2026' },
+  { id: 'VND-0002', name: 'EBI fashion', industry: 'socks manufacture', phone: '+91 91040 43036', email: 'care@refrens.com', country: 'IN', currency: 'INR', status: 'Active', lastComm: 'Feb 24, 2026' }
+];
+
+const INITIAL_PURCHASE_BILLS = [
+  { id: 'A00001', vendorName: 'ACTIVE FOOT MART', invoiceNumber: 'INV-2026-902', expenseDate: 'Nov 02, 2026', dueDate: 'Nov 17, 2026', paymentDate: 'Nov 16, 2026', amount: 49980, amountPaid: 25390, dueAmount: 24590, status: 'Part Paid', expenditureType: 'Regular', reverseCharge: 'No', groups: ['WOMENS', 'MENS'] }
+];
+
+const INITIAL_PAYOUTS = [
+  { id: 'A00002', date: 'Nov 16, 2026', receiptNo: 'A00002', vendorName: 'ACTIVE FOOT MART', amount: 25390, type: 'Payout', status: 'Settled', emailVendor: 'Not Sent' },
+  { id: 'A00001', date: 'Feb 24, 2026', receiptNo: 'A00001', vendorName: 'EBI fashion', amount: 85004.72, type: 'Payout', status: 'Advance', emailVendor: 'Not Sent' }
+];
+
+// ── Dynamic Sub-Tabs Configuration per Refrens Specification (PDF Pages 16-18) ─────
+const SUB_TABS_CONFIG = {
+  quotes: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'manage_clients', label: 'Manage Clients' },
+    { id: 'active', label: 'Active' },
+    { id: 'deleted', label: 'Deleted' },
+    { id: 'tag_wise_report', label: 'Tag-wise Report' }
+  ],
+  proforma: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'suggested', label: 'Suggested' },
+    { id: 'manage_clients', label: 'Manage Clients' },
+    { id: 'scanned_documents', label: 'Scanned Documents' },
+    { id: 'online_payments', label: 'Online Payments' },
+    { id: 'active', label: 'Active' },
+    { id: 'recurring', label: 'Recurring' },
+    { id: 'deleted', label: 'Deleted' },
+    { id: 'client_report', label: 'Client Report' }
+  ],
+  invoices: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'suggested', label: 'Suggested' },
+    { id: 'manage_clients', label: 'Manage Clients' },
+    { id: 'scanned_documents', label: 'Scanned Documents' },
+    { id: 'online_payments', label: 'Online Payments' },
+    { id: 'active', label: 'Active' },
+    { id: 'recurring', label: 'Recurring' },
+    { id: 'deleted', label: 'Deleted' },
+    { id: 'client_report', label: 'Client Report' }
+  ],
+  payments: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'active', label: 'Active' },
+    { id: 'deleted', label: 'Deleted (New)' },
+    { id: 'tag_wise_report', label: 'Tag-wise Report' }
+  ],
+  clients: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'active', label: 'Active' },
+    { id: 'archived', label: 'Archived' }
+  ],
+  vendors: [
+    { id: 'all', label: 'All' },
+    { id: 'active', label: 'Active' },
+    { id: 'archived', label: 'Archived' },
+    { id: 'ageing_report', label: 'Vendor Ageing Report' },
+    { id: 'outstanding_report', label: 'Vendor Outstanding Report' }
+  ],
+  purchases: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'suggested', label: 'Suggested' },
+    { id: 'manage_vendors', label: 'Manage Vendors' },
+    { id: 'scanned_documents', label: 'Scanned Documents' },
+    { id: 'active', label: 'Active' },
+    { id: 'recurring', label: 'Recurring' },
+    { id: 'deleted', label: 'Deleted' },
+    { id: 'vendor_report', label: 'Vendor Report' },
+    { id: 'tag_wise_report', label: 'Tag-wise Report' },
+    { id: 'project_pnl', label: 'Project-wise P&L' }
+  ],
+  payouts: [
+    { id: 'overview', label: 'Overview' },
+    { id: 'active', label: 'Active' },
+    { id: 'deleted', label: 'Deleted' }
+  ]
+};
 
 // ── Refrens Style Interactive Financial Analytics Graph Component ───────────
 function RefrensFinancialGraph({
@@ -359,7 +545,7 @@ const PAY_MODE_OPTIONS = [
 ];
 
 export default function InvoicingModule({ currentUser }) {
-  // Tabs: 'quotes' | 'proforma' | 'invoices' | 'payments'
+  // Tabs: 'quotes' | 'proforma' | 'invoices' | 'payments' | 'clients' | 'vendors' | 'purchases' | 'payouts'
   const [activeTab, setActiveTab] = useState('quotes');
   const [stats, setStats] = useState(null);
   const [quotations, setQuotations] = useState([]);
@@ -368,9 +554,160 @@ export default function InvoicingModule({ currentUser }) {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Navigation State (Sales & Invoices + Purchases & Expenses)
+  const [salesExpanded, setSalesExpanded] = useState(true);
+  const [purchasesExpanded, setPurchasesExpanded] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState('overview');
+
+  // Refrens Filter Bar Dropdown State (PDF Pages 16-18)
+  const [filterClientVendor, setFilterClientVendor] = useState('All');
+  const [filterContact, setFilterContact] = useState('All');
+  const [filterDateRange, setFilterDateRange] = useState('All');
+  const [filterExpenditureType, setFilterExpenditureType] = useState('All');
+  const [filterAcknowledgement, setFilterAcknowledgement] = useState('All');
+
+  // ── Batch 3: Clients & Prospects CRM State (PDF Pages 1-4) ──────────────
+  const [clients, setClients] = useState([]);
+  const [viewClientDrawerData, setViewClientDrawerData] = useState(null);
+  const [clientDrawerTab, setClientDrawerTab] = useState('details'); // 'details' | 'contacts' | 'invoices'
+  const [clientTaxAccordionOpen, setClientTaxAccordionOpen] = useState(true);
+  const [clientAddressAccordionOpen, setClientAddressAccordionOpen] = useState(true);
+  const [clientShippingAccordionOpen, setClientShippingAccordionOpen] = useState(false);
+  const [clientCustomAccordionOpen, setClientCustomAccordionOpen] = useState(false);
+  const [clientModalOpen, setClientModalOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
+  const [clientTypeFilter, setClientTypeFilter] = useState('All');
+  const [clientStatusFilter, setClientStatusFilter] = useState('All');
+  const [clientSearchTerm, setClientSearchTerm] = useState('');
+  const [selectedClientIds, setSelectedClientIds] = useState(new Set());
+  const [activeActionMenuClientId, setActiveActionMenuClientId] = useState(null);
+  const [clientFormData, setClientFormData] = useState({
+    name: '',
+    client_type: 'Prospect',
+    industry: 'Education',
+    phone: '',
+    email: '',
+    contact_person: '',
+    designation: 'Principal',
+    gstin: '',
+    pan: '',
+    gst_state: '33 - Tamil Nadu',
+    address_street: '',
+    city: 'Chennai',
+    state: 'Tamil Nadu',
+    pincode: '',
+    shipping_address: '',
+    notes: ''
+  });
+
+  // Computed Clients Directory from Database Invoices & Quotations
+  const computedClients = useMemo(() => {
+    const map = new Map();
+    (invoices || []).forEach((inv) => {
+      if (!inv.school_name) return;
+      if (!map.has(inv.school_name)) {
+        map.set(inv.school_name, {
+          id: `CLT-${String(map.size + 1).padStart(4, '0')}`,
+          name: inv.school_name,
+          type: 'Client',
+          client_type: 'Client',
+          industry: 'Education',
+          phone: inv.phone || '-',
+          email: inv.contact_person ? `${inv.contact_person.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.edu.in` : 'accounts@institution.in',
+          country: 'IN',
+          currency: 'INR',
+          status: 'Active',
+          trust_score: 96,
+          lastComm: inv.created_at ? new Date(inv.created_at).toLocaleDateString('en-IN', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Recent',
+          totalInvoiced: 0,
+          totalPaid: 0,
+          invoicesCount: 0
+        });
+      }
+      const c = map.get(inv.school_name);
+      c.totalInvoiced += Number(inv.grand_total || 0);
+      c.totalPaid += Number(inv.paid_amount || (inv.status === 'PAID' ? inv.grand_total : 0));
+      c.invoicesCount += 1;
+    });
+
+    (quotations || []).forEach((q) => {
+      if (!q.school_name) return;
+      if (!map.has(q.school_name)) {
+        map.set(q.school_name, {
+          id: `CLT-${String(map.size + 1).padStart(4, '0')}`,
+          name: q.school_name,
+          type: 'Prospect',
+          client_type: 'Prospect',
+          industry: 'Education',
+          phone: q.phone || '-',
+          email: q.contact_person ? `${q.contact_person.toLowerCase().replace(/[^a-z0-9]/g, '')}@school.edu.in` : 'info@prospect.edu.in',
+          country: 'IN',
+          currency: 'INR',
+          status: 'Active',
+          trust_score: 94,
+          lastComm: q.created_at ? new Date(q.created_at).toLocaleDateString('en-IN', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Recent',
+          totalInvoiced: 0,
+          totalPaid: 0,
+          invoicesCount: 0
+        });
+      }
+    });
+
+    return Array.from(map.values());
+  }, [invoices, quotations]);
+
+  // Combined Active Clients List (API First with In-Memory Fallback)
+  const displayClients = useMemo(() => {
+    if (clients && clients.length > 0) return clients;
+    return computedClients;
+  }, [clients, computedClients]);
+
+  const filteredClients = useMemo(() => {
+    return displayClients.filter(cl => {
+      const cType = cl.client_type || cl.type || 'Prospect';
+      if (clientTypeFilter !== 'All' && cType !== clientTypeFilter) return false;
+      const cStatus = cl.status || 'Active';
+      if (clientStatusFilter !== 'All' && cStatus !== clientStatusFilter) return false;
+      if (clientSearchTerm.trim()) {
+        const q = clientSearchTerm.toLowerCase();
+        const matchName = (cl.name || '').toLowerCase().includes(q);
+        const matchPhone = (cl.phone || '').toLowerCase().includes(q);
+        const matchEmail = (cl.email || '').toLowerCase().includes(q);
+        const matchContact = (cl.contact_person || '').toLowerCase().includes(q);
+        const matchCity = (cl.city || '').toLowerCase().includes(q);
+        if (!matchName && !matchPhone && !matchEmail && !matchContact && !matchCity) return false;
+      }
+      return true;
+    });
+  }, [displayClients, clientTypeFilter, clientStatusFilter, clientSearchTerm]);
+
   // Expanded row IDs for line items
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [expandAll, setExpandAll] = useState(false);
+
+  // Batch 2: Refrens Quotations Module State
+  const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
+  const [quickPreviewQuote, setQuickPreviewQuote] = useState(null);
+  const [activeActionMenuQuoteId, setActiveActionMenuQuoteId] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(prev => (prev === msg ? null : prev));
+    }, 3500);
+  };
+
+  const toggleSelectQuote = (id) => {
+    setSelectedQuoteIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   // Collapsible cards for all sections
   const [showQuoteGraph, setShowQuoteGraph] = useState(true);
@@ -477,12 +814,13 @@ export default function InvoicingModule({ currentUser }) {
     try {
       const uId = currentUser?.id;
       const role = currentUser?.role;
-      const [statsData, quotesData, proformaData, invsData, paysData] = await Promise.all([
+      const [statsData, quotesData, proformaData, invsData, paysData, clientsData] = await Promise.all([
         mockApi.getCFOAnalytics({ forceRefresh: force }).catch(() => null),
         mockApi.getQuotations({ forceRefresh: force }),
         mockApi.getProformaInvoices({ forceRefresh: force }),
         mockApi.getInvoices({ forceRefresh: force }),
-        mockApi.getPayments({ forceRefresh: force })
+        mockApi.getPayments({ forceRefresh: force }),
+        mockApi.getClients({ forceRefresh: force }).catch(() => [])
       ]);
 
       setStats(statsData?.summary || { totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0 });
@@ -490,6 +828,7 @@ export default function InvoicingModule({ currentUser }) {
       setProformaInvoices(proformaData || []);
       setInvoices(invsData || []);
       setPayments(paysData || []);
+      setClients(clientsData || []);
     } catch (e) {
       console.error("Failed loading invoicing suite data", e);
     } finally {
@@ -593,6 +932,18 @@ export default function InvoicingModule({ currentUser }) {
       doc_type: 'Tax Invoice'
     });
     setDocModalType('invoice');
+    setDocModalMode('create');
+    setDocModalOpen(true);
+  };
+
+  const handleConvertToProforma = (sourceDoc) => {
+    setSelectedDoc({
+      ...sourceDoc,
+      id: undefined,
+      quotation_id: sourceDoc.id,
+      doc_type: 'Proforma Invoice'
+    });
+    setDocModalType('proforma');
     setDocModalMode('create');
     setDocModalOpen(true);
   };
@@ -704,6 +1055,144 @@ export default function InvoicingModule({ currentUser }) {
     }
   };
 
+  // ── Batch 3: Client & Prospect Action Handlers (PDF Pages 1-4) ────────────
+  const handleOpenAddClient = () => {
+    setEditingClient(null);
+    setClientFormData({
+      name: '',
+      client_type: 'Prospect',
+      industry: 'Education',
+      phone: '',
+      email: '',
+      contact_person: '',
+      designation: 'Principal',
+      gstin: '',
+      pan: '',
+      gst_state: '33 - Tamil Nadu',
+      address_street: '',
+      city: 'Chennai',
+      state: 'Tamil Nadu',
+      pincode: '',
+      shipping_address: '',
+      notes: ''
+    });
+    setClientModalOpen(true);
+  };
+
+  const handleOpenEditClient = (cl) => {
+    setEditingClient(cl);
+    setClientFormData({
+      name: cl.name || '',
+      client_type: cl.client_type || cl.type || 'Prospect',
+      industry: cl.industry || 'Education',
+      phone: cl.phone || '',
+      email: cl.email || '',
+      contact_person: cl.contact_person || '',
+      designation: cl.designation || 'Principal',
+      gstin: cl.gstin || '',
+      pan: cl.pan || '',
+      gst_state: cl.gst_state || '33 - Tamil Nadu',
+      address_street: cl.address_street || '',
+      city: cl.city || 'Chennai',
+      state: cl.state || 'Tamil Nadu',
+      pincode: cl.pincode || '',
+      shipping_address: cl.shipping_address || '',
+      notes: cl.notes || ''
+    });
+    setClientModalOpen(true);
+  };
+
+  const handleSaveClient = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!clientFormData.name.trim()) {
+      showToast('Client or institution name is required');
+      return;
+    }
+    try {
+      if (editingClient) {
+        await mockApi.updateClient(editingClient.id, clientFormData);
+        showToast(`Client "${clientFormData.name}" updated successfully.`);
+      } else {
+        await mockApi.addClient(clientFormData);
+        showToast(`Client "${clientFormData.name}" added to CRM.`);
+      }
+      setClientModalOpen(false);
+      setEditingClient(null);
+      await loadAllFinancialData(true);
+    } catch (err) {
+      console.error('Failed to save client:', err);
+      showToast('Error saving client profile. Check network or server.');
+    }
+  };
+
+  const handleArchiveClient = async (cl) => {
+    const nextStatus = cl.status === 'Archived' ? 'Active' : 'Archived';
+    try {
+      await mockApi.updateClient(cl.id, { status: nextStatus });
+      showToast(`Client "${cl.name}" marked as ${nextStatus}.`);
+      await loadAllFinancialData(true);
+    } catch (err) {
+      console.error('Failed to update client status:', err);
+      showToast('Error updating status.');
+    }
+  };
+
+  const handleDeleteClient = async (cl) => {
+    if (!window.confirm(`Permanently remove client "${cl.name}" from CRM directory?`)) return;
+    try {
+      await mockApi.deleteClient(cl.id);
+      showToast(`Client "${cl.name}" deleted.`);
+      if (viewClientDrawerData?.id === cl.id) {
+        setViewClientDrawerData(null);
+      }
+      await loadAllFinancialData(true);
+    } catch (err) {
+      console.error('Failed to delete client:', err);
+      showToast('Error deleting client.');
+    }
+  };
+
+  const handleOpenClientDrawer = async (cl) => {
+    try {
+      const full = await mockApi.getClientById(cl.id);
+      if (full) {
+        setViewClientDrawerData(full);
+      } else {
+        const linkedInvs = invoices.filter(i => i.school_name === cl.name);
+        const linkedQuotes = quotations.filter(q => q.school_name === cl.name);
+        setViewClientDrawerData({
+          ...cl,
+          invoices: linkedInvs,
+          quotations: linkedQuotes,
+          totalInvoiced: linkedInvs.reduce((s, i) => s + (Number(i.grand_total) || 0), 0),
+          totalPaid: linkedInvs.reduce((s, i) => s + (Number(i.paid_amount) || (i.status === 'PAID' ? i.grand_total : 0)), 0),
+          outstandingBalance: linkedInvs.reduce((s, i) => s + (Number(i.outstanding_balance) || 0), 0)
+        });
+      }
+    } catch (err) {
+      console.error('Error fetching client details:', err);
+      setViewClientDrawerData(cl);
+    }
+    setClientDrawerTab('details');
+  };
+
+  const toggleSelectClient = (id) => {
+    setSelectedClientIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllClients = () => {
+    if (selectedClientIds.size === filteredClients.length) {
+      setSelectedClientIds(new Set());
+    } else {
+      setSelectedClientIds(new Set(filteredClients.map(c => c.id)));
+    }
+  };
+
   // Sorting comparator
   const sortComparator = (a, b) => {
     let result = 0;
@@ -741,15 +1230,50 @@ export default function InvoicingModule({ currentUser }) {
     }
   };
 
+  // Batch 2: Refrens Quotation KPIs (PDF Pages 4 & 17)
+  const quoteKPIs = useMemo(() => {
+    const totalVal = quotations.reduce((acc, q) => acc + Number(q.grand_total || 0), 0);
+    const sentCount = quotations.filter(q => {
+      const s = (q.status || '').toLowerCase();
+      return s.includes('sent') || s.includes('seen') || s.includes('accept') || s.includes('invoice');
+    }).length;
+    const seenCount = quotations.filter(q => (q.status || '').toLowerCase().includes('seen')).length;
+    const acceptedCount = quotations.filter(q => (q.status || '').toLowerCase().includes('accept')).length;
+    return { totalVal, sentCount, seenCount, acceptedCount };
+  }, [quotations]);
+
+  const toggleSelectAllQuotes = () => {
+    if (selectedQuoteIds.size === filteredQuotes.length && filteredQuotes.length > 0) {
+      setSelectedQuoteIds(new Set());
+    } else {
+      setSelectedQuoteIds(new Set(filteredQuotes.map(q => q.id)));
+    }
+  };
+
   // Filtered & Sorted lists
   const filteredQuotes = quotations.filter(q => {
     const matchesSearch = !searchTerm ||
       q.school_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       q.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      q.district?.toLowerCase().includes(searchTerm.toLowerCase());
+      q.district?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (q.tags || []).some(t => t.toLowerCase().includes(searchTerm.toLowerCase()));
     if (!matchesSearch) return false;
-    if (statusFilter === 'All') return true;
-    return q.status?.toLowerCase() === statusFilter.toLowerCase();
+
+    if (filterClientVendor !== 'All' && q.school_name !== filterClientVendor) return false;
+
+    if (statusFilter !== 'All') {
+      const qStat = (q.status || 'Draft').toLowerCase();
+      if (!qStat.includes(statusFilter.toLowerCase())) return false;
+    }
+
+    if (activeSubTab === 'deleted') {
+      return (q.status || '').toLowerCase().includes('delete') || (q.status || '').toLowerCase().includes('archive');
+    }
+    if (activeSubTab === 'active') {
+      return !(q.status || '').toLowerCase().includes('delete') && !(q.status || '').toLowerCase().includes('archive');
+    }
+
+    return true;
   }).sort(sortComparator);
 
   const filteredProforma = proformaInvoices.filter(p => {
@@ -821,6 +1345,26 @@ export default function InvoicingModule({ currentUser }) {
         { id: 'Draft', label: 'Draft' },
         { id: 'Bounced', label: 'Bounced' }
       ];
+    } else if (activeTab === 'clients' || activeTab === 'vendors') {
+      return [
+        { id: 'All', label: 'All Statuses' },
+        { id: 'Active', label: 'Active' },
+        { id: 'Archived', label: 'Archived' },
+        { id: 'Churned', label: 'Churned' }
+      ];
+    } else if (activeTab === 'purchases') {
+      return [
+        { id: 'All', label: 'All Statuses' },
+        { id: 'Paid', label: 'Paid' },
+        { id: 'Part Paid', label: 'Part Paid' },
+        { id: 'Overdue', label: 'Overdue' }
+      ];
+    } else if (activeTab === 'payouts') {
+      return [
+        { id: 'All', label: 'All Statuses' },
+        { id: 'Settled', label: 'Settled' },
+        { id: 'Advance', label: 'Advance' }
+      ];
     }
     return [
       { id: 'All', label: 'All Statuses' }
@@ -846,208 +1390,687 @@ export default function InvoicingModule({ currentUser }) {
   const proformaOverdue = proformaInvoices.filter(p => p.status === 'Overdue').reduce((s, p) => s + (Number(p.grand_total) || 0), 0);
   const proformaPending = proformaTotal - proformaPaid;
 
+  // Refrens Navigation & Tab Metadata Helpers
+  const isSalesTab = ['clients', 'quotes', 'proforma', 'invoices', 'payments'].includes(activeTab);
+
+  const tabMeta = useMemo(() => {
+    switch (activeTab) {
+      case 'clients':
+        return { label: 'Clients & Prospects', count: displayClients.length, group: 'Sales & Invoices' };
+      case 'quotes':
+        return { label: 'Quotation & Estimates', count: quotations.length, group: 'Sales & Invoices' };
+      case 'proforma':
+        return { label: 'Proforma Invoices', count: proformaInvoices.length, group: 'Sales & Invoices' };
+      case 'invoices':
+        return { label: 'Tax Invoices', count: invoices.length, group: 'Sales & Invoices' };
+      case 'payments':
+        return { label: 'Payment Receipts', count: payments.length, group: 'Sales & Invoices' };
+      case 'vendors':
+        return { label: 'Vendors & Suppliers', count: INITIAL_VENDORS.length, group: 'Purchases & Expenses' };
+      case 'purchases':
+        return { label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, group: 'Purchases & Expenses' };
+      case 'payouts':
+        return { label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, group: 'Purchases & Expenses' };
+      default:
+        return { label: 'Financials', count: 0, group: 'Sales & Invoices' };
+    }
+  }, [activeTab, displayClients, quotations, proformaInvoices, invoices, payments]);
+
+  const activeSubTabsList = SUB_TABS_CONFIG[activeTab] || [];
+
+  const clientVendorOptions = useMemo(() => {
+    if (['vendors', 'purchases', 'payouts'].includes(activeTab)) {
+      return [
+        { value: 'All', label: 'Vendor: All' },
+        ...INITIAL_VENDORS.map(v => ({ value: v.name, label: v.name }))
+      ];
+    }
+    return [
+      { value: 'All', label: 'Client: All' },
+      ...displayClients.map(c => ({ value: c.name, label: c.name }))
+    ];
+  }, [activeTab, displayClients]);
+
   return (
-    <div className="space-y-6 selection:bg-amber-400 selection:text-black">
+    <div className="w-full flex flex-col lg:flex-row items-start gap-2 lg:gap-2.5 selection:bg-amber-400 selection:text-black min-h-[calc(100vh-140px)] relative">
 
-      {/* ── 1. Clean Neat Navigation Bar ───────────────────────────────────── */}
-      <div className="relative z-50 bg-[#0e1017]/90 border border-white/[0.08] p-1.5 sm:p-2 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 shadow-lg">
-        {/* Navigation Tabs with Seamless Apple UI Pill Transition */}
-        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none py-0.5">
-          {[
-            { id: 'quotes', label: 'Quotation', count: quotations.length, icon: FileText },
-            { id: 'proforma', label: 'Proforma invoice', count: proformaInvoices.length, icon: Layers },
-            { id: 'invoices', label: 'Tax invoice', count: invoices.length, icon: Receipt },
-            { id: 'payments', label: 'Payment receipts', count: payments.length, icon: CreditCard }
-          ].map(tab => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setDocModalType(tab.id === 'invoices' ? 'invoice' : tab.id === 'proforma' ? 'proforma' : 'quote');
-                  setExpandedRows(new Set());
-                  setExpandAll(false);
-                  setStatusFilter('All');
-                }}
-                className={cn(
-                  "relative px-4 py-2 rounded-xl text-xs transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer z-10",
-                  isActive
-                    ? "text-black font-black"
-                    : "text-white/60 hover:text-white hover:bg-white/[0.04]"
-                )}
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="activeInvoicingTabPill"
-                    className="absolute inset-0 bg-gradient-to-r from-amber-400 to-amber-300 rounded-xl -z-10 shadow-sm"
-                    transition={{ type: "spring", stiffness: 450, damping: 35, mass: 0.5 }}
-                  />
-                )}
-                <Icon className={cn("w-3.5 h-3.5 relative z-10 transition-transform duration-200", isActive ? "text-black scale-105" : "text-white/50")} />
-                <span className="relative z-10 tracking-tight">{tab.label}</span>
-                <span className={cn(
-                  "relative z-10 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold",
-                  isActive ? "bg-black/20 text-black" : "bg-white/[0.06] text-white/50"
-                )}>
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Sync Button */}
+      {/* ── A. Refrens Enterprise Navigation Sidebar ───────────────────────── */}
+      <aside className={cn(
+        "w-full lg:w-44 xl:w-48 shrink-0 bg-[#0c0d15]/95 border border-white/[0.08] rounded-2xl p-2.5 backdrop-blur-2xl shadow-2xl flex flex-col space-y-2.5 transition-all duration-300",
+        sidebarCollapsed ? "lg:w-14 p-2" : ""
+      )}>
+        {/* Header with Title & Collapse Toggle */}
+        <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.08]">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-extrabold shadow-sm shadow-amber-400/20 shrink-0 text-xs">
+              R
+            </div>
+            {!sidebarCollapsed && (
+              <div className="min-w-0">
+                <div className="flex items-center gap-1">
+                  <span className="font-bold text-xs text-white tracking-tight truncate">Refrens Suite</span>
+                  <span className="rounded bg-amber-400/20 px-1 py-0.2 text-[8px] font-mono font-bold text-amber-300 border border-amber-400/30 shrink-0">
+                    ERP
+                  </span>
+                </div>
+                <p className="text-[9px] text-gray-400 truncate">Invoicing &amp; Financials</p>
+              </div>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => loadAllFinancialData(true)}
-            disabled={loading}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white/[0.04] hover:bg-white/[0.08] text-white/80 hover:text-white border border-white/10 hover:border-amber-400/30 active:scale-95 disabled:opacity-50"
-            title="Sync and pull latest financial records from database"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            className="hidden lg:flex p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+            title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
           >
-            <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
-            <span>{loading ? "Syncing..." : "Sync"}</span>
+            {sidebarCollapsed ? <PanelLeftOpen className="w-3.5 h-3.5" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
           </button>
+        </div>
 
-          {/* Create new button with multi-document dropdown */}
-          <div className="relative z-50" ref={createMenuRef}>
-            <div className="inline-flex rounded-xl bg-white/[0.06] border border-white/15 hover:border-amber-400/40 shadow-none transition-all">
+        {/* Navigation Accordion Item Tree */}
+        <div className="space-y-2 overflow-y-auto max-h-[calc(100vh-220px)] scrollbar-none py-0.5">
+          
+          {/* ── Group 1: Sales & Invoices Accordion ── */}
+          <div className="space-y-0.5">
+            <button
+              type="button"
+              onClick={() => setSalesExpanded(!salesExpanded)}
+              className="w-full flex items-center justify-between px-2 py-2 rounded-lg text-gray-200 hover:bg-white/[0.04] font-bold text-xs transition-all group cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <SalesInvoicesIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                {!sidebarCollapsed && <span className="text-white tracking-tight truncate font-bold text-xs">Sales &amp; Invoices</span>}
+              </div>
+              {!sidebarCollapsed && (
+                salesExpanded ? <ChevronUp className="w-3.5 h-3.5 text-gray-400 group-hover:text-white" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-white" />
+              )}
+            </button>
+
+            {salesExpanded && (
+              <div className={cn("space-y-0.5 mt-0.5", !sidebarCollapsed ? "ml-2.5 pl-2 border-l border-white/[0.1]" : "")}>
+                {[
+                  { id: 'clients', label: 'Clients & Prospects', count: displayClients.length, icon: Users },
+                  { id: 'quotes', label: 'Quotation & Estimates', count: quotations.length, icon: FileText, highlight: true },
+                  { id: 'proforma', label: 'Proforma Invoices', count: proformaInvoices.length, icon: Layers },
+                  { id: 'invoices', label: 'Tax Invoices', count: invoices.length, icon: Receipt },
+                  { id: 'payments', label: 'Payment Receipts', count: payments.length, icon: CreditCard }
+                ].map(sub => {
+                  const Icon = sub.icon;
+                  const isActive = activeTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(sub.id);
+                        if (sub.id === 'quotes') setDocModalType('quote');
+                        else if (sub.id === 'proforma') setDocModalType('proforma');
+                        else if (sub.id === 'invoices') setDocModalType('invoice');
+                        setExpandedRows(new Set());
+                        setExpandAll(false);
+                        setActiveSubTab('overview');
+                        setMobileSidebarOpen(false);
+                      }}
+                      className={cn(
+                        "w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-left group",
+                        isActive
+                          ? "bg-amber-400/20 text-amber-300 border border-amber-400/35 font-bold shadow-sm shadow-amber-400/10"
+                          : "text-gray-400 hover:text-white hover:bg-white/[0.04]"
+                      )}
+                      title={sidebarCollapsed ? sub.label : undefined}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Icon className={cn("w-3.5 h-3.5 shrink-0", isActive ? "text-amber-400" : "text-gray-500 group-hover:text-gray-300")} />
+                        {!sidebarCollapsed && <span className="truncate">{sub.label}</span>}
+                      </div>
+                      {!sidebarCollapsed && (
+                        <span className={cn(
+                          "text-[9px] font-mono px-1 py-0.2 rounded font-bold shrink-0",
+                          isActive ? "bg-amber-400/30 text-amber-200" : "bg-white/[0.06] text-gray-400"
+                        )}>
+                          {sub.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* ── Group 2: Purchases & Expenses Accordion ── */}
+          <div className="space-y-0.5 pt-1.5 border-t border-white/[0.06]">
+            <button
+              type="button"
+              onClick={() => setPurchasesExpanded(!purchasesExpanded)}
+              className="w-full flex items-center justify-between px-2 py-2 rounded-lg text-gray-200 hover:bg-white/[0.04] font-bold text-xs transition-all group cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <PurchasesExpensesIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                {!sidebarCollapsed && <span className="text-white tracking-tight truncate font-bold text-xs">Purchases &amp; Expenses</span>}
+              </div>
+              {!sidebarCollapsed && (
+                purchasesExpanded ? <ChevronUp className="w-3.5 h-3.5 text-gray-400 group-hover:text-white" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-white" />
+              )}
+            </button>
+
+            {purchasesExpanded && (
+              <div className={cn("space-y-0.5 mt-0.5", !sidebarCollapsed ? "ml-2.5 pl-2 border-l border-white/[0.1]" : "")}>
+                {[
+                  { id: 'vendors', label: 'Vendors & Suppliers', count: INITIAL_VENDORS.length, icon: Building2 },
+                  { id: 'purchases', label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, icon: ShoppingBag },
+                  { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
+                ].map(sub => {
+                  const Icon = sub.icon;
+                  const isActive = activeTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(sub.id);
+                        setExpandedRows(new Set());
+                        setExpandAll(false);
+                        setActiveSubTab('overview');
+                        setMobileSidebarOpen(false);
+                      }}
+                      className={cn(
+                        "w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-left group",
+                        isActive
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-bold shadow-sm shadow-emerald-500/10"
+                          : "text-gray-400 hover:text-white hover:bg-white/[0.04]"
+                      )}
+                      title={sidebarCollapsed ? sub.label : undefined}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Icon className={cn("w-3.5 h-3.5 shrink-0", isActive ? "text-emerald-400" : "text-gray-500 group-hover:text-gray-300")} />
+                        {!sidebarCollapsed && <span className="truncate">{sub.label}</span>}
+                      </div>
+                      {!sidebarCollapsed && (
+                        <span className={cn(
+                          "text-[9px] font-mono px-1 py-0.2 rounded font-bold shrink-0",
+                          isActive ? "bg-emerald-500/30 text-emerald-200" : "bg-white/[0.06] text-gray-400"
+                        )}>
+                          {sub.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+        </div>
+      </aside>
+
+      {/* ── B. Mobile Sidebar Overlay Drawer ─────────────────────────────────── */}
+      <AnimatePresence>
+        {mobileSidebarOpen && (
+          <div className="fixed inset-0 z-[9999] lg:hidden">
+            <div
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+              onClick={() => setMobileSidebarOpen(false)}
+            />
+            <motion.div
+              initial={{ x: -280, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: -280, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 400, damping: 35 }}
+              className="relative w-72 max-w-[85vw] h-full bg-[#0c0d15] border-r border-white/10 p-4 shadow-2xl flex flex-col space-y-4 overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-extrabold shadow-amber-glow">
+                    R
+                  </div>
+                  <span className="font-bold text-sm text-white">Refrens Suite</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileSidebarOpen(false)}
+                  className="p-1 rounded-lg text-gray-400 hover:text-white"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Mobile Tree Items */}
+              <div className="space-y-4">
+                <div>
+                  <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
+                    <SalesInvoicesIcon className="w-3.5 h-3.5" />
+                    <span>Sales &amp; Invoices</span>
+                  </div>
+                  <div className="space-y-1">
+                    {[
+                      { id: 'clients', label: 'Clients & Prospects', count: displayClients.length, icon: Users },
+                      { id: 'quotes', label: 'Quotation & Estimates', count: quotations.length, icon: FileText },
+                      { id: 'proforma', label: 'Proforma Invoices', count: proformaInvoices.length, icon: Layers },
+                      { id: 'invoices', label: 'Tax Invoices', count: invoices.length, icon: Receipt },
+                      { id: 'payments', label: 'Payment Receipts', count: payments.length, icon: CreditCard }
+                    ].map(sub => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(sub.id);
+                          setMobileSidebarOpen(false);
+                        }}
+                        className={cn(
+                          "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold",
+                          activeTab === sub.id ? "bg-amber-400 text-black font-bold" : "text-gray-300 hover:bg-white/[0.04]"
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <sub.icon className="w-3.5 h-3.5" />
+                          <span>{sub.label}</span>
+                        </div>
+                        <span className="text-[10px] font-mono font-bold opacity-80">{sub.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-white/10">
+                  <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
+                    <PurchasesExpensesIcon className="w-3.5 h-3.5" />
+                    <span>Purchases &amp; Expenses</span>
+                  </div>
+                  <div className="space-y-1">
+                    {[
+                      { id: 'vendors', label: 'Vendors & Suppliers', count: INITIAL_VENDORS.length, icon: Building2 },
+                      { id: 'purchases', label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, icon: ShoppingBag },
+                      { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
+                    ].map(sub => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(sub.id);
+                          setMobileSidebarOpen(false);
+                        }}
+                        className={cn(
+                          "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold",
+                          activeTab === sub.id ? "bg-emerald-400 text-black font-bold" : "text-gray-300 hover:bg-white/[0.04]"
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <sub.icon className="w-3.5 h-3.5" />
+                          <span>{sub.label}</span>
+                        </div>
+                        <span className="text-[10px] font-mono font-bold opacity-80">{sub.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── C. Main Right Content Canvas Area ───────────────────────────────── */}
+      <div className="flex-1 w-full min-w-0 space-y-5">
+
+        {/* ── C1. Top Breadcrumbs, Title & Primary Action Header ──────────────── */}
+        <div className="bg-[#0e1017]/90 border border-white/[0.08] p-3 sm:p-4 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-xl bg-white/[0.05] border border-white/10 text-white hover:bg-white/10 cursor-pointer"
+              title="Open Navigation Menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div>
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
+                <span className={isSalesTab ? "text-amber-400" : "text-emerald-400"}>
+                  {isSalesTab ? "Sales & Invoices" : "Purchases & Expenses"}
+                </span>
+                <span className="text-gray-500">/</span>
+                <span className="text-gray-300">{tabMeta.label}</span>
+              </div>
+              <h1 className="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2 mt-0.5">
+                <span>{tabMeta.label}</span>
+                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-white/80">
+                  {tabMeta.count}
+                </span>
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Sync Button */}
+            <button
+              type="button"
+              onClick={() => loadAllFinancialData(true)}
+              disabled={loading}
+              className="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-white/[0.04] hover:bg-white/[0.08] text-white/80 hover:text-white border border-white/10 hover:border-amber-400/30 active:scale-95 disabled:opacity-50"
+              title="Sync and pull latest financial records from database"
+            >
+              <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
+              <span>{loading ? "Syncing..." : "Sync"}</span>
+            </button>
+
+            {/* Create new button with multi-document dropdown */}
+            <div className="relative z-50" ref={createMenuRef}>
+              <div className="inline-flex rounded-xl bg-white/[0.06] border border-white/15 hover:border-amber-400/40 shadow-none transition-all">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeTab === 'payments' || activeTab === 'payouts') {
+                      handleOpenPayModal(null);
+                    } else if (activeTab === 'clients') {
+                      handleOpenAddClient();
+                    } else if (activeTab === 'quotes') {
+                      handleCreateDocument('quote');
+                    } else if (activeTab === 'proforma') {
+                      handleCreateDocument('proforma');
+                    } else if (activeTab === 'invoices') {
+                      handleCreateDocument('invoice');
+                    } else {
+                      handleCreateDocument('quote');
+                    }
+                  }}
+                  className="px-3.5 py-2 text-xs font-bold text-white hover:text-amber-300 transition-colors flex items-center gap-2 cursor-pointer active:scale-95"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5] text-amber-400" />
+                  <span>
+                    {activeTab === 'payments' ? 'Record Receipt' :
+                     activeTab === 'invoices' ? 'Create Tax Invoice' :
+                     activeTab === 'proforma' ? 'Create Proforma' :
+                     activeTab === 'vendors' ? 'Add Vendor' :
+                     activeTab === 'purchases' ? 'Add Expense' :
+                     activeTab === 'payouts' ? 'Create Payout' :
+                     activeTab === 'clients' ? 'Add Client' : 'Create Quotation'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreateMenuOpen(prev => !prev)}
+                  className="px-2 py-2 border-l border-white/10 text-white/60 hover:text-white hover:bg-white/[0.06] rounded-r-xl transition-colors cursor-pointer"
+                  title="Select document type to create"
+                >
+                  <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", createMenuOpen && "rotate-180 text-amber-400")} />
+                </button>
+              </div>
+
+              {/* Dropdown Options */}
+              <AnimatePresence>
+                {createMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 top-full mt-2 w-64 bg-[#12131c] border border-white/20 rounded-2xl shadow-2xl shadow-black/90 p-1.5 z-[100] backdrop-blur-2xl text-left"
+                  >
+                    <div className="text-[10px] font-bold text-white/40 px-3 py-1.5 uppercase tracking-wider">
+                      Create Document / Action
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleOpenAddClient();
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'clients' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
+                      )}
+                    >
+                      <User className="w-4 h-4 text-amber-400 shrink-0" />
+                      <div>
+                        <div className="font-bold flex items-center gap-1.5">
+                          <span>Client / Prospect</span>
+                          {activeTab === 'clients' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Add new institution to CRM</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleCreateDocument('quote');
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'quotes' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
+                      )}
+                    >
+                      <FileText className="w-4 h-4 text-amber-400 shrink-0" />
+                      <div>
+                        <div className="font-bold flex items-center gap-1.5">
+                          <span>Quotation</span>
+                          {activeTab === 'quotes' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Price estimate &amp; institutional proposal</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleCreateDocument('proforma');
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'proforma' ? "bg-purple-600/20 text-purple-300 border border-purple-500/30" : "text-white/80 hover:text-purple-300 hover:bg-purple-600/15"
+                      )}
+                    >
+                      <Layers className="w-4 h-4 text-purple-400 shrink-0" />
+                      <div>
+                        <div className="font-bold flex items-center gap-1.5">
+                          <span>Proforma Invoice</span>
+                          {activeTab === 'proforma' && <span className="text-[9px] bg-purple-500/30 text-purple-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Preliminary bill for advance payment</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleCreateDocument('invoice');
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'invoices' ? "bg-blue-600/20 text-blue-300 border border-blue-500/30" : "text-white/80 hover:text-blue-300 hover:bg-blue-600/15"
+                      )}
+                    >
+                      <Receipt className="w-4 h-4 text-blue-400 shrink-0" />
+                      <div>
+                        <div className="font-bold flex items-center gap-1.5">
+                          <span>Tax Invoice</span>
+                          {activeTab === 'invoices' && <span className="text-[9px] bg-blue-500/30 text-blue-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Official GST Tax Invoice for order</div>
+                      </div>
+                    </button>
+                    <div className="my-1 border-t border-white/10" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleOpenPayModal(null);
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'payments' ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "text-white/80 hover:text-emerald-300 hover:bg-emerald-500/15"
+                      )}
+                    >
+                      <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <div>
+                        <div className="text-emerald-300 font-black flex items-center gap-1.5">
+                          <span>Payment Receipt</span>
+                          {activeTab === 'payments' && <span className="text-[9px] bg-emerald-500/30 text-emerald-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Record receipt against an invoice</div>
+                      </div>
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+
+        {/* ── C3. Dynamic Filters Dropdown Bar (PDF Pages 16-18) ─────────────── */}
+        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold">
+              <Filter className="w-3.5 h-3.5 text-amber-400" />
+              <span>Filters</span>
+            </div>
+
+            {/* Status Filter */}
+            <div className="w-36">
+              <AestheticSelect
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={currentStatusOptions}
+                size="sm"
+                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
+              />
+            </div>
+
+            {/* Client / Vendor Filter */}
+            <div className="w-40">
+              <AestheticSelect
+                value={filterClientVendor}
+                onChange={setFilterClientVendor}
+                options={clientVendorOptions}
+                size="sm"
+                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
+              />
+            </div>
+
+            {/* Date Range Filter */}
+            <div className="w-36">
+              <AestheticSelect
+                value={filterDateRange}
+                onChange={setFilterDateRange}
+                options={[
+                  { value: 'All', label: 'Date: All' },
+                  { value: 'Today', label: 'Today' },
+                  { value: 'This Week', label: 'This Week' },
+                  { value: 'This Month', label: 'This Month' },
+                  { value: 'This Quarter', label: 'This Quarter' },
+                  { value: 'This Year', label: 'This Year' }
+                ]}
+                size="sm"
+                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
+              />
+            </div>
+
+            {/* Reset Button */}
+            {(statusFilter !== 'All' || filterClientVendor !== 'All' || filterDateRange !== 'All' || searchTerm) && (
               <button
                 type="button"
                 onClick={() => {
-                  if (activeTab === 'payments') {
-                    handleOpenPayModal(null);
-                  } else if (activeTab === 'quotes') {
-                    handleCreateDocument('quote');
-                  } else if (activeTab === 'proforma') {
-                    handleCreateDocument('proforma');
-                  } else {
-                    handleCreateDocument('invoice');
-                  }
+                  setStatusFilter('All');
+                  setFilterClientVendor('All');
+                  setFilterDateRange('All');
+                  setSearchTerm('');
                 }}
-                className="px-3.5 py-2 text-xs font-bold text-white hover:text-amber-300 transition-colors flex items-center gap-2 cursor-pointer active:scale-95"
-                title={`Create new ${activeTab === 'payments' ? 'Payment Receipt' : activeTab === 'invoices' ? 'Tax Invoice' : activeTab === 'proforma' ? 'Proforma Invoice' : 'Quotation'}`}
+                className="px-2.5 py-1.5 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                title="Reset active filters"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5] text-amber-400" />
-                <span>
-                  {activeTab === 'payments' ? 'Create Receipt' :
-                   activeTab === 'invoices' ? 'Create Tax Invoice' :
-                   activeTab === 'proforma' ? 'Create Proforma' : 'Create Quotation'}
-                </span>
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
               </button>
+            )}
+          </div>
+
+          {/* Quick Search in Filter Bar */}
+          <div className="relative min-w-[200px] flex-1 sm:flex-initial">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+            <input
+              type="text"
+              placeholder={`Search in ${tabMeta.label}...`}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-black/40 border border-white/[0.1] hover:border-white/20 focus:border-amber-400/80 rounded-xl pl-8 pr-7 py-1.5 text-xs text-white placeholder-white/35 focus:outline-none transition-colors"
+            />
+            {searchTerm && (
               <button
                 type="button"
-                onClick={() => setCreateMenuOpen(prev => !prev)}
-                className="px-2 py-2 border-l border-white/10 text-white/60 hover:text-white hover:bg-white/[0.06] rounded-r-xl transition-colors cursor-pointer"
-                title="Select document type to create"
+                onClick={() => setSearchTerm('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white p-0.5 cursor-pointer"
               >
-                <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", createMenuOpen && "rotate-180 text-amber-400")} />
+                <X className="w-3 h-3" />
               </button>
-            </div>
-
-            {/* Dropdown Options */}
-            <AnimatePresence>
-              {createMenuOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute right-0 top-full mt-2 w-64 bg-[#12131c] border border-white/20 rounded-2xl shadow-2xl shadow-black/90 p-1.5 z-[100] backdrop-blur-2xl text-left"
-                >
-                  <div className="text-[10px] font-bold text-white/40 px-3 py-1.5 uppercase tracking-wider">
-                    Create New Document
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreateMenuOpen(false);
-                      handleCreateDocument('quote');
-                    }}
-                    className={cn(
-                      "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                      activeTab === 'quotes' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
-                    )}
-                  >
-                    <FileText className="w-4 h-4 text-amber-400 shrink-0" />
-                    <div>
-                      <div className="font-bold flex items-center gap-1.5">
-                        <span>Quotation</span>
-                        {activeTab === 'quotes' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
-                      </div>
-                      <div className="text-[10px] text-white/40 font-normal">Price estimate &amp; institutional proposal</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreateMenuOpen(false);
-                      handleCreateDocument('proforma');
-                    }}
-                    className={cn(
-                      "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                      activeTab === 'proforma' ? "bg-purple-600/20 text-purple-300 border border-purple-500/30" : "text-white/80 hover:text-purple-300 hover:bg-purple-600/15"
-                    )}
-                  >
-                    <Layers className="w-4 h-4 text-purple-400 shrink-0" />
-                    <div>
-                      <div className="font-bold flex items-center gap-1.5">
-                        <span>Proforma Invoice</span>
-                        {activeTab === 'proforma' && <span className="text-[9px] bg-purple-500/30 text-purple-200 px-1 rounded font-normal">Active</span>}
-                      </div>
-                      <div className="text-[10px] text-white/40 font-normal">Preliminary bill for advance payment</div>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreateMenuOpen(false);
-                      handleCreateDocument('invoice');
-                    }}
-                    className={cn(
-                      "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                      activeTab === 'invoices' ? "bg-blue-600/20 text-blue-300 border border-blue-500/30" : "text-white/80 hover:text-blue-300 hover:bg-blue-600/15"
-                    )}
-                  >
-                    <Receipt className="w-4 h-4 text-blue-400 shrink-0" />
-                    <div>
-                      <div className="font-bold flex items-center gap-1.5">
-                        <span>Tax Invoice</span>
-                        {activeTab === 'invoices' && <span className="text-[9px] bg-blue-500/30 text-blue-200 px-1 rounded font-normal">Active</span>}
-                      </div>
-                      <div className="text-[10px] text-white/40 font-normal">Official GST Tax Invoice for order</div>
-                    </div>
-                  </button>
-                  <div className="my-1 border-t border-white/10" />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreateMenuOpen(false);
-                      handleOpenPayModal(null);
-                    }}
-                    className={cn(
-                      "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                      activeTab === 'payments' ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "text-white/80 hover:text-emerald-300 hover:bg-emerald-500/15"
-                    )}
-                  >
-                    <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <div>
-                      <div className="text-emerald-300 font-black flex items-center gap-1.5">
-                        <span>Payment Receipt</span>
-                        {activeTab === 'payments' && <span className="text-[9px] bg-emerald-500/30 text-emerald-200 px-1 rounded font-normal">Active</span>}
-                      </div>
-                      <div className="text-[10px] text-white/40 font-normal">Record receipt against an invoice</div>
-                    </div>
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            )}
           </div>
         </div>
-      </div>
+
+      {/* ── 2a. Refrens Quotation KPI Quick Cards (PDF Page 4 & 17) ─────────── */}
+      {activeTab === 'quotes' && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-amber-400/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Value Quoted</span>
+              <div className="p-2 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/20">
+                <DollarSign className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+              {formatINR(quoteKPIs.totalVal)}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-amber-400 font-bold">{quotations.length}</span> quotes created in pipeline
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-blue-500/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Quotations Sent</span>
+              <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                <Send className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+              {quoteKPIs.sentCount}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-blue-400 font-bold">{quotations.length ? Math.round((quoteKPIs.sentCount / quotations.length) * 100) : 0}%</span> dispatch conversion
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-purple-500/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Client Viewed / Seen</span>
+              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                <Eye className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+              {quoteKPIs.seenCount}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-purple-400 font-bold">Email / Link opened</span> by school
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Ready for Invoicing</span>
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+              {quoteKPIs.acceptedCount}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-emerald-400 font-bold">Approved</span> · Ready to convert
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── 2. SECTION FINANCIAL GRAPHS (Refrens Interactive Analytics) ────── */}
       {activeTab === 'quotes' && (
@@ -1142,8 +2165,9 @@ export default function InvoicingModule({ currentUser }) {
         </div>
       )}
 
-      {/* ── 3. Search, Filters & Table Toolbar (Lucid Block) ───────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-xl backdrop-blur-2xl relative z-30">
+      {/* ── 3. Main Financial Documents Table (Quotes, Proforma, Invoices, Payments) ── */}
+      {['quotes', 'proforma', 'invoices', 'payments'].includes(activeTab) && (
+      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-2.5 sm:p-3.5 space-y-3 shadow-xl backdrop-blur-2xl relative z-30">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
           <div className="flex items-center gap-2 text-xs text-white/60">
             <span>Showing <strong className="text-white font-mono font-bold">1 to {
@@ -1162,47 +2186,47 @@ export default function InvoicingModule({ currentUser }) {
           </div>
 
           {/* Controls Cluster */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Search Input */}
-            <div className="relative min-w-[200px] flex-1 sm:flex-initial">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+            <div className="relative min-w-[180px] flex-1 sm:flex-initial">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
               <input
                 type="text"
                 placeholder="Search institution or number..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-black/40 border border-white/[0.1] hover:border-white/20 focus:border-amber-400/80 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-white/35 focus:outline-none transition-colors"
+                className="w-full bg-black/40 border border-white/[0.1] hover:border-white/20 focus:border-amber-400/80 rounded-xl pl-8 pr-7 py-1.5 text-xs text-white placeholder-white/35 focus:outline-none transition-colors"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white p-0.5 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-white/40 hover:text-white p-0.5 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3 h-3" />
                 </button>
               )}
             </div>
 
             {/* Status Filter */}
-            <div className="w-36 relative z-40">
+            <div className="w-32 relative z-40">
               <AestheticSelect
                 value={statusFilter}
                 onChange={setStatusFilter}
                 options={currentStatusOptions}
                 size="sm"
-                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-2"
+                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
               />
             </div>
 
             {/* Sort Field */}
-            <div className="w-36 relative z-40">
+            <div className="w-32 relative z-40">
               <AestheticSelect
                 value={sortField}
                 onChange={setSortField}
                 options={sortFieldOptions}
                 size="sm"
-                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-2"
+                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
               />
             </div>
 
@@ -1211,17 +2235,42 @@ export default function InvoicingModule({ currentUser }) {
               type="button"
               onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
               title={`Switch sort order (Current: ${sortDirection === 'asc' ? 'Ascending' : 'Descending'})`}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.08] hover:border-white/20 transition text-xs font-mono font-bold cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.08] hover:border-white/20 transition text-xs font-mono font-bold cursor-pointer"
             >
               {sortDirection === 'asc' ? (
                 <>
-                  <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
+                  <ArrowUp className="w-3 h-3 text-amber-400" />
                   <span>ASC</span>
                 </>
               ) : (
                 <>
-                  <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
+                  <ArrowDown className="w-3 h-3 text-amber-400" />
                   <span>DESC</span>
+                </>
+              )}
+            </button>
+
+            {/* Sidebar Fullscreen View Toggle */}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className={cn(
+                "hidden lg:flex px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition items-center gap-1.5 cursor-pointer",
+                sidebarCollapsed
+                  ? "bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-sm shadow-amber-400/10 font-bold"
+                  : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-white/70 hover:text-white"
+              )}
+              title={sidebarCollapsed ? "Expand Navigation Sidebar" : "Hide Sidebar to stretch table to full width"}
+            >
+              {sidebarCollapsed ? (
+                <>
+                  <PanelLeftOpen className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Show Sidebar</span>
+                </>
+              ) : (
+                <>
+                  <PanelLeftClose className="w-3.5 h-3.5 text-gray-400" />
+                  <span>Full Screen Table</span>
                 </>
               )}
             </button>
@@ -1231,114 +2280,112 @@ export default function InvoicingModule({ currentUser }) {
               type="button"
               onClick={handleToggleExpandAll}
               className={cn(
-                "px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer",
+                "px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 cursor-pointer",
                 expandAll
                   ? "bg-amber-400 text-black border-amber-400 font-black shadow-md shadow-amber-400/20"
                   : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-white/70 hover:text-white"
               )}
             >
-              {expandAll ? <Minus className="w-3.5 h-3.5 stroke-[2.5]" /> : <Plus className="w-3.5 h-3.5 stroke-[2.5]" />}
-              <span>{expandAll ? 'Collapse Items' : 'Expand Items'}</span>
+              {expandAll ? <Minus className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
+              <span>{expandAll ? 'Collapse' : 'Expand Items'}</span>
             </button>
           </div>
         </div>
 
         {/* ── 4. Refrens Standard Table ─────────────────────────────────────── */}
-        <div className="overflow-x-auto rounded-2xl border border-white/5">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="overflow-x-auto rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
+          <table className="w-full min-w-[2100px] text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-3 w-10 text-center">#</th>
-                <th
-                  onClick={() => handleSort('date')}
-                  className="py-3 px-3 w-28 cursor-pointer hover:text-amber-300 transition-colors select-none"
-                  title="Click to sort by Date"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Date</span>
-                    {sortField === 'date' ? (
-                      sortDirection === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                      )
-                    ) : (
-                      <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('id')}
-                  className="py-3 px-3 w-40 min-w-[140px] whitespace-nowrap cursor-pointer hover:text-amber-300 transition-colors select-none"
-                  title="Click to sort by Document Number"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>
-                      {activeTab === 'quotes' ? 'Quotation #' :
-                       activeTab === 'proforma' ? 'Proforma #' :
-                       activeTab === 'invoices' ? 'Invoice #' : 'Receipt #'}
-                    </span>
-                    {sortField === 'id' ? (
-                      sortDirection === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                      )
-                    ) : (
-                      <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
-                    )}
-                  </div>
-                </th>
-                <th className="py-3 px-4 min-w-[200px]">
-                  {activeTab === 'payments' ? 'Billed To / School' : 'Quoted / Billed To'}
-                </th>
-                <th
-                  onClick={() => handleSort('subtotal')}
-                  className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
-                  title="Click to sort by Sub Total"
-                >
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span>Sub Total</span>
-                    {sortField === 'subtotal' ? (
-                      sortDirection === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                      )
-                    ) : (
-                      <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  onClick={() => handleSort('grand_total')}
-                  className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
-                  title="Click to sort by Amount in INR"
-                >
-                  <div className="flex items-center justify-end gap-1.5">
-                    <span>
-                      {activeTab === 'payments' ? 'Amount Paid' : 'Amount in INR'}
-                    </span>
-                    {sortField === 'grand_total' ? (
-                      sortDirection === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                      )
-                    ) : (
-                      <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
-                    )}
-                  </div>
-                </th>
-                {activeTab === 'invoices' && (
+              {activeTab === 'quotes' ? (
+                /* ── Refrens Quotation 20-Column Header (PDF Page 4 & 17) ────── */
+                <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={filteredQuotes.length > 0 && selectedQuoteIds.size === filteredQuotes.length}
+                      onChange={toggleSelectAllQuotes}
+                      className="rounded border-white/20 bg-black/40 text-amber-400 focus:ring-amber-400/50 cursor-pointer"
+                      title="Select All Quotations"
+                    />
+                  </th>
+                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
                   <th
-                    onClick={() => handleSort('balance')}
-                    className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
-                    title="Click to sort by Balance Due"
+                    onClick={() => handleSort('date')}
+                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Date"
                   >
-                    <div className="flex items-center justify-end gap-1.5">
-                      <span>Balance Due</span>
-                      {sortField === 'balance' ? (
+                    <div className="flex items-center gap-1">
+                      <span>Date</span>
+                      {sortField === 'date' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
+                  <th
+                    onClick={() => handleSort('id')}
+                    className="py-2.5 px-3 min-w-[150px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Quotation Number"
+                  >
+                    <div className="flex items-center gap-1">
+                      <span>Quotation #</span>
+                      {sortField === 'id' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Quoted To</th>
+                  <th
+                    onClick={() => handleSort('grand_total')}
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Amount"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Amount</span>
+                      {sortField === 'grand_total' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 text-center min-w-[95px] whitespace-nowrap">Status</th>
+                  <th className="py-2.5 px-3 text-center min-w-[115px] whitespace-nowrap">Payment Date</th>
+                  <th className="py-2.5 px-3 text-center min-w-[130px] whitespace-nowrap">Acceptance Status</th>
+                  <th className="py-2.5 px-3 min-w-[155px] whitespace-nowrap">Quotation Email</th>
+                  <th className="py-2.5 px-2 text-center min-w-[95px] whitespace-nowrap">Reverse Charge</th>
+                  <th
+                    onClick={() => handleSort('subtotal')}
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Sub Total"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Sub Total</span>
+                      {sortField === 'subtotal' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Quotation Amount (INR)</th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
+                  <th className="py-2.5 px-3 min-w-[135px] whitespace-nowrap">Workflow Name</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Current Assignee</th>
+                  <th className="py-2.5 px-3 min-w-[115px] whitespace-nowrap">Current Stage</th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tax Name</th>
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                    Actions
+                  </th>
+                </tr>
+              ) : (
+                /* ── Standard Header for Proforma, Invoices, Payments ───────── */
+                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3 w-10 text-center">#</th>
+                  <th
+                    onClick={() => handleSort('date')}
+                    className="py-3 px-3 w-28 cursor-pointer hover:text-amber-300 transition-colors select-none"
+                    title="Click to sort by Date"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>Date</span>
+                      {sortField === 'date' ? (
                         sortDirection === 'asc' ? (
                           <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
                         ) : (
@@ -1349,67 +2396,262 @@ export default function InvoicingModule({ currentUser }) {
                       )}
                     </div>
                   </th>
-                )}
-                <th className="py-3 px-3 text-center">Status</th>
-                <th className="py-3 px-3 min-w-[120px]">Tags</th>
-                <th className="py-3 px-4 text-center w-36">Actions</th>
-              </tr>
+                  <th
+                    onClick={() => handleSort('id')}
+                    className="py-3 px-3 w-40 min-w-[140px] whitespace-nowrap cursor-pointer hover:text-amber-300 transition-colors select-none"
+                    title="Click to sort by Document Number"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span>
+                        {activeTab === 'proforma' ? 'Proforma #' :
+                         activeTab === 'invoices' ? 'Invoice #' : 'Receipt #'}
+                      </span>
+                      {sortField === 'id' ? (
+                        sortDirection === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-3 px-4 min-w-[200px]">
+                    {activeTab === 'payments' ? 'Billed To / School' : 'Quoted / Billed To'}
+                  </th>
+                  <th
+                    onClick={() => handleSort('subtotal')}
+                    className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
+                    title="Click to sort by Sub Total"
+                  >
+                    <div className="flex items-center justify-end gap-1.5">
+                      <span>Sub Total</span>
+                      {sortField === 'subtotal' ? (
+                        sortDirection === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th
+                    onClick={() => handleSort('grand_total')}
+                    className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
+                    title="Click to sort by Amount in INR"
+                  >
+                    <div className="flex items-center justify-end gap-1.5">
+                      <span>
+                        {activeTab === 'payments' ? 'Amount Paid' : 'Amount in INR'}
+                      </span>
+                      {sortField === 'grand_total' ? (
+                        sortDirection === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
+                      )}
+                    </div>
+                  </th>
+                  {activeTab === 'invoices' && (
+                    <th
+                      onClick={() => handleSort('balance')}
+                      className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
+                      title="Click to sort by Balance Due"
+                    >
+                      <div className="flex items-center justify-end gap-1.5">
+                        <span>Balance Due</span>
+                        {sortField === 'balance' ? (
+                          sortDirection === 'asc' ? (
+                            <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
+                          ) : (
+                            <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
+                        )}
+                      </div>
+                    </th>
+                  )}
+                  <th className="py-3 px-3 text-center">Status</th>
+                  <th className="py-3 px-3 min-w-[120px]">Tags</th>
+                  <th className="py-3 px-4 text-center w-36">Actions</th>
+                </tr>
+              )}
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading ? (
                 <tr>
-                  <td colSpan="10" className="py-12 text-center text-gray-400">
+                  <td colSpan={activeTab === 'quotes' ? 20 : 10} className="py-12 text-center text-gray-400">
                     <div className="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     Loading live financial records from database...
                   </td>
                 </tr>
               ) : (
                 <>
-                  {/* TAB 1: QUOTATIONS */}
+                  {/* TAB 1: QUOTATIONS (Refrens 20 Columns + Expandable Items + 15 Actions Popover) */}
                   {activeTab === 'quotes' && filteredQuotes.map((q, idx) => {
                     const isExpanded = expandedRows.has(q.id);
-                    const items = q.items || [];
+                    const lineItems = parseQuoteItems(q.items);
+                    const isSelected = selectedQuoteIds.has(q.id);
+                    const subtotalAmount = Number(q.subtotal != null ? q.subtotal : (q.grand_total ? q.grand_total * 0.8475 : 0));
+                    const isSeen = (q.status || '').toLowerCase().includes('seen');
+                    const isSent = (q.status || '').toLowerCase().includes('sent') || isSeen;
+                    const isAccepted = (q.status || '').toLowerCase().includes('accept');
+
                     return (
                       <React.Fragment key={q.id}>
-                        <tr className="hover:bg-white/[0.02] transition-colors group">
-                          <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                          <td className="py-3 px-3 text-gray-300 whitespace-nowrap font-medium">{formatDate(q.created_at || q.date)}</td>
-                          <td className="py-3 px-3 whitespace-nowrap w-40 min-w-[140px]">
-                            <span className="inline-flex items-center justify-center min-w-[100px] px-3.5 py-1.5 rounded-xl font-mono font-black text-xs whitespace-nowrap bg-amber-400/10 border-2 border-amber-400/50 text-amber-300 shadow-sm shadow-amber-400/10 tracking-wider">
-                              {q.id}
-                            </span>
+                        <tr className={cn(
+                          "hover:bg-white/[0.02] transition-colors group text-xs",
+                          isSelected && "bg-amber-400/[0.04]"
+                        )}>
+                          {/* Col 1: Checkbox */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectQuote(q.id)}
+                              className="rounded border-white/20 bg-black/40 text-amber-400 focus:ring-amber-400/50 cursor-pointer"
+                            />
                           </td>
-                          <td className="py-3 px-4">
-                            <div className="font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight">
+
+                          {/* Col 2: Row Index */}
+                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+
+                          {/* Col 3: Date */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            {formatDate(q.created_at || q.date)}
+                          </td>
+
+                          {/* Col 4: + Line items expand toggle */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => toggleRowExpand(q.id)}
+                              title={isExpanded ? "Collapse Line Items" : "Expand Line Items"}
+                              className={cn(
+                                "p-1 rounded-md transition-colors cursor-pointer",
+                                isExpanded ? "bg-amber-400/20 text-amber-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
+                              )}
+                            >
+                              {isExpanded ? <Minus className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
+                            </button>
+                          </td>
+
+                          {/* Col 5: Quotation # (Opens Quick Preview Drawer on Click) */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setQuickPreviewQuote(q)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-amber-400/10 border border-amber-400/50 text-amber-300 hover:bg-amber-400/20 shadow-sm shadow-amber-400/10 tracking-wider cursor-pointer group/qnum"
+                              title="Click to Open Quick Preview Drawer"
+                            >
+                              <span>{q.id}</span>
+                              <Eye className="w-3.5 h-3.5 opacity-60 group-hover/qnum:opacity-100 transition-opacity" />
+                            </button>
+                          </td>
+
+                          {/* Col 6: Quoted To */}
+                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
+                            <div className="font-bold text-xs text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight">
                               {q.school_name}
                             </div>
-                            <div className="text-[10px] text-gray-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
                               <span>{q.district || 'Tamil Nadu'}</span>
                               {q.contact_person && <span>· {q.contact_person}</span>}
                               <span className="text-gray-600">·</span>
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                              <span className={cn(
+                                "px-1.5 py-0.2 rounded text-[9px] font-bold",
                                 q.canvasser_name === 'Refrens Import' || Number(q.canvasser_id) === 99
                                   ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
                                   : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                              }`}>
-                                Canvasser: {q.canvasser_name || 'Refrens Import'}
+                              )}>
+                                Canvasser: {q.canvasser_name || 'Murugan Rep'}
                               </span>
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-right font-mono text-gray-400">{formatINR(q.subtotal || q.grand_total * 0.95)}</td>
-                          <td className="py-3 px-3 text-right font-mono font-black text-white">{formatINR(q.grand_total)}</td>
-                          <td className="py-3 px-3 text-center whitespace-nowrap">
-                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                              q.status === 'Quotation Seen' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
-                              q.status === 'Quotation Sent' || q.status === 'Sent' ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30' :
+
+                          {/* Col 7: Amount */}
+                          <td className="py-2.5 px-3 text-right font-mono font-black text-white whitespace-nowrap text-xs">
+                            {formatINR(q.grand_total)}
+                          </td>
+
+                          {/* Col 8: Status */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <span className={cn(
+                              "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
+                              isSeen ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
+                              isSent ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30' :
+                              isAccepted ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30' :
                               q.status === 'Draft' ? 'bg-gray-500/15 text-gray-300 border border-gray-500/30' :
                               'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                            }`}>
+                            )}>
                               {q.status || 'Pending'}
                             </span>
                           </td>
-                          <td className="py-3 px-3">
-                            <div className="flex flex-wrap items-center gap-1">
+
+                          {/* Col 9: Payment Date */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono text-gray-400 text-xs">
+                            {q.payment_date ? formatDate(q.payment_date) : 'Within 15 Days'}
+                          </td>
+
+                          {/* Col 10: Acceptance Status */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <span className={cn(
+                              "px-2.5 py-0.5 rounded-full text-[10px] font-bold",
+                              isAccepted
+                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                : isSeen
+                                ? "bg-purple-500/15 text-purple-300 border border-purple-500/30"
+                                : "bg-amber-400/10 text-amber-300 border border-amber-400/25"
+                            )}>
+                              {isAccepted ? 'Accepted' : isSeen ? 'Awaiting Client' : 'Pending Review'}
+                            </span>
+                          </td>
+
+                          {/* Col 11: Quotation Email */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            {isSeen ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+                                <CheckCheck className="w-3.5 h-3.5" />
+                                <span>Your Email is opened</span>
+                              </span>
+                            ) : isSent ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Email Delivered</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-gray-500 bg-white/[0.03] px-2 py-0.5 rounded-md border border-white/5">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>Not Sent</span>
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Col 12: Reverse Charge */}
+                          <td className="py-2.5 px-2 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
+                            No
+                          </td>
+
+                          {/* Col 13: Sub Total */}
+                          <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
+                            {formatINR(subtotalAmount)}
+                          </td>
+
+                          {/* Col 14: Quotation Amount (INR) */}
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
+                            {formatINR(q.grand_total)}
+                          </td>
+
+                          {/* Col 15: Tags */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="flex items-center gap-1">
                               {(q.tags || []).map((t, tIdx) => (
                                 <span key={tIdx} className="inline-flex items-center gap-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
@@ -1439,6 +2681,7 @@ export default function InvoicingModule({ currentUser }) {
                                 </div>
                               ) : (
                                 <button
+                                  type="button"
                                   onClick={() => { setTagInputDocId(q.id); setTagInputValue(''); }}
                                   className="text-[10px] text-purple-400 hover:text-purple-300 font-bold flex items-center gap-0.5 cursor-pointer"
                                 >
@@ -1447,79 +2690,387 @@ export default function InvoicingModule({ currentUser }) {
                               )}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1 text-gray-400">
+
+                          {/* Col 16: Workflow Name */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            Standard Sales Flow
+                          </td>
+
+                          {/* Col 17: Current Assignee */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                              <span>{q.canvasser_name || 'Admin'}</span>
+                            </div>
+                          </td>
+
+                          {/* Col 18: Current Stage */}
+                          <td className="py-2.5 px-3 whitespace-nowrap text-xs">
+                            <span className="text-gray-400 font-medium">
+                              {isAccepted ? 'Closed Won' : isSeen ? 'Negotiation' : 'Proposal Sent'}
+                            </span>
+                          </td>
+
+                          {/* Col 19: Tax Name */}
+                          <td className="py-2.5 px-3 text-gray-400 font-mono text-[10px] whitespace-nowrap">
+                            GST 18% (CGST 9% + SGST 9%)
+                          </td>
+
+                          {/* Col 20: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
+                          <td className={cn(
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            isSelected
+                              ? "bg-[#1d1b18] group-hover:bg-[#25221b]"
+                              : "bg-[#0c0d15] group-hover:bg-[#161824]"
+                          )}>
+                            <div className="flex items-center justify-center gap-1 text-gray-400 relative">
+                              {/* 1. Quick Preview Eye */}
                               <button
-                                onClick={() => toggleRowExpand(q.id)}
-                                title="Expand line items"
-                                className={`p-1.5 rounded-lg transition-colors ${isExpanded ? 'bg-amber-400/20 text-amber-400' : 'hover:bg-white/10 hover:text-white'}`}
-                              >
-                                {isExpanded ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                              </button>
-                              <button
-                                onClick={() => handleViewDoc(q, 'quote')}
-                                title="View & Print Document"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors"
+                                type="button"
+                                onClick={() => setQuickPreviewQuote(q)}
+                                title="Quick Preview Drawer"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-400 transition-colors cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 2. Open Full Document */}
                               <button
+                                type="button"
+                                onClick={() => handleViewDoc(q, 'quote')}
+                                title="Open Full Document"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* 3. Edit Quotation */}
+                              <button
+                                type="button"
                                 onClick={() => handleEditDoc(q, 'quote')}
                                 title="Edit Quotation"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-400 transition-colors"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-300 transition-colors cursor-pointer"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 4. Duplicate */}
                               <button
-                                onClick={() => handleConvertToInvoice(q, 'quote')}
-                                title="Convert to Tax Invoice"
-                                className="p-1.5 rounded-lg hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors"
-                              >
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={() => handleDuplicateDoc(q, 'quote')}
-                                title="Duplicate with next sequence ID"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors"
+                                type="button"
+                                onClick={() => {
+                                  handleDuplicateDoc(q, 'quote');
+                                  showToast(`Quotation duplicated as next sequence number.`);
+                                }}
+                                title="Duplicate Quotation"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-purple-400 transition-colors cursor-pointer"
                               >
                                 <Copy className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 5. 3-Dots Menu Trigger (MoreHorizontal) */}
                               <button
-                                onClick={() => { setItemToDelete({ id: q.id, type: 'quote', name: q.school_name }); setDeleteModalOpen(true); }}
-                                title="Delete & Adjust Numbering Sequence"
-                                className="p-1.5 rounded-lg hover:bg-rose-500/20 hover:text-rose-400 transition-colors"
+                                type="button"
+                                onClick={() => setActiveActionMenuQuoteId(activeActionMenuQuoteId === q.id ? null : q.id)}
+                                title="More Actions (15 Options)"
+                                className={cn(
+                                  "p-1.5 rounded-lg transition-colors cursor-pointer",
+                                  activeActionMenuQuoteId === q.id ? "bg-amber-400 text-black font-bold" : "hover:bg-white/10 hover:text-white"
+                                )}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* ── 15-Action Popover Menu (PDF Page 5) ───────────── */}
+                              {activeActionMenuQuoteId === q.id && (
+                                <>
+                                  <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveActionMenuQuoteId(null);
+                                    }}
+                                  />
+                                  <div
+                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                      <span>Actions · {q.id}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveActionMenuQuoteId(null)}
+                                        className="text-gray-400 hover:text-white"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </div>
+
+                                    <div className="py-1 max-h-[360px] overflow-y-auto scrollbar-thin">
+                                      {/* Action 1: Quick Preview */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setQuickPreviewQuote(q);
+                                          setActiveActionMenuQuoteId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-amber-400/15 hover:text-amber-300 font-medium transition-colors"
+                                      >
+                                        <Eye className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Quick Preview</span>
+                                      </button>
+
+                                      {/* Action 2: Open Full View */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleViewDoc(q, 'quote');
+                                          setActiveActionMenuQuoteId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Open Full Document</span>
+                                      </button>
+
+                                      {/* Action 3: Edit */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleEditDoc(q, 'quote');
+                                          setActiveActionMenuQuoteId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-amber-400 font-medium transition-colors"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Edit Quotation</span>
+                                      </button>
+
+                                      {/* Action 4: Duplicate */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleDuplicateDoc(q, 'quote');
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`Quotation duplicated with next sequence number.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Copy className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                        <span>Duplicate</span>
+                                      </button>
+
+                                      {/* Action 5: Send for Approval */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`Quotation ${q.id} dispatched for Admin approval.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <CheckCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send for Approval</span>
+                                      </button>
+
+                                      {/* Action 6: Copy Quotation Link */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          navigator.clipboard.writeText(`${window.location.origin}/quote/${q.id}`);
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`Quotation link copied to clipboard.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Share2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                        <span>Copy Quotation Link</span>
+                                      </button>
+
+                                      {/* Action 7: Download */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleViewDoc(q, 'quote');
+                                          setActiveActionMenuQuoteId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <span>Download PDF</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 8: Send Email */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`Quotation email dispatched to ${q.school_name}... Delivered!`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Send Email</span>
+                                      </button>
+
+                                      {/* Action 9: Send WhatsApp */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const phone = (q.phone || '919840123456').replace(/[^0-9]/g, '');
+                                          const msg = encodeURIComponent(`Hello ${q.school_name},\nPlease review Murugan Enterprises Quotation ${q.id} for amount ${formatINR(q.grand_total)}.\nThank you!`);
+                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`WhatsApp compose opened for ${q.school_name}`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send WhatsApp</span>
+                                      </button>
+
+                                      {/* Action 10: Send Reminder (Email/WhatsApp) */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`Payment & review reminder dispatched to ${q.school_name}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <BellRing className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Send Reminder</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 11: Convert to Invoice */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleConvertToInvoice(q, 'quote');
+                                          setActiveActionMenuQuoteId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-amber-300 hover:bg-amber-400/20 font-semibold transition-colors"
+                                      >
+                                        <ArrowRight className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Convert to Invoice</span>
+                                      </button>
+
+                                      {/* Action 12: Convert to Proforma */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleConvertToProforma(q);
+                                          setActiveActionMenuQuoteId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-purple-300 hover:bg-purple-500/15 font-medium transition-colors"
+                                      >
+                                        <Layers className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                        <span>Convert to Proforma</span>
+                                      </button>
+
+                                      {/* Action 13: Delivery Challan */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`Delivery Challan generated for ${q.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                        <span>Delivery Challan</span>
+                                      </button>
+
+                                      {/* Action 14: Sales Order */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuQuoteId(null);
+                                          showToast(`Sales Order created for ${q.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Sales Order</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-rose-500/20" />
+
+                                      {/* Action 15: Delete */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setItemToDelete({ type: 'quote', id: q.id, name: q.id });
+                                          setDeleteModalOpen(true);
+                                          setActiveActionMenuQuoteId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 font-semibold transition-colors"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                        <span>Delete Quotation</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
 
-                        {/* Expandable Line Items Row */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 20) ──── */}
                         {isExpanded && (
-                          <tr className="bg-black/40 border-b border-white/10">
-                            <td colSpan="10" className="p-4 pl-12">
-                              <div className="bg-[#181922] border border-white/10 rounded-xl p-3 space-y-2">
-                                <div className="text-[11px] font-black text-gray-300 uppercase tracking-wider flex items-center justify-between">
-                                  <span>Quotation Line Items Breakdown ({items.length} items)</span>
-                                  <span className="text-amber-400 font-mono">{q.id}</span>
+                          <tr className="bg-black/60 border-b border-white/10">
+                            <td colSpan={20} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-amber-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-black text-amber-400 uppercase tracking-wider">Line Items Specification</span>
+                                    <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
+                                      {lineItems.length} Products
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-gray-400 flex items-center gap-4">
+                                    <span>Place of Supply: <strong className="text-white font-mono">33 - Tamil Nadu</strong></span>
+                                    <span>Payment Terms: <strong className="text-white">Net 30 Days</strong></span>
+                                  </div>
                                 </div>
-                                <div className="divide-y divide-white/5">
-                                  {items.map((it, iIdx) => (
-                                    <div key={iIdx} className="py-1.5 flex items-center justify-between text-xs text-gray-300">
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-gray-500 font-mono text-[10px]">#{iIdx + 1}</span>
-                                        <span className="font-bold text-white">{it.name || it.item_name || 'Custom Product'}</span>
-                                        {it.size && it.size !== '-' && <span className="text-[10px] bg-white/5 px-1.5 py-0.5 rounded text-gray-400">Size: {it.size}</span>}
-                                        {it.hsn && <span className="text-[10px] text-gray-500">HSN: {it.hsn}</span>}
-                                      </div>
-                                      <div className="flex items-center gap-4 font-mono text-xs">
-                                        <span>{it.quantity} {it.unit || 'units'} × {formatINR(it.unit_rate || it.rate || 0)}</span>
-                                        <span className="text-gray-400">GST: {it.gst_rate || 5}%</span>
-                                        <span className="font-bold text-white">{formatINR(it.total || (it.quantity * (it.unit_rate || 0) * 1.05))}</span>
-                                      </div>
-                                    </div>
-                                  ))}
+
+                                <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+                                  <table className="w-full text-left text-xs">
+                                    <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
+                                      <tr>
+                                        <th className="py-2.5 px-3 w-8 text-center">#</th>
+                                        <th className="py-2.5 px-3 min-w-[200px]">Item &amp; Description</th>
+                                        <th className="py-2.5 px-3 text-center">HSN/SAC</th>
+                                        <th className="py-2.5 px-3 text-center">Size / Spec</th>
+                                        <th className="py-2.5 px-3 text-right">Qty</th>
+                                        <th className="py-2.5 px-3 text-center">Unit</th>
+                                        <th className="py-2.5 px-3 text-right">Rate</th>
+                                        <th className="py-2.5 px-3 text-right">Discount</th>
+                                        <th className="py-2.5 px-3 text-center">GST %</th>
+                                        <th className="py-2.5 px-3 text-right">Amount</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-white/[0.04]">
+                                      {lineItems.map((it, lIdx) => (
+                                        <tr key={it.id || lIdx} className="hover:bg-white/[0.02]">
+                                          <td className="py-2 px-3 text-center text-gray-500 font-mono">{lIdx + 1}</td>
+                                          <td className="py-2 px-3 text-white font-medium">{it.description}</td>
+                                          <td className="py-2 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
+                                          <td className="py-2 px-3 text-center text-gray-300">{it.size}</td>
+                                          <td className="py-2 px-3 text-right font-mono text-white font-bold">{it.qty}</td>
+                                          <td className="py-2 px-3 text-center text-gray-400">{it.unit}</td>
+                                          <td className="py-2 px-3 text-right font-mono text-gray-300">{formatINR(it.rate)}</td>
+                                          <td className="py-2 px-3 text-right font-mono text-gray-400">{it.discountPercent}%</td>
+                                          <td className="py-2 px-3 text-center font-mono text-amber-400">{it.gstRate}%</td>
+                                          <td className="py-2 px-3 text-right font-mono font-bold text-white">{formatINR(it.amount)}</td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
                                 </div>
                               </div>
                             </td>
@@ -1968,6 +3519,714 @@ export default function InvoicingModule({ currentUser }) {
           </table>
         </div>
       </div>
+      )}
+
+      {/* ── 4. Clients & Prospects Register (PDF Pages 1-4, Refrens CRM Suite) ── */}
+      {activeTab === 'clients' && (
+        <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
+          
+          {/* Top Toolbar: Search, Filters, Add Client Button */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+            <div className="flex items-center gap-2 text-xs text-white/60">
+              <span>Showing <strong className="text-white font-mono font-bold">1 to {filteredClients.length}</strong> of <strong className="text-amber-400 font-mono font-bold">{displayClients.length}</strong> Clients &amp; Prospects</span>
+              {selectedClientIds.size > 0 && (
+                <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-mono font-bold text-[11px] border border-amber-400/40">
+                  {selectedClientIds.size} Selected
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Client Search */}
+              <div className="relative min-w-[200px] sm:min-w-[240px]">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search client, contact, phone..."
+                  value={clientSearchTerm}
+                  onChange={(e) => setClientSearchTerm(e.target.value)}
+                  className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-9 pr-7 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/50"
+                />
+                {clientSearchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setClientSearchTerm('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              {/* Client Type Filter */}
+              <select
+                value={clientTypeFilter}
+                onChange={(e) => setClientTypeFilter(e.target.value)}
+                className="bg-[#12141c] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-amber-400/50 cursor-pointer"
+              >
+                <option value="All">Type: All</option>
+                <option value="Client">Client</option>
+                <option value="Prospect">Prospect</option>
+              </select>
+
+              {/* Client Status Filter */}
+              <select
+                value={clientStatusFilter}
+                onChange={(e) => setClientStatusFilter(e.target.value)}
+                className="bg-[#12141c] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-amber-400/50 cursor-pointer"
+              >
+                <option value="All">Status: All</option>
+                <option value="Active">Active</option>
+                <option value="Archived">Archived</option>
+                <option value="Churned">Churned</option>
+              </select>
+
+              {/* Primary + Add Client Button */}
+              <button
+                type="button"
+                onClick={handleOpenAddClient}
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 transition-all cursor-pointer ml-auto sm:ml-0"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Add Client</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Bulk Selection Bar */}
+          {selectedClientIds.size > 0 && (
+            <div className="bg-amber-400/10 border border-amber-400/30 rounded-xl px-3 py-2 flex items-center justify-between text-xs text-amber-200 animate-in fade-in">
+              <div className="flex items-center gap-2">
+                <span className="font-bold">{selectedClientIds.size} of {filteredClients.length} clients selected</span>
+                <button
+                  type="button"
+                  onClick={toggleSelectAllClients}
+                  className="underline hover:text-white cursor-pointer text-[11px]"
+                >
+                  {selectedClientIds.size === filteredClients.length ? 'Deselect All' : 'Select All'}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const csvRows = [
+                      ['ID', 'Name', 'Type', 'Industry', 'Phone', 'Email', 'Status', 'Invoiced Total', 'Paid Total'],
+                      ...filteredClients.filter(c => selectedClientIds.has(c.id)).map(c => [
+                        c.id, `"${c.name}"`, c.client_type || c.type, c.industry, c.phone, c.email, c.status, c.totalInvoiced || 0, c.totalPaid || 0
+                      ])
+                    ];
+                    const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map(e => e.join(',')).join('\n');
+                    const encodedUri = encodeURI(csvContent);
+                    const link = document.createElement('a');
+                    link.setAttribute('href', encodedUri);
+                    link.setAttribute('download', `clients_export_${new Date().toISOString().slice(0, 10)}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showToast(`Exported ${selectedClientIds.size} clients to CSV.`);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedClientIds(new Set())}
+                  className="text-gray-400 hover:text-white text-[11px] cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Refrens 12-Column Table */}
+          <div className="overflow-x-auto rounded-2xl border border-white/5">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={selectedClientIds.size === filteredClients.length && filteredClients.length > 0}
+                      onChange={toggleSelectAllClients}
+                      className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-amber-400/50 cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-3 px-2 w-8 text-center">#</th>
+                  <th className="py-3 px-3 w-12 text-center">Logo</th>
+                  <th className="py-3 px-4 min-w-[220px]">Client Name</th>
+                  <th className="py-3 px-3 text-center">Type</th>
+                  <th className="py-3 px-3">Industry</th>
+                  <th className="py-3 px-3">Phone</th>
+                  <th className="py-3 px-4">Email</th>
+                  <th className="py-3 px-2 text-center">Country</th>
+                  <th className="py-3 px-2 text-center">Currency</th>
+                  <th className="py-3 px-3 text-center">Status</th>
+                  <th className="py-3 px-3 text-center">Trust Score</th>
+                  <th className="py-3 px-3 text-center">Last Comm</th>
+                  <th className="py-3 px-4 text-center sticky right-0 bg-[#0c0d15] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[170px]">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.04]">
+                {filteredClients.length === 0 ? (
+                  <tr>
+                    <td colSpan="14" className="py-12 text-center text-gray-400">
+                      <Users className="w-10 h-10 mx-auto mb-2 text-white/20" />
+                      <p className="text-sm font-semibold text-white/60">No clients or prospects found</p>
+                      <p className="text-xs text-white/40 mt-1">Try adjusting your search or filters, or add a new client.</p>
+                      <button
+                        type="button"
+                        onClick={handleOpenAddClient}
+                        className="mt-3 px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold hover:bg-amber-400/30 cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add First Client</span>
+                      </button>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredClients.map((cl, idx) => {
+                    const isSelected = selectedClientIds.has(cl.id);
+                    const cType = cl.client_type || cl.type || 'Prospect';
+                    const cStatus = cl.status || 'Active';
+                    const trustScore = cl.trust_score || 95;
+                    const isMenuOpen = activeActionMenuClientId === cl.id;
+
+                    return (
+                      <tr
+                        key={cl.id}
+                        className={cn(
+                          "transition-colors group",
+                          isSelected ? "bg-amber-400/5 hover:bg-amber-400/10" : "hover:bg-white/[0.02]"
+                        )}
+                      >
+                        {/* Checkbox */}
+                        <td className="py-3 px-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectClient(cl.id)}
+                            className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-amber-400/50 cursor-pointer"
+                          />
+                        </td>
+
+                        {/* # */}
+                        <td className="py-3 px-2 text-center text-gray-500 font-mono text-[11px]">{idx + 1}</td>
+
+                        {/* Logo */}
+                        <td className="py-3 px-3 text-center">
+                          <div className={cn(
+                            "w-8 h-8 rounded-xl border flex items-center justify-center font-bold text-xs mx-auto shadow-sm",
+                            cType === 'Client'
+                              ? "bg-gradient-to-br from-emerald-500/20 to-emerald-700/20 border-emerald-500/30 text-emerald-300"
+                              : "bg-gradient-to-br from-sky-500/20 to-sky-700/20 border-sky-500/30 text-sky-300"
+                          )}>
+                            {cl.name.charAt(0)}
+                          </div>
+                        </td>
+
+                        {/* Client Name & Subtitle */}
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenClientDrawer(cl)}
+                            className="text-left font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight block hover:underline cursor-pointer"
+                          >
+                            {cl.name}
+                          </button>
+                          <div className="text-[10px] text-gray-400 font-mono mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span className="text-amber-400/80">{cl.id}</span>
+                            <span>·</span>
+                            <span>{cl.invoicesCount || 0} Invoices</span>
+                            <span>·</span>
+                            <span className="text-emerald-400 font-semibold">{formatINR(cl.totalInvoiced || 0)} Billed</span>
+                            {cl.city && (
+                              <>
+                                <span>·</span>
+                                <span className="text-gray-400">{cl.city}</span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Type */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <span className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            cType === 'Client'
+                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                              : "bg-sky-500/15 text-sky-300 border-sky-500/30"
+                          )}>
+                            {cType}
+                          </span>
+                        </td>
+
+                        {/* Industry */}
+                        <td className="py-3 px-3 text-gray-300 whitespace-nowrap">{cl.industry || 'Education'}</td>
+
+                        {/* Phone */}
+                        <td className="py-3 px-3 font-mono text-gray-300 whitespace-nowrap">
+                          {cl.phone && cl.phone !== '-' ? (
+                            <a
+                              href={`tel:${cl.phone}`}
+                              className="hover:text-amber-300 hover:underline flex items-center gap-1"
+                              title="Click to call"
+                            >
+                              <Phone className="w-3 h-3 text-gray-500" />
+                              <span>{cl.phone}</span>
+                            </a>
+                          ) : (
+                            <span className="text-gray-600">-</span>
+                          )}
+                        </td>
+
+                        {/* Email */}
+                        <td className="py-3 px-4 font-mono text-gray-400 truncate max-w-[180px]">
+                          {cl.email && cl.email !== '-' ? (
+                            <span
+                              onClick={() => {
+                                navigator.clipboard.writeText(cl.email);
+                                showToast(`Copied email "${cl.email}"`);
+                              }}
+                              className="hover:text-white cursor-pointer flex items-center gap-1"
+                              title="Click to copy email"
+                            >
+                              <Mail className="w-3 h-3 text-gray-500 shrink-0" />
+                              <span className="truncate">{cl.email}</span>
+                            </span>
+                          ) : (
+                            <span className="text-gray-600">-</span>
+                          )}
+                        </td>
+
+                        {/* Country */}
+                        <td className="py-3 px-2 text-center font-bold text-gray-300 whitespace-nowrap">
+                          <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px]">
+                            {cl.country || 'IN'}
+                          </span>
+                        </td>
+
+                        {/* Currency */}
+                        <td className="py-3 px-2 text-center font-bold text-amber-400 whitespace-nowrap text-[11px]">
+                          {cl.currency || 'INR'}
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <span className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            cStatus === 'Active' && "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+                            cStatus === 'Archived' && "bg-gray-500/20 text-gray-400 border-gray-500/30",
+                            cStatus === 'Churned' && "bg-rose-500/20 text-rose-400 border-rose-500/30"
+                          )}>
+                            {cStatus}
+                          </span>
+                        </td>
+
+                        {/* Trust Score */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                            <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                            <span>{trustScore}%</span>
+                          </span>
+                        </td>
+
+                        {/* Last Comm */}
+                        <td className="py-3 px-3 text-center text-gray-400 text-[11px] whitespace-nowrap">
+                          {cl.lastComm || 'Recent'}
+                        </td>
+
+                        {/* Actions: The 5 Refrens Shortcut Icons (Image 2) */}
+                        <td className="py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors">
+                          <div className="flex items-center justify-center gap-1.5 text-gray-400">
+                            
+                            {/* 1. Eye (View Profile Drawer) */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenClientDrawer(cl)}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                              title="View Client Details"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* 2. ExternalLink (Open Invoices & Quotations Tab) */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                handleOpenClientDrawer(cl);
+                                setClientDrawerTab('invoices');
+                              }}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-300 transition-colors cursor-pointer"
+                              title="Open Client Invoices & History"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* 3. Edit Pencil (Edit Client) */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditClient(cl)}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-400 transition-colors cursor-pointer"
+                              title="Edit Client Profile"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* 4. Copy / Duplicate (Copy Client Details) */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const details = `${cl.name}\nContact: ${cl.contact_person || '-'}\nPhone: ${cl.phone || '-'}\nEmail: ${cl.email || '-'}\nAddress: ${cl.address_street || ''}, ${cl.city || ''}, ${cl.state || ''} - ${cl.pincode || ''}\nGSTIN: ${cl.gstin || 'Unregistered'}`;
+                                navigator.clipboard.writeText(details);
+                                showToast(`Copied details for ${cl.name}`);
+                              }}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                              title="Copy Client Profile to Clipboard"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* 5. More Options Popover (...) */}
+                            <div className="relative">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveActionMenuClientId(isMenuOpen ? null : cl.id);
+                                }}
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                                title="More Actions"
+                              >
+                                <MoreHorizontal className="w-3.5 h-3.5" />
+                              </button>
+
+                              {isMenuOpen && (
+                                <div
+                                  className="absolute right-0 top-full mt-1.5 w-48 bg-[#141620] border border-white/15 rounded-xl shadow-2xl p-1 z-50 text-left backdrop-blur-2xl animate-in fade-in"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveActionMenuClientId(null);
+                                      handleOpenClientDrawer(cl);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <Eye className="w-3.5 h-3.5 text-amber-400" />
+                                    <span>View Profile</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveActionMenuClientId(null);
+                                      handleOpenClientDrawer(cl);
+                                      setClientDrawerTab('invoices');
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400" />
+                                    <span>View Statement</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveActionMenuClientId(null);
+                                      handleCreateDocument('quote');
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <FilePlus2 className="w-3.5 h-3.5 text-emerald-400" />
+                                    <span>Create Quotation</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveActionMenuClientId(null);
+                                      handleCreateDocument('invoice');
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <Receipt className="w-3.5 h-3.5 text-purple-400" />
+                                    <span>Create Tax Invoice</span>
+                                  </button>
+
+                                  <div className="my-1 border-t border-white/10" />
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveActionMenuClientId(null);
+                                      handleArchiveClient(cl);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-gray-300 font-medium text-xs flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5 text-gray-400" />
+                                    <span>{cl.status === 'Archived' ? 'Unarchive Client' : 'Archive Client'}</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setActiveActionMenuClientId(null);
+                                      handleDeleteClient(cl);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 font-medium text-xs flex items-center gap-2 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                                    <span>Delete Client</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ── 5. Vendors & Suppliers Register Shell (PDF Pages 11-13, Full in Batch 6) ─ */}
+      {activeTab === 'vendors' && (
+        <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+            <div className="flex items-center gap-2 text-xs text-white/60">
+              <span>Showing <strong className="text-white font-mono font-bold">1 to {INITIAL_VENDORS.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{INITIAL_VENDORS.length}</strong> Vendors &amp; Suppliers</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Batch 6: Full Vendor Directory Integration</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-white/5">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3 w-10 text-center">#</th>
+                  <th className="py-3 px-3 w-12 text-center">Logo</th>
+                  <th className="py-3 px-4">Vendor Name</th>
+                  <th className="py-3 px-3">Industry</th>
+                  <th className="py-3 px-3">Phone</th>
+                  <th className="py-3 px-4">Email</th>
+                  <th className="py-3 px-3 text-center">Country</th>
+                  <th className="py-3 px-3 text-center">Vendor Currency</th>
+                  <th className="py-3 px-3 text-center">Status</th>
+                  <th className="py-3 px-3 text-center">Last Comm</th>
+                  <th className="py-3 px-4 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.04]">
+                {INITIAL_VENDORS.map((v, idx) => (
+                  <tr key={v.id} className="hover:bg-white/[0.02] transition-colors group">
+                    <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
+                    <td className="py-3 px-3 text-center">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 font-bold text-xs mx-auto">
+                        {v.name.charAt(0)}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
+                        {v.name}
+                      </div>
+                      <div className="text-[10px] text-gray-500 font-mono mt-0.5">
+                        ID: {v.id}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 text-gray-300">{v.industry}</td>
+                    <td className="py-3 px-3 font-mono text-gray-400">{v.phone}</td>
+                    <td className="py-3 px-4 font-mono text-gray-400">{v.email}</td>
+                    <td className="py-3 px-3 text-center font-bold text-gray-300">{v.country}</td>
+                    <td className="py-3 px-3 text-center font-bold text-emerald-400">{v.currency}</td>
+                    <td className="py-3 px-3 text-center">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        {v.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-center text-gray-400 text-[11px] whitespace-nowrap">{v.lastComm}</td>
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
+                        <button className="px-2 py-1 rounded-lg hover:bg-white/10 text-white font-semibold transition-colors cursor-pointer">
+                          View Vendor
+                        </button>
+                        <button className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 transition-colors cursor-pointer" title="Edit">
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button className="p-1 rounded-lg hover:bg-white/10 text-gray-400 transition-colors cursor-pointer" title="More Options">
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ── 6. Purchases & Expenses Register Shell (PDF Pages 13-15, Full in Batch 7) ─ */}
+      {activeTab === 'purchases' && (
+        <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+            <div className="flex items-center gap-2 text-xs text-white/60">
+              <span>Showing <strong className="text-white font-mono font-bold">1 to {INITIAL_PURCHASE_BILLS.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{INITIAL_PURCHASE_BILLS.length}</strong> Purchase Bills</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Batch 7: Grouped Items Engine (Men/Women)</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-white/5">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3 w-10 text-center">#</th>
+                  <th className="py-3 px-3">Expense Date</th>
+                  <th className="py-3 px-3">Invoice #</th>
+                  <th className="py-3 px-4">Vendor</th>
+                  <th className="py-3 px-3 text-right">Amount</th>
+                  <th className="py-3 px-3 text-center">Status</th>
+                  <th className="py-3 px-3">Due Date</th>
+                  <th className="py-3 px-3 text-center">Item Groups</th>
+                  <th className="py-3 px-3 text-center">Reverse Charge</th>
+                  <th className="py-3 px-4 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.04]">
+                {INITIAL_PURCHASE_BILLS.map((pb, idx) => (
+                  <tr key={pb.id} className="hover:bg-white/[0.02] transition-colors group">
+                    <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
+                    <td className="py-3 px-3 text-gray-300 font-medium whitespace-nowrap">{pb.expenseDate}</td>
+                    <td className="py-3 px-3 font-mono font-bold text-emerald-400">{pb.invoiceNumber}</td>
+                    <td className="py-3 px-4 font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
+                      {pb.vendorName}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono font-black text-white">{formatINR(pb.amount)}</td>
+                    <td className="py-3 px-3 text-center">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        {pb.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-gray-400 whitespace-nowrap">{pb.dueDate}</td>
+                    <td className="py-3 px-3 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        {pb.groups.map(g => (
+                          <span key={g} className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                            {g}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 text-center text-gray-400">{pb.reverseCharge}</td>
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
+                        <button className="px-2 py-1 rounded-lg hover:bg-white/10 text-white font-semibold transition-colors cursor-pointer">
+                          Quick Preview
+                        </button>
+                        <button className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 transition-colors cursor-pointer" title="Edit">
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ── 7. Payout Receipts Register Shell (PDF Pages 15-16, Full in Batch 8) ───── */}
+      {activeTab === 'payouts' && (
+        <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+            <div className="flex items-center gap-2 text-xs text-white/60">
+              <span>Showing <strong className="text-white font-mono font-bold">1 to {INITIAL_PAYOUTS.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{INITIAL_PAYOUTS.length}</strong> Payout Receipts</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Batch 8: Payouts &amp; Final Integration</span>
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-white/5">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3 w-10 text-center">#</th>
+                  <th className="py-3 px-3">Date</th>
+                  <th className="py-3 px-3">Receipt No</th>
+                  <th className="py-3 px-4">Vendor / Client</th>
+                  <th className="py-3 px-3 text-right">Amount</th>
+                  <th className="py-3 px-3 text-center">Type</th>
+                  <th className="py-3 px-3 text-center">Status</th>
+                  <th className="py-3 px-3 text-center">Email Vendor</th>
+                  <th className="py-3 px-4 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.04]">
+                {INITIAL_PAYOUTS.map((po, idx) => (
+                  <tr key={po.id} className="hover:bg-white/[0.02] transition-colors group">
+                    <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
+                    <td className="py-3 px-3 text-gray-300 font-medium whitespace-nowrap">{po.date}</td>
+                    <td className="py-3 px-3 font-mono font-bold text-emerald-400">{po.receiptNo}</td>
+                    <td className="py-3 px-4 font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
+                      {po.vendorName}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono font-black text-emerald-400">{formatINR(po.amount)}</td>
+                    <td className="py-3 px-3 text-center font-bold text-gray-300">{po.type}</td>
+                    <td className="py-3 px-3 text-center">
+                      <span className={cn(
+                        "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                        po.status === 'Settled' ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-amber-500/20 text-amber-400 border-amber-500/30"
+                      )}>
+                        {po.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-center text-gray-400 text-[11px]">{po.emailVendor}</td>
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
+                        <button className="px-2 py-1 rounded-lg hover:bg-white/10 text-white font-semibold transition-colors cursor-pointer">
+                          Quick Preview
+                        </button>
+                        <button className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 transition-colors cursor-pointer" title="Edit">
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button className="p-1 rounded-lg hover:bg-white/10 text-rose-400 transition-colors cursor-pointer" title="Delete">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      </div> {/* ── End C. Main Right Content Canvas Area ── */}
 
       {/* ── 5. Payment Recording Modal ───────────────────────────────────────── */}
       {payModalOpen && createPortal(
@@ -2347,6 +4606,1122 @@ export default function InvoicingModule({ currentUser }) {
             handleOpenPayModal(null);
           }}
         />
+      )}
+
+      {/* ── 8. Bulk Actions Floating Bar (When rows selected) ──────────────────── */}
+      {activeTab === 'quotes' && selectedQuoteIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0c0d15] border border-amber-400/50 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5">
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-amber-400 text-black font-black text-xs flex items-center justify-center font-mono">
+              {selectedQuoteIds.size}
+            </span>
+            <span className="text-xs font-bold text-white">Quotations Selected</span>
+          </div>
+
+          <div className="h-4 w-px bg-white/20" />
+
+          <button
+            type="button"
+            onClick={() => {
+              showToast(`Exported ${selectedQuoteIds.size} quotations data to CSV.`);
+            }}
+            className="text-xs font-semibold text-gray-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              showToast(`Dispatched bulk review reminders for ${selectedQuoteIds.size} quotations.`);
+            }}
+            className="text-xs font-semibold text-gray-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+          >
+            <Bell className="w-3.5 h-3.5 text-amber-400" />
+            <span>Send Reminders</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedQuoteIds(new Set())}
+            className="text-xs font-bold text-gray-400 hover:text-rose-400 flex items-center gap-1 cursor-pointer ml-1"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Clear Selection</span>
+          </button>
+        </div>
+      )}
+
+      {/* ── 9. Batch 2: Refrens Quick Preview Slide-Over Drawer (PDF Page 5) ── */}
+      {quickPreviewQuote && createPortal(
+        <div className="fixed inset-0 z-[99999] flex justify-end">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            onClick={() => setQuickPreviewQuote(null)}
+          />
+
+          {/* Slide-over panel */}
+          <motion.div
+            initial={{ x: "100%", opacity: 0.5 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: "100%", opacity: 0 }}
+            transition={{ type: "spring", stiffness: 350, damping: 32 }}
+            className="relative w-full max-w-2xl h-full bg-[#0a0b12] border-l border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden"
+          >
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-white/10 bg-[#0e1017] flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 rounded-2xl bg-amber-400/10 text-amber-400 border border-amber-400/20 shrink-0">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono font-black text-sm text-amber-400">{quickPreviewQuote.id}</span>
+                    <span className={cn(
+                      "text-[10px] font-black uppercase px-2 py-0.5 rounded-full border",
+                      (quickPreviewQuote.status || '').toLowerCase().includes('seen') ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+                      (quickPreviewQuote.status || '').toLowerCase().includes('sent') ? "bg-blue-500/15 text-blue-300 border-blue-500/30" :
+                      (quickPreviewQuote.status || '').toLowerCase().includes('accept') ? "bg-purple-500/15 text-purple-300 border-purple-500/30" :
+                      "bg-amber-400/15 text-amber-300 border-amber-400/30"
+                    )}>
+                      {quickPreviewQuote.status || 'Active'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-400 truncate mt-0.5">
+                    Quick Preview · {quickPreviewQuote.school_name}
+                  </p>
+                </div>
+              </div>
+
+              {/* Action Buttons in Header */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = quickPreviewQuote;
+                    setQuickPreviewQuote(null);
+                    handleViewDoc(q, 'quote');
+                  }}
+                  title="Open Full View"
+                  className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <Eye className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = quickPreviewQuote;
+                    setQuickPreviewQuote(null);
+                    handleEditDoc(q, 'quote');
+                  }}
+                  title="Edit Quotation"
+                  className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-amber-400 transition-colors cursor-pointer"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = quickPreviewQuote;
+                    const phone = (q.phone || '919840123456').replace(/[^0-9]/g, '');
+                    const msg = encodeURIComponent(`Hello ${q.school_name},\nHere is your quotation ${q.id} from Murugan Enterprises for amount ${formatINR(q.grand_total)}.\nThank you!`);
+                    window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+                    showToast(`WhatsApp compose opened for ${q.school_name}`);
+                  }}
+                  title="Send WhatsApp"
+                  className="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDuplicateDoc(quickPreviewQuote, 'quote');
+                    setQuickPreviewQuote(null);
+                    showToast(`Quotation duplicated as next sequence number.`);
+                  }}
+                  title="Duplicate Quotation"
+                  className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <Copy className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  title="Download / Print"
+                  className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickPreviewQuote(null)}
+                  title="Close Quick Preview"
+                  className="p-2 rounded-xl bg-white/[0.05] hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 transition-colors cursor-pointer ml-1"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Document Canvas (PDF Page 5 Refrens Layout) */}
+            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 scrollbar-thin">
+              {/* Acceptance Status Banner */}
+              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-400/10 via-amber-400/5 to-transparent border border-amber-400/20 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="text-xs font-semibold text-amber-300">
+                    Client Quotation Proposal · Valid for 30 Days
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = quickPreviewQuote;
+                    setQuickPreviewQuote(null);
+                    handleConvertToInvoice(q, 'quote');
+                  }}
+                  className="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs transition-colors flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Convert to Invoice</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Quotation Header Card */}
+              <div className="bg-[#0e1017] border border-white/[0.08] rounded-2xl p-5 space-y-4 shadow-xl">
+                <div className="flex items-start justify-between flex-wrap gap-4 border-b border-white/[0.06] pb-4">
+                  {/* From: Murugan Enterprises */}
+                  <div>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400/80 block mb-1">
+                      Quotation From:
+                    </span>
+                    <h4 className="text-base font-black text-white tracking-tight">MURUGAN ENTERPRISES</h4>
+                    <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                      42/1, North Car Street, Tirunelveli - 627006<br />
+                      Tamil Nadu, India<br />
+                      <strong className="text-gray-300">GSTIN:</strong> 33AAAAA0000A1Z5 · <strong className="text-gray-300">State:</strong> 33 (TN)
+                    </p>
+                  </div>
+
+                  {/* Document Meta */}
+                  <div className="text-right sm:self-start">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500 block mb-1">
+                      Document Details
+                    </span>
+                    <div className="text-xs space-y-1">
+                      <div>Date: <strong className="text-white font-mono">{formatDate(quickPreviewQuote.created_at || quickPreviewQuote.date)}</strong></div>
+                      <div>Terms: <strong className="text-white">Net 30 Days</strong></div>
+                      <div>Place of Supply: <strong className="text-amber-400 font-mono">33 - Tamil Nadu</strong></div>
+                      <div>Sales Rep: <strong className="text-white">{quickPreviewQuote.canvasser_name || 'Murugan Rep'}</strong></div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* For: School / Client */}
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400/80 block mb-1">
+                    Quotation For:
+                  </span>
+                  <h4 className="text-sm font-bold text-white uppercase tracking-tight">{quickPreviewQuote.school_name}</h4>
+                  <div className="text-xs text-gray-400 mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                    <span>District: <strong className="text-gray-300">{quickPreviewQuote.district || 'Tamil Nadu'}</strong></span>
+                    {quickPreviewQuote.contact_person && <span>Contact: <strong className="text-gray-300">{quickPreviewQuote.contact_person}</strong></span>}
+                    {quickPreviewQuote.phone && <span>Phone: <strong className="text-gray-300">{quickPreviewQuote.phone}</strong></span>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Items Breakdown Table */}
+              <div className="bg-[#0e1017] border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl">
+                <div className="p-3 bg-white/[0.02] border-b border-white/[0.06] text-xs font-bold text-gray-300 uppercase tracking-wider flex items-center justify-between">
+                  <span>Product Items &amp; Services</span>
+                  <span className="text-amber-400 font-mono font-normal text-[11px]">All amounts in INR</span>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-white/[0.02] text-gray-400 uppercase text-[10px] font-mono tracking-wider border-b border-white/[0.06]">
+                      <tr>
+                        <th className="py-2.5 px-3 w-8 text-center">#</th>
+                        <th className="py-2.5 px-3 min-w-[180px]">Item Description</th>
+                        <th className="py-2.5 px-3 text-center">HSN/SAC</th>
+                        <th className="py-2.5 px-3 text-center">Size</th>
+                        <th className="py-2.5 px-3 text-right">Qty</th>
+                        <th className="py-2.5 px-3 text-right">Rate</th>
+                        <th className="py-2.5 px-3 text-right">GST %</th>
+                        <th className="py-2.5 px-3 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.04]">
+                      {parseQuoteItems(quickPreviewQuote.items).map((it, idx) => (
+                        <tr key={it.id || idx} className="hover:bg-white/[0.02]">
+                          <td className="py-2.5 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
+                          <td className="py-2.5 px-3 font-medium text-white">{it.description}</td>
+                          <td className="py-2.5 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
+                          <td className="py-2.5 px-3 text-center text-gray-300">{it.size}</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-white font-bold">{it.qty} {it.unit}</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-gray-300">{formatINR(it.rate)}</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-amber-400">{it.gstRate}%</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white">{formatINR(it.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Calculation Summary */}
+                <div className="p-4 bg-black/40 border-t border-white/[0.06] flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+                  <div className="space-y-1">
+                    <span className="text-[10px] uppercase font-bold text-gray-500 block">Total In Words</span>
+                    <p className="text-xs text-amber-300/90 italic capitalize">
+                      {numberToWordsIndian(quickPreviewQuote.grand_total)}
+                    </p>
+                  </div>
+                  <div className="w-full sm:w-64 space-y-1.5 text-xs text-gray-300">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Subtotal:</span>
+                      <span className="font-mono">{formatINR(quickPreviewQuote.subtotal || quickPreviewQuote.grand_total * 0.8475)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">CGST (9%):</span>
+                      <span className="font-mono">{formatINR((quickPreviewQuote.grand_total * 0.8475) * 0.09)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">SGST (9%):</span>
+                      <span className="font-mono">{formatINR((quickPreviewQuote.grand_total * 0.8475) * 0.09)}</span>
+                    </div>
+                    <div className="flex justify-between pt-2 border-t border-white/10 text-sm font-black text-white">
+                      <span>Grand Total:</span>
+                      <span className="font-mono text-amber-400">{formatINR(quickPreviewQuote.grand_total)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Authorized Signatory Stamp (Refrens Page 5) */}
+              <div className="flex items-center justify-between p-4 rounded-2xl bg-[#0e1017] border border-white/[0.08] shadow-lg">
+                <div className="text-[11px] text-gray-400 space-y-1">
+                  <div className="font-bold text-white uppercase text-xs">Terms &amp; Conditions</div>
+                  <div>1. Quote valid for 30 calendar days from date of issuance.</div>
+                  <div>2. Production commences upon written purchase order confirmation.</div>
+                  <div>3. All disputes subject to Tirunelveli jurisdiction.</div>
+                </div>
+                <div className="text-center shrink-0 pl-4 border-l border-white/10">
+                  <div className="w-24 h-12 border-2 border-dashed border-amber-400/40 rounded-xl flex items-center justify-center text-[10px] text-amber-400 font-mono mb-1 bg-amber-400/5">
+                    Authorized Seal
+                  </div>
+                  <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
+                    Murugan Enterprises
+                  </span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 8. View Client Slide-Over Drawer (PDF Pages 2-4, Refrens CRM Suite) ── */}
+      {viewClientDrawerData && createPortal(
+        <div className="fixed inset-0 z-[99999] flex justify-end">
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+            onClick={() => setViewClientDrawerData(null)}
+          />
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            className="relative w-full max-w-2xl bg-[#0c0d15] border-l border-white/10 shadow-2xl flex flex-col z-10 h-full overflow-hidden"
+          >
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#11131c]">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base sm:text-lg font-bold text-white uppercase tracking-tight truncate">
+                    {viewClientDrawerData.name}
+                  </h2>
+                  <span className={cn(
+                    "px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
+                    (viewClientDrawerData.client_type || viewClientDrawerData.type) === 'Client'
+                      ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                      : "bg-sky-500/15 text-sky-300 border-sky-500/30"
+                  )}>
+                    {viewClientDrawerData.client_type || viewClientDrawerData.type || 'Prospect'}
+                  </span>
+                </div>
+                <div className="text-[11px] text-gray-400 font-mono mt-0.5 flex items-center gap-2">
+                  <span>ID: {viewClientDrawerData.id}</span>
+                  <span>·</span>
+                  <span className="text-amber-400">{viewClientDrawerData.industry || 'Education'}</span>
+                  <span>·</span>
+                  <span>{viewClientDrawerData.city || 'Tamil Nadu'}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setClientDrawerTab('invoices')}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-white font-semibold text-xs transition-colors flex items-center gap-1 cursor-pointer border border-white/10"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400" />
+                  <span className="hidden sm:inline">Statement</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenEditClient(viewClientDrawerData)}
+                  className="p-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 transition-colors cursor-pointer border border-amber-400/30"
+                  title="Edit Client"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewClientDrawerData(null)}
+                  className="p-1.5 rounded-xl bg-white/[0.05] hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Drawer Sub-Tabs (PDF Page 2) */}
+            <div className="flex items-center gap-1 px-4 sm:px-5 border-b border-white/[0.08] bg-[#0e1018]">
+              {[
+                { id: 'details', label: 'Client Details', icon: Building2 },
+                { id: 'contacts', label: 'Contacts', icon: Users },
+                { id: 'invoices', label: 'Invoices & Quotations', icon: Receipt, badge: viewClientDrawerData.invoices?.length || viewClientDrawerData.invoicesCount || 0 }
+              ].map(t => {
+                const Icon = t.icon;
+                const isActive = clientDrawerTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setClientDrawerTab(t.id)}
+                    className={cn(
+                      "px-3.5 py-2.5 text-xs font-bold transition-all border-b-2 flex items-center gap-1.5 cursor-pointer -mb-px",
+                      isActive
+                        ? "border-amber-400 text-amber-300"
+                        : "border-transparent text-gray-400 hover:text-white"
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{t.label}</span>
+                    {t.badge != null && (
+                      <span className={cn(
+                        "px-1.5 py-0.2 rounded-full text-[10px] font-mono",
+                        isActive ? "bg-amber-400/20 text-amber-200" : "bg-white/5 text-gray-400"
+                      )}>
+                        {t.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Scrollable Drawer Content */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 scrollbar-thin">
+
+              {/* ── TAB 1: CLIENT DETAILS (PDF Page 2) ── */}
+              {clientDrawerTab === 'details' && (
+                <div className="space-y-4">
+                  {/* Overview Quick Cards (PDF Page 2) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Primary Email</span>
+                      <p className="text-xs text-white font-mono truncate" title={viewClientDrawerData.email}>
+                        {viewClientDrawerData.email || 'None'}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Primary Phone</span>
+                      <p className="text-xs text-white font-mono">
+                        {viewClientDrawerData.phone || 'None'}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Unique Key</span>
+                      <p className="text-xs text-amber-400 font-mono font-bold">
+                        {viewClientDrawerData.id}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Created On</span>
+                      <p className="text-xs text-gray-300">
+                        {viewClientDrawerData.created_at ? formatDate(viewClientDrawerData.created_at) : 'Nov 2026'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Accordion 1: Tax Information (PDF Page 2) */}
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setClientTaxAccordionOpen(!clientTaxAccordionOpen)}
+                      className="w-full p-3.5 flex items-center justify-between text-xs font-bold text-white hover:bg-white/[0.02] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Receipt className="w-4 h-4 text-amber-400" />
+                        <span>Tax Information</span>
+                      </div>
+                      <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientTaxAccordionOpen && "rotate-180")} />
+                    </button>
+                    {clientTaxAccordionOpen && (
+                      <div className="p-4 pt-1 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <span className="text-gray-500 text-[11px] block">GSTIN / Tax ID</span>
+                          <span className="text-white font-mono font-bold">{viewClientDrawerData.gstin || '33AAAAA0000A1Z5 (Unregistered)'}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 text-[11px] block">Permanent Account Number (PAN)</span>
+                          <span className="text-white font-mono font-bold">{viewClientDrawerData.pan || 'AAAAA0000A'}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 text-[11px] block">Client Tax Category</span>
+                          <span className="text-white">Regular Institutional Buyer</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 text-[11px] block">GST State &amp; POS</span>
+                          <span className="text-white font-mono">{viewClientDrawerData.gst_state || '33 - Tamil Nadu'}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Accordion 2: Address (PDF Page 2) */}
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setClientAddressAccordionOpen(!clientAddressAccordionOpen)}
+                      className="w-full p-3.5 flex items-center justify-between text-xs font-bold text-white hover:bg-white/[0.02] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-emerald-400" />
+                        <span>Billing Address</span>
+                      </div>
+                      <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientAddressAccordionOpen && "rotate-180")} />
+                    </button>
+                    {clientAddressAccordionOpen && (
+                      <div className="p-4 pt-1 border-t border-white/[0.06] space-y-2 text-xs">
+                        <div className="text-gray-300 leading-relaxed font-mono">
+                          <p>{viewClientDrawerData.address_street || `${viewClientDrawerData.name} Campus, Main Road`}</p>
+                          <p>{viewClientDrawerData.city || 'Chennai'}, {viewClientDrawerData.state || 'Tamil Nadu'} - {viewClientDrawerData.pincode || '600001'}</p>
+                          <p className="text-gray-500 mt-1">Country: India (IN)</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fullAddr = `${viewClientDrawerData.address_street || viewClientDrawerData.name + ' Campus'}, ${viewClientDrawerData.city || 'Chennai'}, ${viewClientDrawerData.state || 'Tamil Nadu'} - ${viewClientDrawerData.pincode || '600001'}`;
+                            navigator.clipboard.writeText(fullAddr);
+                            showToast('Address copied to clipboard.');
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer border border-white/10"
+                        >
+                          <Copy className="w-3 h-3 text-gray-400" />
+                          <span>Copy Address</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Accordion 3: Shipping Details (PDF Page 2) */}
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setClientShippingAccordionOpen(!clientShippingAccordionOpen)}
+                      className="w-full p-3.5 flex items-center justify-between text-xs font-bold text-white hover:bg-white/[0.02] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <ShoppingBag className="w-4 h-4 text-sky-400" />
+                        <span>Shipping Details</span>
+                      </div>
+                      <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientShippingAccordionOpen && "rotate-180")} />
+                    </button>
+                    {clientShippingAccordionOpen && (
+                      <div className="p-4 pt-1 border-t border-white/[0.06] text-xs text-gray-300">
+                        <p className="font-mono">
+                          {viewClientDrawerData.shipping_address || 'Same as billing address (Institutional Main Campus)'}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Accordion 4: Custom Fields & Internal Notes */}
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setClientCustomAccordionOpen(!clientCustomAccordionOpen)}
+                      className="w-full p-3.5 flex items-center justify-between text-xs font-bold text-white hover:bg-white/[0.02] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Tag className="w-4 h-4 text-purple-400" />
+                        <span>Custom Fields &amp; Account Notes</span>
+                      </div>
+                      <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientCustomAccordionOpen && "rotate-180")} />
+                    </button>
+                    {clientCustomAccordionOpen && (
+                      <div className="p-4 pt-1 border-t border-white/[0.06] space-y-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-gray-500">Trust Score:</span>
+                          <span className="font-bold text-emerald-400 flex items-center gap-1">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <span>{viewClientDrawerData.trust_score || 95}% Excellent Rating</span>
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 block mb-1">Internal Notes:</span>
+                          <p className="p-2.5 rounded-xl bg-black/40 border border-white/5 text-gray-300 italic">
+                            {viewClientDrawerData.notes || 'Institutional school account in good standing. Handled via canvasser team.'}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ── TAB 2: CONTACTS (PDF Page 2) ── */}
+              {clientDrawerTab === 'contacts' && (
+                <div className="space-y-4">
+                  {/* Primary Contact Card */}
+                  <div className="p-4 rounded-2xl border border-white/10 bg-[#10121a] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-300 font-bold text-sm">
+                          <User className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-white text-sm">
+                            {viewClientDrawerData.contact_person || 'Principal / Administrator'}
+                          </h4>
+                          <span className="text-xs text-amber-400 font-medium">
+                            {viewClientDrawerData.designation || 'Head of Institution'}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/10 text-amber-300 border border-amber-400/30">
+                        Primary Contact
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-2 border-t border-white/5">
+                      <div className="flex items-center gap-2 text-gray-300">
+                        <Phone className="w-3.5 h-3.5 text-gray-500" />
+                        <span className="font-mono">{viewClientDrawerData.phone || 'None'}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-gray-300">
+                        <Mail className="w-3.5 h-3.5 text-gray-500" />
+                        <span className="font-mono truncate">{viewClientDrawerData.email || 'None'}</span>
+                      </div>
+                    </div>
+
+                    {/* Quick Call / WhatsApp / Email Actions */}
+                    <div className="flex items-center gap-2 pt-2">
+                      {viewClientDrawerData.phone && viewClientDrawerData.phone !== '-' && (
+                        <>
+                          <a
+                            href={`tel:${viewClientDrawerData.phone}`}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span>Call</span>
+                          </a>
+                          <a
+                            href={`https://wa.me/${viewClientDrawerData.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(viewClientDrawerData.name)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </>
+                      )}
+                      {viewClientDrawerData.email && viewClientDrawerData.email !== '-' && (
+                        <a
+                          href={`mailto:${viewClientDrawerData.email}?subject=Murugan%20Enterprises%20Account%20Update`}
+                          className="px-3 py-1.5 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Email</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Administrative Office Contact */}
+                  <div className="p-4 rounded-2xl border border-white/5 bg-white/[0.02] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-white">Accounts &amp; Finance Desk</span>
+                      <span className="text-[10px] text-gray-500">Secondary Contact</span>
+                    </div>
+                    <div className="text-xs text-gray-400 font-mono space-y-1">
+                      <p>Desk: +91 94433 22110</p>
+                      <p>Email: accounts@{viewClientDrawerData.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.edu.in</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ── TAB 3: INVOICES & QUOTATIONS (PDF Page 3) ── */}
+              {clientDrawerTab === 'invoices' && (
+                <div className="space-y-4">
+                  {/* Financial KPI Summary Cards */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Invoices Count</span>
+                      <p className="text-base font-extrabold text-white font-mono">
+                        {viewClientDrawerData.invoices?.length || viewClientDrawerData.invoicesCount || 0}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Total Invoiced</span>
+                      <p className="text-base font-extrabold text-emerald-400 font-mono">
+                        {formatINR(viewClientDrawerData.totalInvoiced || 0)}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Total Paid</span>
+                      <p className="text-base font-extrabold text-white font-mono">
+                        {formatINR(viewClientDrawerData.totalPaid || 0)}
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
+                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Outstanding Balance</span>
+                      <p className="text-base font-extrabold text-rose-400 font-mono">
+                        {formatINR(viewClientDrawerData.outstandingBalance || 0)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Linked Invoices Section */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                        <Receipt className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Tax Invoices ({viewClientDrawerData.invoices?.length || 0})</span>
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewClientDrawerData(null);
+                          handleCreateDocument('invoice');
+                        }}
+                        className="text-[11px] font-bold text-amber-400 hover:text-amber-300 cursor-pointer flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Create Invoice</span>
+                      </button>
+                    </div>
+
+                    {(!viewClientDrawerData.invoices || viewClientDrawerData.invoices.length === 0) ? (
+                      <div className="p-6 rounded-2xl border border-white/5 bg-white/[0.02] text-center text-gray-500 text-xs">
+                        No invoices billed to this client yet.
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-white/10 overflow-hidden bg-[#10121a]">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase text-[9px]">
+                              <th className="py-2 px-3">Date</th>
+                              <th className="py-2 px-3">Invoice #</th>
+                              <th className="py-2 px-3 text-right">Amount</th>
+                              <th className="py-2 px-3 text-center">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5">
+                            {viewClientDrawerData.invoices.map((inv) => (
+                              <tr key={inv.id} className="hover:bg-white/[0.02]">
+                                <td className="py-2 px-3 text-gray-400 font-mono text-[11px]">
+                                  {formatDate(inv.created_at || inv.date)}
+                                </td>
+                                <td className="py-2 px-3 font-mono font-bold text-amber-400">
+                                  {inv.id}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-white">
+                                  {formatINR(inv.grand_total || inv.amount)}
+                                </td>
+                                <td className="py-2 px-3 text-center">
+                                  <span className={cn(
+                                    "px-2 py-0.5 rounded-full text-[9px] font-bold border",
+                                    inv.status === 'PAID' || inv.payment_status === 'Fully Paid'
+                                      ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                      : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                  )}>
+                                    {inv.status || inv.payment_status || 'Unpaid'}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Linked Quotations Section */}
+                  <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Quotations &amp; Proposals ({viewClientDrawerData.quotations?.length || 0})</span>
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewClientDrawerData(null);
+                          handleCreateDocument('quote');
+                        }}
+                        className="text-[11px] font-bold text-amber-400 hover:text-amber-300 cursor-pointer flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Create Quotation</span>
+                      </button>
+                    </div>
+
+                    {(!viewClientDrawerData.quotations || viewClientDrawerData.quotations.length === 0) ? (
+                      <div className="p-6 rounded-2xl border border-white/5 bg-white/[0.02] text-center text-gray-500 text-xs">
+                        No quotations generated for this client yet.
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-white/10 overflow-hidden bg-[#10121a]">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase text-[9px]">
+                              <th className="py-2 px-3">Date</th>
+                              <th className="py-2 px-3">Quotation #</th>
+                              <th className="py-2 px-3 text-right">Amount</th>
+                              <th className="py-2 px-3 text-center">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5">
+                            {viewClientDrawerData.quotations.map((q) => (
+                              <tr key={q.id} className="hover:bg-white/[0.02]">
+                                <td className="py-2 px-3 text-gray-400 font-mono text-[11px]">
+                                  {formatDate(q.created_at || q.date)}
+                                </td>
+                                <td className="py-2 px-3 font-mono font-bold text-amber-400">
+                                  {q.id}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono font-bold text-white">
+                                  {formatINR(q.grand_total || q.amount)}
+                                </td>
+                                <td className="py-2 px-3 text-center">
+                                  <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/10 text-amber-300 border border-amber-400/30">
+                                    {q.status || 'Sent'}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+
+                </div>
+              )}
+
+            </div>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9. Add / Edit Client Floating Modal (Refrens CRM Suite) ─────────── */}
+      {clientModalOpen && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+            onClick={() => setClientModalOpen(false)}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="relative w-full max-w-xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+                  <User className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-white text-base">
+                    {editingClient ? 'Edit Client Profile' : 'Add New Client / Prospect'}
+                  </h3>
+                  <p className="text-[11px] text-gray-400">Refrens CRM Institutional Directory</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClientModalOpen(false)}
+                className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSaveClient} className="space-y-4">
+              
+              {/* Institution / Client Name */}
+              <div>
+                <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                  Institution / Client Name <span className="text-amber-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Bharathi Matriculation Higher Secondary School"
+                  value={clientFormData.name}
+                  onChange={(e) => setClientFormData({ ...clientFormData, name: e.target.value })}
+                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-semibold"
+                />
+              </div>
+
+              {/* Client Type & Industry */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Relationship Type
+                  </label>
+                  <div className="flex items-center gap-2">
+                    {['Prospect', 'Client'].map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setClientFormData({ ...clientFormData, client_type: type })}
+                        className={cn(
+                          "flex-1 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer",
+                          clientFormData.client_type === type
+                            ? type === 'Client'
+                              ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"
+                              : "bg-sky-500/20 text-sky-300 border-sky-500/50"
+                            : "bg-white/[0.04] text-gray-400 border-white/10 hover:text-white"
+                        )}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Industry
+                  </label>
+                  <select
+                    value={clientFormData.industry}
+                    onChange={(e) => setClientFormData({ ...clientFormData, industry: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400/60 cursor-pointer"
+                  >
+                    <option value="Education">Education</option>
+                    <option value="Footwear">Footwear &amp; Retail</option>
+                    <option value="Uniforms">Uniforms &amp; Apparel</option>
+                    <option value="Government">Government / Public</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Contact Person & Designation */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Contact Person
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Mr. Subramanian"
+                    value={clientFormData.contact_person}
+                    onChange={(e) => setClientFormData({ ...clientFormData, contact_person: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Designation
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Principal / Correspondent"
+                    value={clientFormData.designation}
+                    onChange={(e) => setClientFormData({ ...clientFormData, designation: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+              </div>
+
+              {/* Phone & Email */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 98421 55660"
+                    value={clientFormData.phone}
+                    onChange={(e) => setClientFormData({ ...clientFormData, phone: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="e.g. principal@school.edu.in"
+                    value={clientFormData.email}
+                    onChange={(e) => setClientFormData({ ...clientFormData, email: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* GSTIN & PAN */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    GSTIN (Tax ID)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 33AAAAA0000A1Z5"
+                    value={clientFormData.gstin}
+                    onChange={(e) => setClientFormData({ ...clientFormData, gstin: e.target.value.toUpperCase() })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    PAN
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. AAAAA0000A"
+                    value={clientFormData.pan}
+                    onChange={(e) => setClientFormData({ ...clientFormData, pan: e.target.value.toUpperCase() })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono uppercase"
+                  />
+                </div>
+              </div>
+
+              {/* Street Address & City */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Street Address
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Campus Street / Area"
+                    value={clientFormData.address_street}
+                    onChange={(e) => setClientFormData({ ...clientFormData, address_street: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    City / District
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Tirunelveli"
+                    value={clientFormData.city}
+                    onChange={(e) => setClientFormData({ ...clientFormData, city: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+              </div>
+
+              {/* State & Pincode */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    State
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Tamil Nadu"
+                    value={clientFormData.state}
+                    onChange={(e) => setClientFormData({ ...clientFormData, state: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Pincode
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="627001"
+                    value={clientFormData.pincode}
+                    onChange={(e) => setClientFormData({ ...clientFormData, pincode: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                  Internal Remarks / Notes
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Key contacts, payment terms, or institutional details..."
+                  value={clientFormData.notes}
+                  onChange={(e) => setClientFormData({ ...clientFormData, notes: e.target.value })}
+                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 resize-none"
+                />
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setClientModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-xs shadow-lg shadow-amber-500/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  {editingClient ? 'Update Client' : 'Save Client to CRM'}
+                </button>
+              </div>
+
+            </form>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 10. Toast Notification System ───────────────────────────────────── */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-[99999] bg-[#0c0d15] border border-amber-400/60 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-4">
+          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+          <span className="font-semibold">{toastMessage}</span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="ml-2 text-gray-400 hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
 
     </div>

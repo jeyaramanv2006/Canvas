@@ -126,6 +126,13 @@ app.delete(['/api/payments/:id', '/api/payments/*'], authenticateToken, financia
 app.get('/api/payments', authenticateToken, financialsController.getPayments);
 app.get('/api/cfo/analytics', authenticateToken, financialsController.getCFOAnalytics);
 
+// Clients & Prospects (Batch 3 Refrens CRM)
+app.get('/api/clients', authenticateToken, financialsController.getClients);
+app.get(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.getClientById);
+app.post('/api/clients', authenticateToken, financialsController.createClient);
+app.put(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.updateClient);
+app.delete(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.deleteClient);
+
 // ── AI Assistant (Gemini Streaming & Text-to-SQL) ───────────────────────────
 app.post('/api/assistant/chat-stream', authenticateToken, assistantController.streamChat);
 

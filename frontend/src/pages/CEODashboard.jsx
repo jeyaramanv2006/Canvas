@@ -149,7 +149,12 @@ export default function CEODashboard() {
       </header>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-6 pb-28 md:pb-8">
+      <main className={cn(
+        "flex-1 w-full py-4 sm:py-6 space-y-6 pb-28 md:pb-8 transition-all duration-200",
+        activeTab === 'invoicing'
+          ? "max-w-none px-1 sm:px-2 lg:px-3"
+          : "max-w-7xl mx-auto px-3 sm:px-6"
+      )}>
 
         {/* Desktop Navigation Tabs Bar with Apple-grade Fluid Spring Layout */}
         <div className="hidden md:flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">

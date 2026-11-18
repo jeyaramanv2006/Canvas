@@ -128,7 +128,12 @@ export default function CCODashboard() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6 pb-28 md:pb-8">
+      <main className={cn(
+        "pt-4 sm:pt-6 space-y-6 pb-28 md:pb-8 transition-all duration-200 w-full",
+        activeTab === 'invoicing'
+          ? "max-w-none px-1 sm:px-2 lg:px-3"
+          : "max-w-7xl mx-auto px-3 sm:px-6 lg:px-8"
+      )}>
         <div className="relative w-full">
           {visitedTabs.has('cco_overview') && (
             <div className={activeTab === 'cco_overview' ? "tab-pane-active block" : "hidden"}>

@@ -23,3 +23,6 @@ Thumbs.db
 # SQLite runtime locks
 *.db-shm
 *.db-wal
+
+# Reference dumps & screenshots
+refrens/

@@ -923,3 +923,314 @@ export async function getCFOAnalytics(req, res) {
     return res.status(500).json({ error: error.message });
   }
 }
+
+// ── Batch 3: Clients & Prospects (CRM Suite) ──────────────────────────────
+export async function getClients(req, res) {
+  try {
+    const clients = await db.prepare('SELECT * FROM clients ORDER BY name ASC').all() || [];
+    const invoices = await db.prepare('SELECT school_name, grand_total, paid_amount, outstanding_balance, due_date, created_at FROM invoices').all() || [];
+    const quotes = await db.prepare('SELECT school_name, grand_total, created_at FROM quotations').all() || [];
+
+    // Precompute stats per school name for instant O(1) aggregation
+    const invMap = new Map();
+    for (const inv of invoices) {
+      const sName = (inv.school_name || '').trim().toLowerCase();
+      if (!sName) continue;
+      if (!invMap.has(sName)) {
+        invMap.set(sName, { count: 0, total: 0, paid: 0, balance: 0, latestDate: null });
+      }
+      const data = invMap.get(sName);
+      data.count += 1;
+      data.total += Number(inv.grand_total) || 0;
+      data.paid += Number(inv.paid_amount) || 0;
+      data.balance += Number(inv.outstanding_balance) || 0;
+      const d = new Date(inv.created_at || inv.due_date || 0);
+      if (!data.latestDate || d > data.latestDate) data.latestDate = d;
+    }
+
+    const qMap = new Map();
+    for (const q of quotes) {
+      const sName = (q.school_name || '').trim().toLowerCase();
+      if (!sName) continue;
+      if (!qMap.has(sName)) {
+        qMap.set(sName, { count: 0, total: 0, latestDate: null });
+      }
+      const data = qMap.get(sName);
+      data.count += 1;
+      data.total += Number(q.grand_total) || 0;
+      const d = new Date(q.created_at || 0);
+      if (!data.latestDate || d > data.latestDate) data.latestDate = d;
+    }
+
+    const enhancedClients = clients.map(cl => {
+      const sKey = (cl.name || '').trim().toLowerCase();
+      const invStats = invMap.get(sKey) || { count: 0, total: 0, paid: 0, balance: 0, latestDate: null };
+      const qStats = qMap.get(sKey) || { count: 0, total: 0, latestDate: null };
+
+      // Determine latest communication date
+      let latestCommDate = invStats.latestDate;
+      if (qStats.latestDate && (!latestCommDate || qStats.latestDate > latestCommDate)) {
+        latestCommDate = qStats.latestDate;
+      }
+      if (!latestCommDate && cl.created_at) {
+        latestCommDate = new Date(cl.created_at);
+      }
+
+      let formattedComm = 'Nov 18, 2026';
+      if (latestCommDate && !isNaN(latestCommDate.getTime())) {
+        formattedComm = latestCommDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+
+      return {
+        ...cl,
+        invoicesCount: invStats.count,
+        totalInvoiced: Math.round(invStats.total),
+        totalPaid: Math.round(invStats.paid),
+        outstandingBalance: Math.round(invStats.balance),
+        quotesCount: qStats.count,
+        totalQuoted: Math.round(qStats.total),
+        lastComm: formattedComm,
+        custom_fields: typeof cl.custom_fields === 'string' ? JSON.parse(cl.custom_fields || '{}') : (cl.custom_fields || {})
+      };
+    });
+
+    return res.json(enhancedClients);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function getClientById(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const client = await db.prepare('SELECT * FROM clients WHERE id = ? OR name = ?').get(id, id);
+    if (!client) {
+      return res.status(404).json({ error: 'Client not found' });
+    }
+
+    const linkedInvoices = await db.prepare(`
+      SELECT id, created_at, grand_total, paid_amount, outstanding_balance, payment_status, due_date
+      FROM invoices 
+      WHERE school_name = ? 
+      ORDER BY created_at DESC
+    `).all(client.name) || [];
+
+    const linkedQuotes = await db.prepare(`
+      SELECT id, created_at, grand_total, status
+      FROM quotations 
+      WHERE school_name = ? 
+      ORDER BY created_at DESC
+    `).all(client.name) || [];
+
+    return res.json({
+      ...client,
+      custom_fields: typeof client.custom_fields === 'string' ? JSON.parse(client.custom_fields || '{}') : (client.custom_fields || {}),
+      invoices: linkedInvoices,
+      linkedInvoices,
+      quotations: linkedQuotes,
+      linkedQuotes
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function createClient(req, res) {
+  try {
+    const {
+      name,
+      client_type = 'Prospect',
+      industry = 'Education',
+      phone = '',
+      email = '',
+      contact_person = '',
+      designation = 'Principal',
+      gstin = '',
+      pan = '',
+      gst_state = '33 - Tamil Nadu',
+      address_street = '',
+      city = 'Chennai',
+      state = 'Tamil Nadu',
+      pincode = '',
+      shipping_address = '',
+      notes = '',
+      custom_fields = {}
+    } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Client or institution name is required' });
+    }
+
+    // Check duplicate
+    const existing = await db.prepare('SELECT id FROM clients WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))').get(name.trim());
+    if (existing) {
+      return res.status(409).json({ error: `A client with name "${name.trim()}" already exists (ID: ${existing.id})` });
+    }
+
+    // Generate sequence ID CLT-XXXX
+    const maxClient = await db.prepare(`
+      SELECT id FROM clients WHERE id LIKE 'CLT-%' ORDER BY id DESC LIMIT 1
+    `).get();
+
+    let nextNum = 1;
+    if (maxClient && maxClient.id) {
+      const match = maxClient.id.match(/CLT-(\d+)/);
+      if (match) nextNum = parseInt(match[1], 10) + 1;
+    }
+    const newId = `CLT-${String(nextNum).padStart(4, '0')}`;
+
+    const stmt = db.prepare(`
+      INSERT INTO clients (
+        id, name, client_type, industry, phone, email, country, currency,
+        status, trust_score, contact_person, designation, gstin, pan,
+        gst_state, address_street, city, state, pincode, shipping_address,
+        notes, custom_fields, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, 'IN', 'INR', 'Active', 95, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    `);
+
+    await stmt.run(
+      newId,
+      name.trim(),
+      client_type || 'Prospect',
+      industry || 'Education',
+      phone || '',
+      email || '',
+      contact_person || '',
+      designation || 'Principal',
+      gstin || '',
+      pan || '',
+      gst_state || '33 - Tamil Nadu',
+      address_street || '',
+      city || 'Chennai',
+      state || 'Tamil Nadu',
+      pincode || '',
+      shipping_address || `${address_street || ''}, ${city || ''}, ${state || 'Tamil Nadu'} - ${pincode || ''}`.trim(),
+      notes || '',
+      JSON.stringify(custom_fields || {})
+    );
+
+    const created = await db.prepare('SELECT * FROM clients WHERE id = ?').get(newId);
+    return res.status(201).json({
+      ...created,
+      invoicesCount: 0,
+      totalInvoiced: 0,
+      totalPaid: 0,
+      outstandingBalance: 0,
+      quotesCount: 0,
+      totalQuoted: 0,
+      lastComm: 'Just now'
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function updateClient(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM clients WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Client not found' });
+    }
+
+    const {
+      name,
+      client_type,
+      industry,
+      phone,
+      email,
+      status,
+      trust_score,
+      contact_person,
+      designation,
+      gstin,
+      pan,
+      gst_state,
+      address_street,
+      city,
+      state,
+      pincode,
+      shipping_address,
+      notes,
+      custom_fields
+    } = req.body;
+
+    const stmt = db.prepare(`
+      UPDATE clients SET
+        name = COALESCE(?, name),
+        client_type = COALESCE(?, client_type),
+        industry = COALESCE(?, industry),
+        phone = COALESCE(?, phone),
+        email = COALESCE(?, email),
+        status = COALESCE(?, status),
+        trust_score = COALESCE(?, trust_score),
+        contact_person = COALESCE(?, contact_person),
+        designation = COALESCE(?, designation),
+        gstin = COALESCE(?, gstin),
+        pan = COALESCE(?, pan),
+        gst_state = COALESCE(?, gst_state),
+        address_street = COALESCE(?, address_street),
+        city = COALESCE(?, city),
+        state = COALESCE(?, state),
+        pincode = COALESCE(?, pincode),
+        shipping_address = COALESCE(?, shipping_address),
+        notes = COALESCE(?, notes),
+        custom_fields = COALESCE(?, custom_fields),
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `);
+
+    await stmt.run(
+      name !== undefined ? name.trim() : null,
+      client_type !== undefined ? client_type : null,
+      industry !== undefined ? industry : null,
+      phone !== undefined ? phone : null,
+      email !== undefined ? email : null,
+      status !== undefined ? status : null,
+      trust_score !== undefined ? Number(trust_score) : null,
+      contact_person !== undefined ? contact_person : null,
+      designation !== undefined ? designation : null,
+      gstin !== undefined ? gstin : null,
+      pan !== undefined ? pan : null,
+      gst_state !== undefined ? gst_state : null,
+      address_street !== undefined ? address_street : null,
+      city !== undefined ? city : null,
+      state !== undefined ? state : null,
+      pincode !== undefined ? pincode : null,
+      shipping_address !== undefined ? shipping_address : null,
+      notes !== undefined ? notes : null,
+      custom_fields !== undefined ? JSON.stringify(custom_fields) : null,
+      id
+    );
+
+    const updated = await db.prepare('SELECT * FROM clients WHERE id = ?').get(id);
+    return res.json(updated);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function deleteClient(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM clients WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Client not found' });
+    }
+
+    // Check force deletion or archive
+    const force = req.query?.force === 'true';
+    if (force) {
+      await db.prepare('DELETE FROM clients WHERE id = ?').run(id);
+      return res.json({ success: true, message: `Client ${id} permanently removed.` });
+    } else {
+      await db.prepare("UPDATE clients SET status = 'Archived', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
+      return res.json({ success: true, message: `Client ${id} archived successfully.` });
+    }
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}

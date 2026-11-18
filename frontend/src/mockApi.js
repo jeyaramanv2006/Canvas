@@ -573,6 +573,37 @@ export const mockApi = {
     return await api.delete(`/proforma-invoices/${encId}`, { body: { id } });
   },
 
+  // ── Batch 3: Clients & Prospects (CRM Suite) ───────────────────────────
+  async getClients(options = {}) {
+    const forceRefresh = Boolean(options?.forceRefresh);
+    return cachedGet('clients', async () => {
+      const res = await api.get('/clients');
+      return Array.isArray(res) ? res : (res?.clients || []);
+    }, forceRefresh);
+  },
+
+  async getClientById(id) {
+    const encId = encodeURIComponent(id);
+    return await api.get(`/clients/${encId}`);
+  },
+
+  async addClient(clientData) {
+    invalidateSessionCache('clients');
+    return await api.post('/clients', clientData);
+  },
+
+  async updateClient(id, clientData) {
+    invalidateSessionCache('clients');
+    const encId = encodeURIComponent(id);
+    return await api.put(`/clients/${encId}`, clientData);
+  },
+
+  async deleteClient(id, force = false) {
+    invalidateSessionCache('clients');
+    const encId = encodeURIComponent(id);
+    return await api.delete(`/clients/${encId}?force=${force}`);
+  },
+
   // ── Invoices & Payments ────────────────────────────────────────────────────
   async getInvoices(options = {}) {
     const forceRefresh = Boolean(options?.forceRefresh);
