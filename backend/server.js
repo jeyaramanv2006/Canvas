@@ -147,6 +147,13 @@ app.post(['/api/financials/purchases', '/api/purchases'], authenticateToken, fin
 app.put(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.updatePurchase);
 app.delete(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.deletePurchase);
 
+// Payout Receipts & Reconciliation (Batch 8 Refrens Payouts Suite)
+app.get(['/api/financials/payouts', '/api/payouts'], authenticateToken, financialsController.getPayouts);
+app.get(['/api/financials/payouts/:id', '/api/financials/payouts/*', '/api/payouts/:id', '/api/payouts/*'], authenticateToken, financialsController.getPayoutById);
+app.post(['/api/financials/payouts', '/api/payouts'], authenticateToken, financialsController.createPayout);
+app.put(['/api/financials/payouts/:id', '/api/financials/payouts/*', '/api/payouts/:id', '/api/payouts/*'], authenticateToken, financialsController.updatePayout);
+app.delete(['/api/financials/payouts/:id', '/api/financials/payouts/*', '/api/payouts/:id', '/api/payouts/*'], authenticateToken, financialsController.deletePayout);
+
 // ── AI Assistant (Gemini Streaming & Text-to-SQL) ───────────────────────────
 app.post('/api/assistant/chat-stream', authenticateToken, assistantController.streamChat);
 

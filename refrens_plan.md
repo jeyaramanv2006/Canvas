@@ -234,12 +234,21 @@ flowchart TD
   12. Floating bulk selection bar with CSV export and batch action support.
 * **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend test suites pass 100%; database seeded with exact PDF Page 14 bill `A00001` and PDF Page 15 `A00002`; quick preview drawer and inline line-item drawer render grouped calculations perfectly.
 
-### Batch 8: Payout Receipts & Final Integration
-* **Goal**: Complete outward payment register and end-to-end reconciliation.
+### Batch 8: Payout Receipts & Final Integration [STATUS: IMPLEMENTED & TESTED]
+* **Goal**: Complete outward payment register and end-to-end reconciliation matching Refrens PDF Pages 15–16.
 * **Deliverables**:
-  1. Backend table `payout_receipts` in SQLite and PostgreSQL.
-  2. API endpoints: `GET /api/financials/payouts`, `POST`, `PUT`, `DELETE`.
-  3. Payout receipts register with `+ Expand Purchases` and advance/settled status.
-  4. 3-dots action menu (Vendor statement, ledger, delete).
-  5. Comprehensive audit check across SQLite, PostgreSQL, and frontend build.
-* **Verification**: Record payout against a bill, check balance reduction, run full test suite.
+  1. Backend table `payout_receipts` in SQLite (`canvas.db`) and PostgreSQL (`pgAdapter.js`) with schema (`id`, `receipt_no`, `date`, `vendor_id`, `vendor_name`, `amount`, `type`, `status`, `payment_mode`, `reference_no`, `email_status`, `tax_name`, `notes`, `tags`, `linked_purchases`, timestamps).
+  2. Seeded historical records matching PDF Page 15: `A00002` (ACTIVE FOOT MART, Nov 16, 2026, ₹25,390.00, Settled, linked to Bill `A00001`), `A00001` (EBI fashion, Feb 24, 2026, ₹85,004.72, Advance, linked to Bill `A00002`).
+  3. REST API endpoints: `GET /api/financials/payouts`, `GET /api/financials/payouts/:id`, `POST /api/financials/payouts`, `PUT /api/financials/payouts/:id`, `DELETE /api/financials/payouts/:id`.
+  4. **End-to-End Reconciliation Engine**: Auto-generation of sequential `#A00001` vouchers, live balance deduction on linked purchase bills (updating `amount_paid`, `due_amount`, `status`, and `payment_date`), and full balance reversal upon voucher deletion.
+  5. Frontend API client methods in `mockApi.js` (`getPayouts`, `getPayoutById`, `addPayout`, `updatePayout`, `deletePayout`) with multi-layer session cache invalidation across payouts, purchases, and vendors.
+  6. Sub-tabs and filter bar (PDF Page 16): `Overview`, `Active`, `Deleted`; `Filters: Active`, `Status: All` (`All`, `Settled`, `Advance`, `Cancelled`), `Vendor: All`, `Contact: All`, `Date Range: All`, `Reset`, `Save as Report`, and `Download CSV`.
+  7. Collapsible accordion: `> Payout Receipt Summary` with 4 KPI cards (Total Disbursed, Settled Payouts, Advance Payouts, Cancelled/Pending).
+  8. 12-Column Refrens Table (PDF Page 15 & 16) with multi-selection checkboxes, `#`, `Date`, `+ Expand Purchases`, `Receipt No`, `Vendor / Client`, `Amount`, `Type`, `Status` (Settled/Advance badges), `Email Vendor` (`Not Sent (Send)` trigger), `Tax Name` (`GST`), and dedicated sticky right `Actions` column (`w-[170px] min-w-[170px] z-20`) with shadow elevation.
+  9. Expandable linked purchases drawer (`colSpan={12}`) displaying allocated bill breakdown table (Bill #, Bill Date, Vendor Invoice #, Total Bill Amount, Allocated in this Payout, Remaining Due, Bill Status) and direct shortcut to view the linked bill.
+  10. 4 Direct Row Shortcuts: Quick Preview (Eye), Open Full View (ExternalLink), Edit (Edit2), More (`...`).
+  11. 9-Action Popover Menu matching PDF Page 16: Quick Preview, Open, Edit, Download, Send Email, Send Whatsapp, View Vendor Statement, View Ledger Statement, Delete.
+  12. Quick Preview Slide-Over Drawer for Payouts with voucher metadata, side-by-side purple cards (`Paid To: ACTIVE FOOT MART` and `Paid By: MURUGAN ENTERPRISES`), linked purchases allocation table, total disbursed box, and authorized signatory seal.
+  13. Floating Add / Edit Payout Modal with live vendor picker and one-click purchase bill allocation.
+  14. Floating bulk selection bar with CSV export and batch mark-settled action.
+* **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend test suites pass 100%; database seeded with exact PDF Page 15 records; creation and deletion tests verify automated reconciliation with purchase bills down to the exact rupee.

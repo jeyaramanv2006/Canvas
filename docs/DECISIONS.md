@@ -200,6 +200,20 @@
   5. Implement 26-column Refrens table with dedicated sticky right Actions column (`w-[170px] min-w-[170px] z-20`), 4 direct row shortcuts (Eye, ExternalLink, Edit2, Clock), 15-action popover menu matching PDF Page 15, and Quick Preview slide-over drawer matching PDF Page 14.
 - **Rationale**: Delivers 100% visual and functional fidelity with the Refrens Purchases & Expenses specification and sets up clean data links for outward Payout Receipts in Batch 8.
 
+### DEC-019: Payout Receipts & End-to-End Financial Reconciliation Engine (Batch 8)
+- **Status**: CONFIRMED
+- **Context**: The outward payments register (PDF Pages 15–16) completes the Refrens Financials & Invoicing suite. Outward payout receipts track disbursements to suppliers (e.g. `ACTIVE FOOT MART`, `EBI fashion`), supporting both settled payments against open purchase bills and advance payments prior to invoice receipt. It requires automated two-way reconciliation: allocating a payout to a purchase bill automatically updates the bill's `amount_paid`, `due_amount`, `status` (`Paid` or `Part Paid`), and `payment_date`, while deleting a payout automatically reverses the allocation. Additionally, the interface requires a collapsible summary accordion (`> Payout Receipt Summary`), a 12-column table with dedicated sticky right actions column (`w-[170px] min-w-[170px] z-20`), an expandable drawer (`+ Expand Purchases`) displaying allocated bill breakdown, a 9-action popover menu matching PDF Page 16, a Quick Preview slide-over drawer, and an interactive Add/Edit modal with one-click bill allocation.
+- **Decision**:
+  1. Create persistent `payout_receipts` table in SQLite (`canvas.db`) and PostgreSQL (`pgAdapter.js`) with 16 columns supporting JSON-serialized `linked_purchases`, payment modes, transaction reference/UTR numbers, document tags, and timestamps.
+  2. Seed exact historical payout records from the Refrens reference specification: `A00002` (ACTIVE FOOT MART, Nov 16, 2026, ₹25,390.00, Settled, linked to Bill `A00001` INV-2026-902), `A00001` (EBI fashion, Feb 24, 2026, ₹85,004.72, Advance, linked to Bill `A00002` EBI-2026-081).
+  3. Implement RESTful endpoints (`/api/financials/payouts`) with automatic `#A00001` sequential numbering and automated purchase bill reconciliation (both forward settlement and reversal upon deletion).
+  4. Implement `> Payout Receipt Summary` collapsible accordion with 4 KPI metrics (Total Disbursed, Settled Payouts, Advance Disbursed, Cancelled/Pending).
+  5. Implement 12-column Refrens table (PDF Pages 15–16) with dedicated sticky right `Actions` column (`w-[170px] min-w-[170px] z-20`), 4 row shortcuts (Eye, ExternalLink, Edit2, MoreHorizontal), and 9-action popover menu matching PDF Page 16.
+  6. Implement inline `+ Expand Purchases` accordion drawer displaying allocated purchase bill details with direct "View Bill" shortcut.
+  7. Implement Quick Preview slide-over drawer with side-by-side purple cards (`Paid To` and `Paid By`), allocation table, total box, and authorized signatory seal.
+  8. Implement Add / Edit Payout Receipt modal with live vendor selector and one-click purchase bill allocation.
+- **Rationale**: Achieves complete 1:1 visual and functional parity with the Refrens specification, completing all 8 batches of the Invoicing & Financials roadmap.
+
 ---
 
 ## Decisions Required / Unresolved Questions

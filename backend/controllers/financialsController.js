@@ -1802,3 +1802,239 @@ export async function deletePurchase(req, res) {
     return res.status(500).json({ error: error.message });
   }
 }
+
+// ── Batch 8: Payout Receipts Register & Reconciliation ──────────────────
+export async function getPayouts(req, res) {
+  try {
+    const rawPayouts = await db.prepare('SELECT * FROM payout_receipts ORDER BY date DESC, id DESC').all() || [];
+    const payouts = rawPayouts.map(p => ({
+      ...p,
+      tags: typeof p.tags === 'string' ? JSON.parse(p.tags || '[]') : (p.tags || []),
+      linked_purchases: typeof p.linked_purchases === 'string' ? JSON.parse(p.linked_purchases || '[]') : (p.linked_purchases || [])
+    }));
+    return res.json(payouts);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function getPayoutById(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+
+    const po = await db.prepare('SELECT * FROM payout_receipts WHERE id = ? OR receipt_no = ?').get(id, id);
+    if (!po) {
+      return res.status(404).json({ error: 'Payout receipt not found' });
+    }
+
+    return res.json({
+      ...po,
+      tags: typeof po.tags === 'string' ? JSON.parse(po.tags || '[]') : (po.tags || []),
+      linked_purchases: typeof po.linked_purchases === 'string' ? JSON.parse(po.linked_purchases || '[]') : (po.linked_purchases || [])
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function createPayout(req, res) {
+  try {
+    const {
+      receipt_no,
+      date,
+      vendor_id,
+      vendor_name,
+      amount,
+      type = 'Payout',
+      status = 'Settled',
+      payment_mode = 'Bank Transfer',
+      reference_no = '-',
+      email_status = 'Not Sent',
+      tax_name = 'GST',
+      notes = '',
+      tags = [],
+      linked_purchases = []
+    } = req.body;
+
+    if (!vendor_name || !amount) {
+      return res.status(400).json({ error: 'Vendor name and amount are required' });
+    }
+
+    let finalReceiptNo = receipt_no;
+    if (!finalReceiptNo) {
+      const allReceipts = await db.prepare('SELECT receipt_no FROM payout_receipts').all() || [];
+      let maxNum = 0;
+      allReceipts.forEach(r => {
+        const match = r.receipt_no && r.receipt_no.match(/A(\d+)/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (!isNaN(num) && num > maxNum) maxNum = num;
+        }
+      });
+      finalReceiptNo = `A${String(maxNum + 1).padStart(5, '0')}`;
+    }
+
+    const newId = finalReceiptNo;
+
+    await db.prepare(`
+      INSERT INTO payout_receipts (
+        id, receipt_no, date, vendor_id, vendor_name, amount, type, status,
+        payment_mode, reference_no, email_status, tax_name, notes, tags, linked_purchases
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      newId,
+      finalReceiptNo,
+      date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      vendor_id || null,
+      vendor_name.trim(),
+      Number(amount) || 0,
+      type,
+      status,
+      payment_mode,
+      reference_no,
+      email_status,
+      tax_name,
+      notes,
+      JSON.stringify(tags || []),
+      JSON.stringify(linked_purchases || [])
+    );
+
+    // End-to-end reconciliation: If linked_purchases provided, update purchase_bills
+    if (Array.isArray(linked_purchases) && linked_purchases.length > 0) {
+      for (const lp of linked_purchases) {
+        if (lp.purchaseId && lp.allocatedAmount) {
+          try {
+            const bill = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(lp.purchaseId);
+            if (bill) {
+              const newAmountPaid = (Number(bill.amount_paid) || 0) + Number(lp.allocatedAmount);
+              const newDue = Math.max(0, (Number(bill.amount) || 0) - newAmountPaid);
+              const newStatus = newDue <= 0 ? 'Paid' : 'Part Paid';
+              await db.prepare(`
+                UPDATE purchase_bills 
+                SET amount_paid = ?, due_amount = ?, status = ?, payment_date = ?, updated_at = CURRENT_TIMESTAMP 
+                WHERE id = ?
+              `).run(newAmountPaid, newDue, newStatus, date || bill.payment_date, lp.purchaseId);
+            }
+          } catch (recErr) {
+            console.error('[Reconciliation] Error updating purchase bill from payout:', recErr.message);
+          }
+        }
+      }
+    }
+
+    const created = await db.prepare('SELECT * FROM payout_receipts WHERE id = ?').get(newId);
+    return res.status(201).json({
+      ...created,
+      tags: typeof created.tags === 'string' ? JSON.parse(created.tags || '[]') : (created.tags || []),
+      linked_purchases: typeof created.linked_purchases === 'string' ? JSON.parse(created.linked_purchases || '[]') : (created.linked_purchases || [])
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function updatePayout(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+
+    const existing = await db.prepare('SELECT * FROM payout_receipts WHERE id = ? OR receipt_no = ?').get(id, id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Payout receipt not found' });
+    }
+
+    const {
+      receipt_no,
+      date,
+      vendor_id,
+      vendor_name,
+      amount,
+      type,
+      status,
+      payment_mode,
+      reference_no,
+      email_status,
+      tax_name,
+      notes,
+      tags,
+      linked_purchases
+    } = req.body;
+
+    const fields = [];
+    const values = [];
+
+    if (receipt_no !== undefined) { fields.push('receipt_no = ?'); values.push(receipt_no); }
+    if (date !== undefined) { fields.push('date = ?'); values.push(date); }
+    if (vendor_id !== undefined) { fields.push('vendor_id = ?'); values.push(vendor_id); }
+    if (vendor_name !== undefined) { fields.push('vendor_name = ?'); values.push(vendor_name.trim()); }
+    if (amount !== undefined) { fields.push('amount = ?'); values.push(Number(amount)); }
+    if (type !== undefined) { fields.push('type = ?'); values.push(type); }
+    if (status !== undefined) { fields.push('status = ?'); values.push(status); }
+    if (payment_mode !== undefined) { fields.push('payment_mode = ?'); values.push(payment_mode); }
+    if (reference_no !== undefined) { fields.push('reference_no = ?'); values.push(reference_no); }
+    if (email_status !== undefined) { fields.push('email_status = ?'); values.push(email_status); }
+    if (tax_name !== undefined) { fields.push('tax_name = ?'); values.push(tax_name); }
+    if (notes !== undefined) { fields.push('notes = ?'); values.push(notes); }
+    if (tags !== undefined) { fields.push('tags = ?'); values.push(JSON.stringify(tags)); }
+    if (linked_purchases !== undefined) { fields.push('linked_purchases = ?'); values.push(JSON.stringify(linked_purchases)); }
+
+    fields.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(existing.id);
+
+    const updateQuery = `UPDATE payout_receipts SET ${fields.join(', ')} WHERE id = ?`;
+    await db.prepare(updateQuery).run(...values);
+
+    const updated = await db.prepare('SELECT * FROM payout_receipts WHERE id = ?').get(existing.id);
+    return res.json({
+      ...updated,
+      tags: typeof updated.tags === 'string' ? JSON.parse(updated.tags || '[]') : (updated.tags || []),
+      linked_purchases: typeof updated.linked_purchases === 'string' ? JSON.parse(updated.linked_purchases || '[]') : (updated.linked_purchases || [])
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function deletePayout(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+
+    const existing = await db.prepare('SELECT * FROM payout_receipts WHERE id = ? OR receipt_no = ?').get(id, id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Payout receipt not found' });
+    }
+
+    const force = req.query?.force === 'true';
+
+    // Reverse allocated amounts on linked purchase bills
+    try {
+      const linked = typeof existing.linked_purchases === 'string' ? JSON.parse(existing.linked_purchases || '[]') : (existing.linked_purchases || []);
+      for (const lp of linked) {
+        if (lp.purchaseId && lp.allocatedAmount) {
+          const bill = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(lp.purchaseId);
+          if (bill) {
+            const restoredPaid = Math.max(0, (Number(bill.amount_paid) || 0) - Number(lp.allocatedAmount));
+            const restoredDue = Math.max(0, (Number(bill.amount) || 0) - restoredPaid);
+            const restoredStatus = restoredDue >= (Number(bill.amount) || 0) ? 'Unpaid' : (restoredDue > 0 ? 'Part Paid' : 'Paid');
+            await db.prepare('UPDATE purchase_bills SET amount_paid = ?, due_amount = ?, status = ? WHERE id = ?')
+              .run(restoredPaid, restoredDue, restoredStatus, lp.purchaseId);
+          }
+        }
+      }
+    } catch (revErr) {
+      console.error('[Reconciliation] Error reverting purchase bill from payout deletion:', revErr.message);
+    }
+
+    if (force) {
+      await db.prepare('DELETE FROM payout_receipts WHERE id = ?').run(existing.id);
+      return res.json({ success: true, message: `Payout receipt ${existing.receipt_no} permanently removed.` });
+    } else {
+      await db.prepare("UPDATE payout_receipts SET status = 'Cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(existing.id);
+      return res.json({ success: true, message: `Payout receipt ${existing.receipt_no} marked as cancelled.` });
+    }
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}

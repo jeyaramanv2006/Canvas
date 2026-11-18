@@ -346,6 +346,26 @@ export async function initPgDB() {
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS payout_receipts (
+      id VARCHAR(100) PRIMARY KEY,
+      receipt_no VARCHAR(100) UNIQUE NOT NULL,
+      date VARCHAR(50) NOT NULL,
+      vendor_id VARCHAR(100),
+      vendor_name TEXT NOT NULL,
+      amount NUMERIC(15, 2) NOT NULL,
+      type VARCHAR(50) DEFAULT 'Payout',
+      status VARCHAR(50) DEFAULT 'Settled',
+      payment_mode VARCHAR(100) DEFAULT 'Bank Transfer',
+      reference_no VARCHAR(100) DEFAULT '-',
+      email_status VARCHAR(50) DEFAULT 'Not Sent',
+      tax_name VARCHAR(50) DEFAULT 'GST',
+      notes TEXT,
+      tags TEXT DEFAULT '[]',
+      linked_purchases TEXT DEFAULT '[]',
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   try {

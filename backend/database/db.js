@@ -395,6 +395,27 @@ export async function initDB() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 12. Payout Receipts Table (Batch 8 Refrens Payouts Suite)
+    CREATE TABLE IF NOT EXISTS payout_receipts (
+      id TEXT PRIMARY KEY,
+      receipt_no TEXT UNIQUE NOT NULL,
+      date TEXT NOT NULL,
+      vendor_id TEXT,
+      vendor_name TEXT NOT NULL,
+      amount REAL NOT NULL,
+      type TEXT DEFAULT 'Payout',
+      status TEXT DEFAULT 'Settled',
+      payment_mode TEXT DEFAULT 'Bank Transfer',
+      reference_no TEXT DEFAULT '-',
+      email_status TEXT DEFAULT 'Not Sent',
+      tax_name TEXT DEFAULT 'GST',
+      notes TEXT,
+      tags TEXT DEFAULT '[]',
+      linked_purchases TEXT DEFAULT '[]',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables
@@ -498,6 +519,13 @@ export async function initDB() {
     await seedPurchaseBillsData(db);
   } catch (purchaseSeedErr) {
     console.error('Error seeding purchase bills:', purchaseSeedErr);
+  }
+
+  // ── Seed Initial Payout Receipts (Batch 8 Refrens Payouts Suite) ───────────
+  try {
+    await seedPayoutsData(db);
+  } catch (payoutSeedErr) {
+    console.error('Error seeding payout receipts:', payoutSeedErr);
   }
 }
 
@@ -1049,6 +1077,101 @@ async function seedPurchaseBillsData(db) {
     console.log(`[PurchasesSeeder] Initialized ${initialBills.length} purchase bills in Purchases & Expenses Suite`);
   } catch (err) {
     console.error('[PurchasesSeeder] Error initializing purchase bills:', err.message);
+  }
+}
+
+async function seedPayoutsData(db) {
+  try {
+    const countRow = await db.prepare('SELECT COUNT(*) as count FROM payout_receipts').get();
+    if (Number(countRow ? countRow.count : 0) > 0) return;
+
+    const initialPayouts = [
+      {
+        id: 'A00002',
+        receipt_no: 'A00002',
+        date: 'Nov 16, 2026',
+        vendor_id: 'VND-0002',
+        vendor_name: 'ACTIVE FOOT MART',
+        amount: 25390.00,
+        type: 'Payout',
+        status: 'Settled',
+        payment_mode: 'Bank Transfer',
+        reference_no: 'AXIS-NEFT-99214481',
+        email_status: 'Not Sent',
+        tax_name: 'GST',
+        notes: 'Settlement payout against shoe inventory bill INV-2026-902',
+        tags: JSON.stringify(['Footwear', 'Batch-Settlement']),
+        linked_purchases: JSON.stringify([
+          {
+            purchaseId: 'A00001',
+            invoiceNumber: 'INV-2026-902',
+            billDate: 'Nov 15, 2026',
+            billAmount: 49980,
+            allocatedAmount: 25390,
+            remainingDue: 24590,
+            billStatus: 'Part Paid'
+          }
+        ])
+      },
+      {
+        id: 'A00001',
+        receipt_no: 'A00001',
+        date: 'Feb 24, 2026',
+        vendor_id: 'VND-0001',
+        vendor_name: 'EBI fashion',
+        amount: 85004.72,
+        type: 'Payout',
+        status: 'Advance',
+        payment_mode: 'NEFT',
+        reference_no: 'HDFC-NEFT-44109282',
+        email_status: 'Not Sent',
+        tax_name: 'GST',
+        notes: 'Advance payout disbursement for fabric and apparel run EBI-2026-081',
+        tags: JSON.stringify(['Advance', 'Fabric']),
+        linked_purchases: JSON.stringify([
+          {
+            purchaseId: 'A00002',
+            invoiceNumber: 'EBI-2026-081',
+            billDate: 'Feb 23, 2026',
+            billAmount: 85004.72,
+            allocatedAmount: 85004.72,
+            remainingDue: 0,
+            billStatus: 'Paid'
+          }
+        ])
+      }
+    ];
+
+    const insertPayout = db.prepare(`
+      INSERT INTO payout_receipts (
+        id, receipt_no, date, vendor_id, vendor_name, amount, type, status,
+        payment_mode, reference_no, email_status, tax_name, notes, tags, linked_purchases
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const po of initialPayouts) {
+      await insertPayout.run(
+        po.id,
+        po.receipt_no,
+        po.date,
+        po.vendor_id,
+        po.vendor_name,
+        po.amount,
+        po.type,
+        po.status,
+        po.payment_mode,
+        po.reference_no,
+        po.email_status,
+        po.tax_name,
+        po.notes,
+        po.tags,
+        po.linked_purchases
+      );
+    }
+
+    console.log(`[PayoutsSeeder] Initialized ${initialPayouts.length} payout receipts in Purchases & Expenses Suite`);
+  } catch (err) {
+    console.error('[PayoutsSeeder] Error initializing payout receipts:', err.message);
   }
 }
 

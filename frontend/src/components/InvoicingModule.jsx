@@ -313,8 +313,60 @@ const INITIAL_PURCHASE_BILLS = [
 ];
 
 const INITIAL_PAYOUTS = [
-  { id: 'A00002', date: 'Nov 16, 2026', receiptNo: 'A00002', vendorName: 'ACTIVE FOOT MART', amount: 25390, type: 'Payout', status: 'Settled', emailVendor: 'Not Sent' },
-  { id: 'A00001', date: 'Feb 24, 2026', receiptNo: 'A00001', vendorName: 'EBI fashion', amount: 85004.72, type: 'Payout', status: 'Advance', emailVendor: 'Not Sent' }
+  {
+    id: 'A00002',
+    receiptNo: 'A00002',
+    date: 'Nov 16, 2026',
+    vendorId: 'VND-0002',
+    vendorName: 'ACTIVE FOOT MART',
+    amount: 25390,
+    type: 'Payout',
+    status: 'Settled',
+    paymentMode: 'Bank Transfer',
+    referenceNo: 'AXIS-NEFT-99214481',
+    emailVendor: 'Not Sent',
+    taxName: 'GST',
+    notes: 'Settlement payout against shoe inventory bill INV-2026-902',
+    tags: ['Footwear', 'Batch-Settlement'],
+    linkedPurchases: [
+      {
+        purchaseId: 'A00001',
+        invoiceNumber: 'INV-2026-902',
+        billDate: 'Nov 15, 2026',
+        billAmount: 49980,
+        allocatedAmount: 25390,
+        remainingDue: 24590,
+        billStatus: 'Part Paid'
+      }
+    ]
+  },
+  {
+    id: 'A00001',
+    receiptNo: 'A00001',
+    date: 'Feb 24, 2026',
+    vendorId: 'VND-0001',
+    vendorName: 'EBI fashion',
+    amount: 85004.72,
+    type: 'Payout',
+    status: 'Advance',
+    paymentMode: 'NEFT',
+    referenceNo: 'HDFC-NEFT-44109282',
+    emailVendor: 'Not Sent',
+    taxName: 'GST',
+    notes: 'Advance payout disbursement for fabric and apparel run EBI-2026-081',
+    tags: ['Advance', 'Fabric'],
+    linkedPurchases: [
+      {
+        purchaseId: 'A00002',
+        invoiceNumber: 'EBI-2026-081',
+        billDate: 'Feb 23, 2026',
+        billAmount: 85004.72,
+        allocatedAmount: 85004.72,
+        remainingDue: 0,
+        billStatus: 'Paid'
+      }
+    ]
+  }
 ];
 
 // ── Dynamic Sub-Tabs Configuration per Refrens Specification (PDF Pages 16-18) ─────
@@ -1005,6 +1057,249 @@ export default function InvoicingModule({ currentUser }) {
     };
   }, [displayPurchases]);
 
+  // ── Computed Payout Receipts Directory (Batch 8 Refrens Payouts Suite) ────
+  const displayPayouts = useMemo(() => {
+    if (payouts && payouts.length > 0) {
+      return payouts.map(p => {
+        let linkedPurchases = [];
+        try {
+          linkedPurchases = typeof p.linked_purchases === 'string' ? JSON.parse(p.linked_purchases || '[]') : (p.linked_purchases || []);
+        } catch (e) {
+          linkedPurchases = [];
+        }
+        let tags = [];
+        try {
+          tags = typeof p.tags === 'string' ? JSON.parse(p.tags || '[]') : (p.tags || []);
+        } catch (e) {
+          tags = [];
+        }
+        return {
+          id: p.id,
+          receiptNo: p.receipt_no || p.id,
+          date: p.date,
+          vendorId: p.vendor_id,
+          vendorName: p.vendor_name,
+          amount: Number(p.amount) || 0,
+          type: p.type || 'Payout',
+          status: p.status || 'Settled',
+          paymentMode: p.payment_mode || 'Bank Transfer',
+          referenceNo: p.reference_no || '-',
+          emailVendor: p.email_status || 'Not Sent',
+          taxName: p.tax_name || 'GST',
+          notes: p.notes || '',
+          tags,
+          linkedPurchases
+        };
+      });
+    }
+    return INITIAL_PAYOUTS;
+  }, [payouts]);
+
+  const filteredPayouts = useMemo(() => {
+    return displayPayouts.filter(po => {
+      // Sub-tabs filtering: Overview, Active, Deleted
+      if (activeSubTab === 'active' && (po.status === 'Cancelled' || po.status === 'Deleted')) return false;
+      if (activeSubTab === 'deleted' && po.status !== 'Cancelled' && po.status !== 'Deleted') return false;
+
+      // Status dropdown filter
+      if (statusFilter !== 'All' && po.status !== statusFilter) return false;
+
+      // Vendor filter
+      if (filterClientVendor !== 'All' && po.vendorName !== filterClientVendor && po.vendorId !== filterClientVendor) {
+        return false;
+      }
+
+      // Search term
+      if (searchTerm && searchTerm.trim() !== '') {
+        const q = searchTerm.toLowerCase();
+        const match =
+          (po.receiptNo && po.receiptNo.toLowerCase().includes(q)) ||
+          (po.vendorName && po.vendorName.toLowerCase().includes(q)) ||
+          (po.referenceNo && po.referenceNo.toLowerCase().includes(q)) ||
+          (po.status && po.status.toLowerCase().includes(q)) ||
+          (po.amount && po.amount.toString().includes(q));
+        if (!match) return false;
+      }
+
+      return true;
+    });
+  }, [displayPayouts, activeSubTab, statusFilter, filterClientVendor, searchTerm]);
+
+  const payoutMetrics = useMemo(() => {
+    const totalAmount = displayPayouts.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+    const settledAmount = displayPayouts.filter(p => p.status === 'Settled').reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+    const advanceAmount = displayPayouts.filter(p => p.status === 'Advance').reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+    const cancelledAmount = displayPayouts.filter(p => p.status === 'Cancelled' || p.status === 'Deleted').reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+
+    return {
+      totalAmount,
+      settledAmount,
+      advanceAmount,
+      cancelledAmount,
+      totalCount: displayPayouts.length,
+      settledCount: displayPayouts.filter(p => p.status === 'Settled').length,
+      advanceCount: displayPayouts.filter(p => p.status === 'Advance').length
+    };
+  }, [displayPayouts]);
+
+  const toggleSelectAllPayouts = () => {
+    if (selectedPayoutIds.size === filteredPayouts.length && filteredPayouts.length > 0) {
+      setSelectedPayoutIds(new Set());
+    } else {
+      setSelectedPayoutIds(new Set(filteredPayouts.map(p => p.id)));
+    }
+  };
+
+  const handleOpenAddPayout = () => {
+    setEditingPayout(null);
+    setPayoutFormData({
+      receipt_no: '',
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      vendor_name: displayVendors[0]?.name || 'ACTIVE FOOT MART',
+      vendor_id: displayVendors[0]?.id || 'VND-0002',
+      amount: '',
+      type: 'Payout',
+      status: 'Settled',
+      payment_mode: 'Bank Transfer',
+      reference_no: `UTR-${Date.now().toString().slice(-8)}`,
+      email_status: 'Not Sent',
+      tax_name: 'GST',
+      notes: '',
+      tags: ['Settlement'],
+      linked_purchases: []
+    });
+    setPayoutModalOpen(true);
+  };
+
+  const handleOpenEditPayout = (po) => {
+    setEditingPayout(po);
+    setPayoutFormData({
+      receipt_no: po.receiptNo || po.id,
+      date: po.date || '',
+      vendor_name: po.vendorName || '',
+      vendor_id: po.vendorId || '',
+      amount: po.amount || '',
+      type: po.type || 'Payout',
+      status: po.status || 'Settled',
+      payment_mode: po.paymentMode || 'Bank Transfer',
+      reference_no: po.referenceNo || '',
+      email_status: po.emailVendor || 'Not Sent',
+      tax_name: po.taxName || 'GST',
+      notes: po.notes || '',
+      tags: po.tags || ['Settlement'],
+      linked_purchases: po.linkedPurchases || []
+    });
+    setPayoutModalOpen(true);
+  };
+
+  const handleSavePayout = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    if (!payoutFormData.vendor_name || !payoutFormData.amount) {
+      showToast('Vendor name and amount are required');
+      return;
+    }
+
+    try {
+      const payload = {
+        receipt_no: payoutFormData.receipt_no,
+        date: payoutFormData.date,
+        vendor_name: payoutFormData.vendor_name,
+        vendor_id: payoutFormData.vendor_id,
+        amount: Number(payoutFormData.amount),
+        type: payoutFormData.type || 'Payout',
+        status: payoutFormData.status || 'Settled',
+        payment_mode: payoutFormData.payment_mode || 'Bank Transfer',
+        reference_no: payoutFormData.reference_no || '-',
+        email_status: payoutFormData.email_status || 'Not Sent',
+        tax_name: payoutFormData.tax_name || 'GST',
+        notes: payoutFormData.notes || '',
+        tags: payoutFormData.tags || [],
+        linked_purchases: payoutFormData.linked_purchases || []
+      };
+
+      if (editingPayout) {
+        const updated = await mockApi.updatePayout(editingPayout.id, payload);
+        setPayouts(prev => prev.map(p => p.id === editingPayout.id ? { ...p, ...updated } : p));
+        showToast(`Payout receipt #${editingPayout.receiptNo || editingPayout.id} updated successfully.`);
+      } else {
+        const created = await mockApi.addPayout(payload);
+        setPayouts(prev => [created, ...prev]);
+        showToast(`New payout receipt #${created.receipt_no || created.id} recorded successfully.`);
+      }
+      setPayoutModalOpen(false);
+      await loadAllFinancialData(true);
+    } catch (err) {
+      showToast(err.message || 'Failed to save payout receipt');
+    }
+  };
+
+  const handleMarkSettledPayout = async (po) => {
+    try {
+      await mockApi.updatePayout(po.id, { status: 'Settled' });
+      setPayouts(prev => prev.map(p => p.id === po.id ? { ...p, status: 'Settled' } : p));
+      showToast(`Payout receipt #${po.receiptNo} marked as Settled.`);
+    } catch (err) {
+      showToast(err.message || 'Failed to update payout status');
+    }
+  };
+
+  const handleDeletePayout = async (po) => {
+    try {
+      await mockApi.deletePayout(po.id, false);
+      setPayouts(prev => prev.map(p => p.id === po.id ? { ...p, status: 'Cancelled' } : p));
+      showToast(`Payout receipt #${po.receiptNo} cancelled.`);
+      if (quickPreviewPayout?.id === po.id) setQuickPreviewPayout(null);
+    } catch (err) {
+      showToast(err.message || 'Failed to delete payout receipt');
+    }
+  };
+
+  const handleSendEmailPayout = async (po) => {
+    try {
+      await mockApi.updatePayout(po.id, { email_status: 'Sent' });
+      setPayouts(prev => prev.map(p => p.id === po.id ? { ...p, email_status: 'Sent', emailVendor: 'Sent' } : p));
+      showToast(`Payout receipt voucher emailed to ${po.vendorName}.`);
+    } catch (err) {
+      showToast(err.message || 'Failed to dispatch email');
+    }
+  };
+
+  const handleExportPayoutsCSV = () => {
+    const targets = selectedPayoutIds.size > 0
+      ? filteredPayouts.filter(p => selectedPayoutIds.has(p.id))
+      : filteredPayouts;
+
+    if (targets.length === 0) {
+      showToast('No payout receipts to export.');
+      return;
+    }
+
+    const headers = ['Receipt No', 'Date', 'Vendor Name', 'Amount (INR)', 'Type', 'Status', 'Payment Mode', 'Reference No', 'Email Vendor', 'Tax Name', 'Notes'];
+    const rows = targets.map(p => [
+      `"${p.receiptNo}"`,
+      `"${p.date}"`,
+      `"${p.vendorName}"`,
+      p.amount,
+      p.type,
+      p.status,
+      `"${p.paymentMode}"`,
+      `"${p.referenceNo}"`,
+      p.emailVendor,
+      p.taxName,
+      `"${p.notes || ''}"`
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `Payout_Receipts_Refrens_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast(`Exported ${targets.length} payout receipts to CSV.`);
+  };
+
   const toggleSelectAllPurchases = () => {
     if (selectedPurchaseIds.size === filteredPurchases.length) {
       setSelectedPurchaseIds(new Set());
@@ -1447,6 +1742,51 @@ export default function InvoicingModule({ currentUser }) {
     });
   };
 
+  // ── Batch 8: Payout Receipts & Reconciliation State (PDF Pages 15-16) ──────
+  const [payouts, setPayouts] = useState([]);
+  const [selectedPayoutIds, setSelectedPayoutIds] = useState(new Set());
+  const [expandedPayoutIds, setExpandedPayoutIds] = useState(new Set());
+  const [activeActionMenuPayoutId, setActiveActionMenuPayoutId] = useState(null);
+  const [quickPreviewPayout, setQuickPreviewPayout] = useState(null);
+  const [showPayoutSummary, setShowPayoutSummary] = useState(true);
+  const [showPayoutGraph, setShowPayoutGraph] = useState(false);
+  const [payoutModalOpen, setPayoutModalOpen] = useState(false);
+  const [editingPayout, setEditingPayout] = useState(null);
+  const [payoutFormData, setPayoutFormData] = useState({
+    receipt_no: '',
+    date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    vendor_name: '',
+    vendor_id: '',
+    amount: '',
+    type: 'Payout',
+    status: 'Settled',
+    payment_mode: 'Bank Transfer',
+    reference_no: '',
+    email_status: 'Not Sent',
+    tax_name: 'GST',
+    notes: '',
+    tags: ['Settlement'],
+    linked_purchases: []
+  });
+
+  const toggleSelectPayout = (id) => {
+    setSelectedPayoutIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleExpandPayout = (id) => {
+    setExpandedPayoutIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   // Collapsible cards for all sections
   const [showQuoteGraph, setShowQuoteGraph] = useState(true);
   const [showProformaSummary, setShowProformaSummary] = useState(true);
@@ -1552,7 +1892,7 @@ export default function InvoicingModule({ currentUser }) {
     try {
       const uId = currentUser?.id;
       const role = currentUser?.role;
-      const [statsData, quotesData, proformaData, invsData, paysData, clientsData, vendorsData, purchasesData] = await Promise.all([
+      const [statsData, quotesData, proformaData, invsData, paysData, clientsData, vendorsData, purchasesData, payoutsData] = await Promise.all([
         mockApi.getCFOAnalytics({ forceRefresh: force }).catch(() => null),
         mockApi.getQuotations({ forceRefresh: force }),
         mockApi.getProformaInvoices({ forceRefresh: force }),
@@ -1560,7 +1900,8 @@ export default function InvoicingModule({ currentUser }) {
         mockApi.getPayments({ forceRefresh: force }),
         mockApi.getClients({ forceRefresh: force }).catch(() => []),
         mockApi.getVendors({ forceRefresh: force }).catch(() => []),
-        mockApi.getPurchases({ forceRefresh: force }).catch(() => [])
+        mockApi.getPurchases({ forceRefresh: force }).catch(() => []),
+        mockApi.getPayouts({ forceRefresh: force }).catch(() => [])
       ]);
 
       setStats(statsData?.summary || { totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0 });
@@ -1571,6 +1912,7 @@ export default function InvoicingModule({ currentUser }) {
       setClients(clientsData || []);
       setVendors(vendorsData || []);
       setPurchases(purchasesData || []);
+      setPayouts(payoutsData || []);
     } catch (e) {
       console.error("Failed loading invoicing suite data", e);
     } finally {
@@ -2193,11 +2535,11 @@ export default function InvoicingModule({ currentUser }) {
       case 'purchases':
         return { label: 'Purchases & Expenses', count: displayPurchases.length, group: 'Purchases & Expenses' };
       case 'payouts':
-        return { label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, group: 'Purchases & Expenses' };
+        return { label: 'Payout Receipts', count: displayPayouts.length, group: 'Purchases & Expenses' };
       default:
         return { label: 'Financials', count: 0, group: 'Sales & Invoices' };
     }
-  }, [activeTab, displayClients, displayVendors, displayPurchases, quotations, proformaInvoices, invoices, payments]);
+  }, [activeTab, displayClients, displayVendors, displayPurchases, displayPayouts, quotations, proformaInvoices, invoices, payments]);
 
   const activeSubTabsList = SUB_TABS_CONFIG[activeTab] || [];
 
@@ -2359,7 +2701,7 @@ export default function InvoicingModule({ currentUser }) {
                 {[
                   { id: 'vendors', label: 'Vendors & Suppliers', count: displayVendors.length, icon: Building2 },
                   { id: 'purchases', label: 'Purchases & Expenses', count: displayPurchases.length, icon: ShoppingBag },
-                  { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
+                  { id: 'payouts', label: 'Payout Receipts', count: displayPayouts.length, icon: CreditCard }
                 ].map(sub => {
                   const Icon = sub.icon;
                   const isActive = activeTab === sub.id;
@@ -2481,7 +2823,7 @@ export default function InvoicingModule({ currentUser }) {
                     {[
                       { id: 'vendors', label: 'Vendors & Suppliers', count: displayVendors.length, icon: Building2 },
                       { id: 'purchases', label: 'Purchases & Expenses', count: displayPurchases.length, icon: ShoppingBag },
-                      { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
+                      { id: 'payouts', label: 'Payout Receipts', count: displayPayouts.length, icon: CreditCard }
                     ].map(sub => (
                       <button
                         key={sub.id}
@@ -2560,7 +2902,9 @@ export default function InvoicingModule({ currentUser }) {
                 <button
                   type="button"
                   onClick={() => {
-                    if (activeTab === 'payments' || activeTab === 'payouts') {
+                    if (activeTab === 'payouts') {
+                      handleOpenAddPayout();
+                    } else if (activeTab === 'payments') {
                       handleOpenPayModal(null);
                     } else if (activeTab === 'clients') {
                       handleOpenAddClient();
@@ -2754,6 +3098,26 @@ export default function InvoicingModule({ currentUser }) {
                           {activeTab === 'purchases' && <span className="text-[9px] bg-teal-500/30 text-teal-200 px-1 rounded font-normal">Active</span>}
                         </div>
                         <div className="text-[10px] text-white/40 font-normal">Record bill with Men/Women grouped items</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleOpenAddPayout();
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'payouts' ? "bg-pink-500/20 text-pink-300 border border-pink-500/30" : "text-white/80 hover:text-pink-300 hover:bg-pink-500/15"
+                      )}
+                    >
+                      <Receipt className="w-4 h-4 text-pink-400 shrink-0" />
+                      <div>
+                        <div className="text-pink-300 font-black flex items-center gap-1.5">
+                          <span>Payout Receipt</span>
+                          {activeTab === 'payouts' && <span className="text-[9px] bg-pink-500/30 text-pink-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Disburse payment voucher to vendor</div>
                       </div>
                     </button>
                   </motion.div>
@@ -8223,74 +8587,650 @@ export default function InvoicingModule({ currentUser }) {
         </div>
       )}
 
-      {/* ── 7. Payout Receipts Register Shell (PDF Pages 15-16, Full in Batch 8) ───── */}
+      {/* ── 7. Payout Receipts Register (PDF Pages 15-16, Batch 8) ────────────────── */}
       {activeTab === 'payouts' && (
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
-            <div className="flex items-center gap-2 text-xs text-white/60">
-              <span>Showing <strong className="text-white font-mono font-bold">1 to {INITIAL_PAYOUTS.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{INITIAL_PAYOUTS.length}</strong> Payout Receipts</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Batch 8: Payouts &amp; Final Integration</span>
+        <div className="space-y-4">
+          {/* A. Collapsible Payout Receipt Summary Accordion */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-xl backdrop-blur-2xl transition-all">
+            <button
+              type="button"
+              onClick={() => setShowPayoutSummary(prev => !prev)}
+              className="w-full flex items-center justify-between text-left group cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <ChevronDown className={cn("w-4 h-4 text-pink-400 transition-transform duration-200", !showPayoutSummary && "-rotate-90")} />
+                <span className="text-xs font-bold text-white group-hover:text-pink-300 transition-colors uppercase tracking-wider">
+                  Payout Receipt Summary
+                </span>
+                <span className="text-[10px] text-gray-500 font-mono">
+                  ({payoutMetrics.totalCount} Vouchers)
+                </span>
+              </div>
+              <span className="text-[11px] text-pink-400 font-mono font-bold">
+                {formatINR(payoutMetrics.totalAmount)}
               </span>
-            </div>
+            </button>
+
+            {showPayoutSummary && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 mt-3 border-t border-white/[0.06] animate-in fade-in duration-200">
+                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 space-y-1">
+                  <div className="text-[10px] uppercase font-bold text-gray-400">Total Payouts Disbursed</div>
+                  <div className="text-base font-black font-mono text-white tracking-tight">{formatINR(payoutMetrics.totalAmount)}</div>
+                  <div className="text-[10px] text-gray-400">{payoutMetrics.totalCount} outward vouchers generated</div>
+                </div>
+
+                <div className="bg-emerald-500/[0.03] border border-emerald-500/10 rounded-xl p-3 space-y-1">
+                  <div className="text-[10px] uppercase font-bold text-emerald-400/90 flex items-center justify-between">
+                    <span>Settled Payouts</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                  </div>
+                  <div className="text-base font-black font-mono text-emerald-400 tracking-tight">{formatINR(payoutMetrics.settledAmount)}</div>
+                  <div className="text-[10px] text-emerald-400/70 font-semibold">{payoutMetrics.settledCount} vouchers settled</div>
+                </div>
+
+                <div className="bg-amber-500/[0.03] border border-amber-500/10 rounded-xl p-3 space-y-1">
+                  <div className="text-[10px] uppercase font-bold text-amber-400/90 flex items-center justify-between">
+                    <span>Advance Payouts</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  </div>
+                  <div className="text-base font-black font-mono text-amber-400 tracking-tight">{formatINR(payoutMetrics.advanceAmount)}</div>
+                  <div className="text-[10px] text-amber-400/70 font-semibold">{payoutMetrics.advanceCount} advance disbursements</div>
+                </div>
+
+                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 space-y-1">
+                  <div className="text-[10px] uppercase font-bold text-gray-400 flex items-center justify-between">
+                    <span>Cancelled / Bounced</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-gray-500" />
+                  </div>
+                  <div className="text-base font-black font-mono text-gray-400 tracking-tight">{formatINR(payoutMetrics.cancelledAmount)}</div>
+                  <div className="text-[10px] text-gray-400">Reversed outward payments</div>
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-white/5">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-3 px-3 w-10 text-center">#</th>
-                  <th className="py-3 px-3">Date</th>
-                  <th className="py-3 px-3">Receipt No</th>
-                  <th className="py-3 px-4">Vendor / Client</th>
-                  <th className="py-3 px-3 text-right">Amount</th>
-                  <th className="py-3 px-3 text-center">Type</th>
-                  <th className="py-3 px-3 text-center">Status</th>
-                  <th className="py-3 px-3 text-center">Email Vendor</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.04]">
-                {INITIAL_PAYOUTS.map((po, idx) => (
-                  <tr key={po.id} className="hover:bg-white/[0.02] transition-colors group">
-                    <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                    <td className="py-3 px-3 text-gray-300 font-medium whitespace-nowrap">{po.date}</td>
-                    <td className="py-3 px-3 font-mono font-bold text-emerald-400">{po.receiptNo}</td>
-                    <td className="py-3 px-4 font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
-                      {po.vendorName}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono font-black text-emerald-400">{formatINR(po.amount)}</td>
-                    <td className="py-3 px-3 text-center font-bold text-gray-300">{po.type}</td>
-                    <td className="py-3 px-3 text-center">
-                      <span className={cn(
-                        "px-2 py-0.5 rounded-full text-[10px] font-bold border",
-                        po.status === 'Settled' ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-amber-500/20 text-amber-400 border-amber-500/30"
-                      )}>
-                        {po.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-center text-gray-400 text-[11px]">{po.emailVendor}</td>
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
-                        <button className="px-2 py-1 rounded-lg hover:bg-white/10 text-white font-semibold transition-colors cursor-pointer">
-                          Quick Preview
-                        </button>
-                        <button className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 transition-colors cursor-pointer" title="Edit">
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button className="p-1 rounded-lg hover:bg-white/10 text-rose-400 transition-colors cursor-pointer" title="Delete">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+          {/* B. Main Payout Receipts Register Table Container */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
+            {/* Table Header Bar (PDF Page 15 & 16) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-black text-white tracking-tight uppercase flex items-center gap-2">
+                    <span>Payout Receipts</span>
+                    <Eye className="w-3.5 h-3.5 text-pink-400/80 cursor-pointer" title="View options" />
+                  </h3>
+                  <span className="text-xs text-white/50">·</span>
+                  <span className="text-xs text-white/60">
+                    Showing <strong className="text-white font-mono font-bold">1 to {filteredPayouts.length}</strong> of <strong className="text-pink-400 font-mono font-bold">{displayPayouts.length}</strong> Payout Records
+                  </span>
+                </div>
+                {selectedPayoutIds.size > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 text-[11px] font-mono font-bold border border-pink-500/30">
+                    {selectedPayoutIds.size} Selected
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportPayoutsCSV}
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Export Payout Records to CSV"
+                >
+                  <Download className="w-3.5 h-3.5 text-pink-400" />
+                  <span>Download CSV</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleOpenAddPayout}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#d91b5c] hover:bg-[#c21852] text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-pink-600/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>+ Create Payout Receipt</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Table (PDF Page 15 & 16) */}
+            <div className="overflow-x-auto rounded-2xl border border-white/5">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px] select-none">
+                    <th className="py-3 px-3 w-10 text-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedPayoutIds.size === filteredPayouts.length && filteredPayouts.length > 0}
+                        onChange={toggleSelectAllPayouts}
+                        className="rounded border-white/20 bg-white/5 text-pink-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                      />
+                    </th>
+                    <th className="py-3 px-3 w-10 text-center">#</th>
+                    <th className="py-3 px-3 cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center gap-1">
+                        <span>Date</span>
+                        <ChevronDown className="w-3 h-3 text-pink-400" />
                       </div>
-                    </td>
+                    </th>
+                    <th className="py-3 px-2 text-center w-12">+ Expand Purchases</th>
+                    <th className="py-3 px-3 cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center gap-1">
+                        <span>Receipt No</span>
+                        <ArrowUpRight className="w-3 h-3 text-pink-400" />
+                      </div>
+                    </th>
+                    <th className="py-3 px-4 cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center gap-1">
+                        <span>Vendor / Client</span>
+                        <Filter className="w-2.5 h-2.5 text-gray-500" />
+                      </div>
+                    </th>
+                    <th className="py-3 px-3 text-right cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center justify-end gap-1">
+                        <span>Amount</span>
+                        <ArrowUpRight className="w-3 h-3 text-pink-400" />
+                      </div>
+                    </th>
+                    <th className="py-3 px-3 text-center">Type</th>
+                    <th className="py-3 px-3 text-center">Status</th>
+                    <th className="py-3 px-3 text-center">Email Vendor</th>
+                    <th className="py-3 px-3 text-center">Tax Name</th>
+                    <th className="py-3 px-4 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)]">
+                      Actions
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+
+                <tbody className="divide-y divide-white/[0.04]">
+                  {filteredPayouts.length === 0 ? (
+                    <tr>
+                      <td colSpan={12} className="py-12 text-center text-gray-400">
+                        <CreditCard className="w-8 h-8 text-white/20 mx-auto mb-2" />
+                        <div className="text-sm font-bold text-white">No Payout Receipts Found</div>
+                        <div className="text-xs text-gray-400 mt-1">No outward payment vouchers match current filters or search query.</div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredPayouts.map((po, idx) => {
+                      const isSelected = selectedPayoutIds.has(po.id);
+                      const isExpanded = expandedPayoutIds.has(po.id);
+                      const isActionMenuOpen = activeActionMenuPayoutId === po.id;
+                      const hasLinkedPurchases = po.linkedPurchases && po.linkedPurchases.length > 0;
+
+                      return (
+                        <React.Fragment key={po.id}>
+                          <tr
+                            className={cn(
+                              "transition-colors group",
+                              isSelected ? "bg-pink-500/[0.08]" : isExpanded ? "bg-white/[0.03]" : "hover:bg-white/[0.02]"
+                            )}
+                          >
+                            {/* Checkbox */}
+                            <td className="py-3.5 px-3 text-center">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectPayout(po.id)}
+                                className="rounded border-white/20 bg-white/5 text-pink-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                              />
+                            </td>
+
+                            {/* # Index */}
+                            <td className="py-3.5 px-3 text-center text-gray-400 font-mono text-xs">
+                              {idx + 1}
+                            </td>
+
+                            {/* Date */}
+                            <td className="py-3.5 px-3 text-gray-300 font-medium whitespace-nowrap text-xs">
+                              {po.date}
+                            </td>
+
+                            {/* + Expand Purchases Toggle */}
+                            <td className="py-3.5 px-2 text-center">
+                              <button
+                                type="button"
+                                onClick={() => toggleExpandPayout(po.id)}
+                                className={cn(
+                                  "w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs transition-colors cursor-pointer mx-auto",
+                                  isExpanded
+                                    ? "bg-pink-500 text-white shadow-md shadow-pink-500/30"
+                                    : "bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white"
+                                )}
+                                title={isExpanded ? "Collapse purchases" : "Expand linked purchases"}
+                              >
+                                {isExpanded ? '−' : '+'}
+                              </button>
+                            </td>
+
+                            {/* Receipt No */}
+                            <td className="py-3.5 px-3 font-mono font-bold text-emerald-400 whitespace-nowrap">
+                              <span
+                                onClick={() => setQuickPreviewPayout(po)}
+                                className="hover:underline cursor-pointer"
+                              >
+                                {po.receiptNo}
+                              </span>
+                            </td>
+
+                            {/* Vendor / Client */}
+                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-pink-300 transition-colors uppercase tracking-tight">
+                              <div className="flex items-center gap-1.5">
+                                <span>{po.vendorName}</span>
+                              </div>
+                            </td>
+
+                            {/* Amount */}
+                            <td className="py-3.5 px-3 text-right font-mono font-black text-white text-xs">
+                              {formatINR(po.amount)}
+                            </td>
+
+                            {/* Type */}
+                            <td className="py-3.5 px-3 text-center">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-gray-300 border border-white/10">
+                                {po.type}
+                              </span>
+                            </td>
+
+                            {/* Status */}
+                            <td className="py-3.5 px-3 text-center">
+                              <span className={cn(
+                                "px-2.5 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap",
+                                po.status === 'Settled'
+                                  ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                                  : po.status === 'Advance'
+                                  ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
+                                  : "bg-rose-500/20 text-rose-400 border-rose-500/30"
+                              )}>
+                                {po.status}
+                              </span>
+                            </td>
+
+                            {/* Email Vendor */}
+                            <td className="py-3.5 px-3 text-center whitespace-nowrap text-[11px]">
+                              {po.emailVendor === 'Sent' ? (
+                                <span className="text-emerald-400 font-semibold flex items-center justify-center gap-1">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span>Sent</span>
+                                </span>
+                              ) : (
+                                <span className="text-gray-400">
+                                  Not Sent{' '}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSendEmailPayout(po)}
+                                    className="text-blue-400 hover:text-blue-300 font-semibold underline cursor-pointer"
+                                  >
+                                    (Send)
+                                  </button>
+                                </span>
+                              )}
+                            </td>
+
+                            {/* Tax Name */}
+                            <td className="py-3.5 px-3 text-center font-mono text-gray-400 text-xs">
+                              {po.taxName}
+                            </td>
+
+                            {/* Sticky Dedicated Actions Column (PDF Page 15 & 16) */}
+                            <td className={cn(
+                              "py-3.5 px-3 text-center whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 z-20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                              isSelected ? "bg-[#14231f] group-hover:bg-[#1a2e29]" : "bg-[#0c0d15] group-hover:bg-[#161824]"
+                            )}>
+                              <div className="flex items-center justify-center gap-1 relative">
+                                {/* Shortcut 1: Quick Preview (Eye) */}
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickPreviewPayout(po)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                                  title="Quick Preview"
+                                >
+                                  <Eye className="w-3.5 h-3.5 text-pink-400" />
+                                </button>
+
+                                {/* Shortcut 2: Open Full Document (ExternalLink) */}
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickPreviewPayout(po)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                                  title="Open Voucher"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                                </button>
+
+                                {/* Shortcut 3: Edit (Edit2) */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditPayout(po)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                                  title="Edit Payout"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* Shortcut 4: More (3-Dots Popover matching PDF Page 16) */}
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveActionMenuPayoutId(isActionMenuOpen ? null : po.id)}
+                                  className={cn(
+                                    "p-1.5 rounded-lg transition-colors cursor-pointer",
+                                    isActionMenuOpen ? "bg-pink-500/20 text-pink-300" : "hover:bg-white/10 text-gray-400 hover:text-white"
+                                  )}
+                                  title="More actions"
+                                >
+                                  <MoreHorizontal className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* 9-Action Popover Menu (PDF Page 16) */}
+                                <AnimatePresence>
+                                  {isActionMenuOpen && (
+                                    <motion.div
+                                      initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                                      exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                                      transition={{ duration: 0.12 }}
+                                      className="absolute right-0 top-full mt-1 w-52 bg-[#12131d] border border-white/15 rounded-xl shadow-2xl p-1 z-50 text-left backdrop-blur-2xl divide-y divide-white/[0.06]"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      {/* Block 1: View / Open / Edit */}
+                                      <div className="py-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            setQuickPreviewPayout(po);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <Eye className="w-3.5 h-3.5 text-pink-400" />
+                                          <span>Quick Preview</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            setQuickPreviewPayout(po);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                                          <span>Open</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            handleOpenEditPayout(po);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
+                                          <span>Edit</span>
+                                        </button>
+                                      </div>
+
+                                      {/* Block 2: Download / Communications */}
+                                      <div className="py-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            showToast(`Downloading Payout Receipt PDF for #${po.receiptNo}...`);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <Download className="w-3.5 h-3.5 text-cyan-400" />
+                                          <span>Download</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            handleSendEmailPayout(po);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <Mail className="w-3.5 h-3.5 text-blue-400" />
+                                          <span>Send Email</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            showToast(`Opening WhatsApp dispatch for #${po.receiptNo}...`);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                                          <span>Send Whatsapp</span>
+                                        </button>
+                                      </div>
+
+                                      {/* Block 3: Statements */}
+                                      <div className="py-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            showToast(`Generating Vendor Statement for ${po.vendorName}...`);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <FileText className="w-3.5 h-3.5 text-amber-400" />
+                                          <span>View Vendor Statement</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            showToast(`Generating Ledger Statement for ${po.vendorName}...`);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                                          <span>View Ledger Statement</span>
+                                        </button>
+                                      </div>
+
+                                      {/* Block 4: Delete / Cancel */}
+                                      <div className="py-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setActiveActionMenuPayoutId(null);
+                                            handleDeletePayout(po);
+                                          }}
+                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-left text-xs font-semibold text-rose-400 flex items-center gap-2 transition-colors cursor-pointer"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                          <span>Delete</span>
+                                        </button>
+                                      </div>
+                                    </motion.div>
+                                  )}
+                                </AnimatePresence>
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* ── Expandable Linked Purchases Drawer (PDF Page 15) ── */}
+                          {isExpanded && (
+                            <tr className="bg-[#08090f]/90 border-y border-pink-500/20">
+                              <td colSpan={12} className="p-4 sm:p-5">
+                                <div className="space-y-3">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <Layers className="w-4 h-4 text-pink-400" />
+                                      <span className="text-xs font-bold uppercase tracking-wider text-pink-300">
+                                        Linked Purchases &amp; Invoices
+                                      </span>
+                                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-400 border border-pink-500/30">
+                                        Receipt #{po.receiptNo}
+                                      </span>
+                                    </div>
+                                    <div className="text-xs font-mono text-gray-400">
+                                      Disbursed: <strong className="text-emerald-400">{formatINR(po.amount)}</strong> via {po.paymentMode} ({po.referenceNo})
+                                    </div>
+                                  </div>
+
+                                  {hasLinkedPurchases ? (
+                                    <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0d0f18]">
+                                      <table className="w-full text-left text-xs">
+                                        <thead>
+                                          <tr className="bg-white/5 border-b border-white/10 text-gray-400 font-bold uppercase text-[10px]">
+                                            <th className="py-2.5 px-3">Purchase Bill #</th>
+                                            <th className="py-2.5 px-3">Bill Date</th>
+                                            <th className="py-2.5 px-3">Vendor Invoice #</th>
+                                            <th className="py-2.5 px-3 text-right">Bill Total (₹)</th>
+                                            <th className="py-2.5 px-3 text-right">Allocated in this Payout (₹)</th>
+                                            <th className="py-2.5 px-3 text-right">Remaining Due (₹)</th>
+                                            <th className="py-2.5 px-3 text-center">Bill Status</th>
+                                            <th className="py-2.5 px-3 text-center">Action</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-white/5">
+                                          {po.linkedPurchases.map((lp, lIdx) => (
+                                            <tr key={lIdx} className="hover:bg-white/[0.02]">
+                                              <td className="py-2.5 px-3 font-mono font-bold text-emerald-400">
+                                                #{lp.purchaseId || 'A00001'}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-gray-300">
+                                                {lp.billDate || po.date}
+                                              </td>
+                                              <td className="py-2.5 px-3 font-mono text-white">
+                                                {lp.invoiceNumber || 'INV-2026-902'}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-right font-mono text-gray-300">
+                                                {formatINR(lp.billAmount || po.amount)}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
+                                                {formatINR(lp.allocatedAmount || po.amount)}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-right font-mono text-amber-400">
+                                                {formatINR(lp.remainingDue || 0)}
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center">
+                                                <span className={cn(
+                                                  "px-2 py-0.5 rounded text-[10px] font-bold border",
+                                                  (lp.billStatus === 'Paid' || lp.remainingDue === 0)
+                                                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                                                    : "bg-blue-500/20 text-blue-400 border-blue-500/30"
+                                                )}>
+                                                  {lp.billStatus || (lp.remainingDue === 0 ? 'Paid' : 'Part Paid')}
+                                                </span>
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    const matched = displayPurchases.find(p => p.id === lp.purchaseId);
+                                                    if (matched) setQuickPreviewPurchase(matched);
+                                                    else showToast(`Opening purchase bill #${lp.purchaseId}`);
+                                                  }}
+                                                  className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-white font-semibold text-[11px] transition-colors cursor-pointer"
+                                                >
+                                                  View Bill
+                                                </button>
+                                              </td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  ) : (
+                                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center justify-between">
+                                      <div className="flex items-center gap-2">
+                                        <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                                        <span>
+                                          <strong>Advance Payout:</strong> This voucher is recorded as an advance disbursement to {po.vendorName} prior to invoice clearance.
+                                        </span>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenEditPayout(po)}
+                                        className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-bold transition-colors cursor-pointer"
+                                      >
+                                        Allocate to Bill
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Bottom Counter */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs text-gray-400 border-t border-white/[0.06]">
+              <div>
+                Showing <strong className="text-white font-mono font-bold">1 to {filteredPayouts.length}</strong> of <strong className="text-pink-400 font-mono font-bold">{displayPayouts.length}</strong> Payout Records
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white font-medium text-xs transition-colors cursor-pointer"
+                >
+                  Back to Top ↑
+                </button>
+              </div>
+            </div>
+
           </div>
+
+          {/* Floating Bulk Selection Action Bar for Payouts */}
+          {selectedPayoutIds.size > 0 && (
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0c0d15] border border-pink-500/50 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-pink-500 text-white font-black text-xs flex items-center justify-center font-mono">
+                  {selectedPayoutIds.size}
+                </span>
+                <span className="text-xs font-bold text-white">
+                  Payouts Selected
+                </span>
+              </div>
+
+              <div className="h-4 w-px bg-white/20" />
+
+              <button
+                type="button"
+                onClick={handleExportPayoutsCSV}
+                className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-pink-400" />
+                <span>Export CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  selectedPayoutIds.forEach(id => {
+                    const po = displayPayouts.find(p => p.id === id);
+                    if (po) handleMarkSettledPayout(po);
+                  });
+                  setSelectedPayoutIds(new Set());
+                }}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold border border-emerald-500/30 flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Mark Settled</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedPayoutIds(new Set())}
+                className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -11436,13 +12376,13 @@ export default function InvoicingModule({ currentUser }) {
         document.body
       )}
 
-      {/* ── 9.3 Quick Preview Slide-Over Drawer for Purchases (PDF Page 14) ───── */}
-      {quickPreviewPurchase && createPortal(
+      {/* ── 9.4 Quick Preview Slide-Over Drawer for Payout Receipts (PDF Page 15-16) ───── */}
+      {quickPreviewPayout && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
-            onClick={() => setQuickPreviewPurchase(null)}
+            onClick={() => setQuickPreviewPayout(null)}
           />
 
           {/* Slide-over panel */}
@@ -11451,29 +12391,30 @@ export default function InvoicingModule({ currentUser }) {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 26, stiffness: 220 }}
-            className="relative w-full max-w-4xl bg-[#0e1018] border-l border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden"
+            className="relative w-full max-w-3xl bg-[#0e1018] border-l border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden"
           >
-            {/* Top Bar with ID and Action Icons (PDF Page 14) */}
+            {/* Top Bar with ID and Action Icons (PDF Page 15 & 16) */}
             <div className="px-6 py-4 bg-[#141522] border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-base text-white">#{quickPreviewPurchase.id}</span>
+                <span className="font-mono font-bold text-base text-white">#{quickPreviewPayout.receiptNo}</span>
                 <span className={cn(
                   "px-2.5 py-0.5 rounded-full text-xs font-bold border",
-                  quickPreviewPurchase.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
-                  quickPreviewPurchase.isOverdue || quickPreviewPurchase.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
-                  "bg-blue-500/20 text-blue-300 border-blue-500/30"
+                  quickPreviewPayout.status === 'Settled'
+                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                    : quickPreviewPayout.status === 'Advance'
+                    ? "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                    : "bg-rose-500/20 text-rose-300 border-rose-500/30"
                 )}>
-                  {quickPreviewPurchase.status}
+                  {quickPreviewPayout.status}
                 </span>
+                <span className="text-xs text-white/40 font-mono">· Outward Voucher</span>
               </div>
 
-              {/* Action Buttons: Open, Email/WhatsApp, Duplicate, Download, Edit, Close */}
+              {/* Action Buttons: Open, Email, WhatsApp, Download, Edit, Close */}
               <div className="flex items-center gap-1.5 text-xs text-gray-300">
                 <button
                   type="button"
-                  onClick={() => {
-                    showToast(`Opening document view for #${quickPreviewPurchase.id}`);
-                  }}
+                  onClick={() => showToast(`Opening document view for Payout #${quickPreviewPayout.receiptNo}`)}
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
                   title="Open full view"
                 >
@@ -11483,60 +12424,53 @@ export default function InvoicingModule({ currentUser }) {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    showToast(`Dispatched invoice #${quickPreviewPurchase.id} via Email & WhatsApp`);
-                  }}
+                  onClick={() => handleSendEmailPayout(quickPreviewPayout)}
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Share document"
+                  title="Send via Email"
                 >
-                  <Share2 className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Email / WhatsApp</span>
+                  <Mail className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Email</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    handleDuplicatePurchase(quickPreviewPurchase);
-                    setQuickPreviewPurchase(null);
-                  }}
+                  onClick={() => showToast(`WhatsApp notification queued for #${quickPreviewPayout.receiptNo}.`)}
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Duplicate bill"
+                  title="Send via WhatsApp"
                 >
-                  <Copy className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Duplicate</span>
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>WhatsApp</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    handleExportPurchasesCSV();
-                  }}
+                  onClick={() => showToast(`Downloading Payout Receipt PDF #${quickPreviewPayout.receiptNo}...`)}
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Download CSV"
+                  title="Download PDF"
                 >
-                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <Download className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Download</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    const p = quickPreviewPurchase;
-                    setQuickPreviewPurchase(null);
-                    handleOpenEditPurchase(p);
+                    const p = quickPreviewPayout;
+                    setQuickPreviewPayout(null);
+                    handleOpenEditPayout(p);
                   }}
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Edit bill"
+                  title="Edit Payout"
                 >
-                  <Edit2 className="w-3.5 h-3.5 text-amber-400" />
+                  <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Edit</span>
                 </button>
 
-                <div className="h-4 w-px bg-white/20 mx-1" />
+                <div className="h-4 w-px bg-white/10 mx-1" />
 
                 <button
                   type="button"
-                  onClick={() => setQuickPreviewPurchase(null)}
+                  onClick={() => setQuickPreviewPayout(null)}
                   className="p-1.5 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
                   title="Close preview"
                 >
@@ -11545,70 +12479,53 @@ export default function InvoicingModule({ currentUser }) {
               </div>
             </div>
 
-            {/* Scrollable Document Body matching PDF Page 14 */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 bg-[#0c0d15] text-white">
-              
-              {/* Top Banner: Purchase Header + Metadata Table */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-white/10">
+            {/* Scrollable Document Body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* Header Box */}
+              <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-4 border-b border-white/10">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-black tracking-tight text-white">Purchase</h2>
-                    <span className={cn(
-                      "px-2.5 py-0.5 rounded-full text-xs font-bold border",
-                      quickPreviewPurchase.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
-                      quickPreviewPurchase.isOverdue || quickPreviewPurchase.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
-                      "bg-blue-500/20 text-blue-300 border-blue-500/30"
-                    )}>
-                      {quickPreviewPurchase.status}
-                    </span>
-                  </div>
-                  <div className="text-xs text-gray-400 mt-1">
-                    Expenditure Reference &amp; Vendor Invoice Statement
-                  </div>
+                  <h1 className="text-xl font-black text-white tracking-tight uppercase">
+                    PAYOUT RECEIPT VOUCHER
+                  </h1>
+                  <p className="text-xs text-gray-400 font-sans mt-0.5">
+                    Official outward disbursement confirmation record
+                  </p>
                 </div>
-
-                {/* Key Details Table (Purchase No, Purchase Date, Due Date) */}
-                <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-3.5 text-xs font-mono space-y-1.5 min-w-[240px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-400">Purchase No:</span>
-                    <strong className="text-white font-bold">{quickPreviewPurchase.id}</strong>
+                <div className="text-right">
+                  <div className="text-sm font-bold font-mono text-emerald-400">
+                    #{quickPreviewPayout.receiptNo}
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-400">Purchase Date:</span>
-                    <strong className="text-gray-200">{quickPreviewPurchase.expenseDate}</strong>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-400">Due Date:</span>
-                    <strong className="text-amber-400">{quickPreviewPurchase.dueDate}</strong>
+                  <div className="text-xs text-gray-400 font-mono">
+                    Date: {quickPreviewPayout.date}
                   </div>
                 </div>
               </div>
 
-              {/* Side-by-Side Purple Cards: Billed By vs Billed To (PDF Page 14) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                
-                {/* Billed By (Supplier) */}
-                <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-4 space-y-2">
+              {/* Side-by-Side Purple Cards (Paid To & Paid By) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Paid To (Vendor) */}
+                <div className="bg-[#1f1938]/70 border border-purple-500/30 rounded-2xl p-4 space-y-2">
                   <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
-                    Billed By
+                    Paid To (Vendor / Supplier)
                   </div>
-                  <div className="text-sm font-bold text-white uppercase tracking-tight">
-                    {quickPreviewPurchase.vendorName}
+                  <div className="text-sm font-bold text-white tracking-tight uppercase">
+                    {quickPreviewPayout.vendorName}
                   </div>
                   <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
-                    28/349 A Bindaganj Near Gudri Mansoor Khan<br />
-                    Agra, Uttar Pradesh - 282003,<br />
-                    Uttar Pradesh, India - 282003
+                    Institutional Textile &amp; Material Supplier<br />
+                    Tamil Nadu, India
                   </div>
-                  <div className="text-[11px] font-mono text-purple-300 pt-1">
-                    Vendor ID: {quickPreviewPurchase.vendorId || 'VND-0001'} | Invoice: {quickPreviewPurchase.invoiceNumber}
+                  <div className="text-[11px] font-mono text-purple-300/90 pt-1 space-y-0.5">
+                    <div>Vendor ID: {quickPreviewPayout.vendorId || 'VND-0002'}</div>
+                    <div>Payment Mode: {quickPreviewPayout.paymentMode}</div>
+                    <div>Reference / UTR: {quickPreviewPayout.referenceNo}</div>
                   </div>
                 </div>
 
-                {/* Billed To (Recipient - Murugan Enterprises) */}
-                <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-4 space-y-2">
+                {/* Paid By (Murugan Enterprises) */}
+                <div className="bg-[#1f1938]/70 border border-purple-500/30 rounded-2xl p-4 space-y-2">
                   <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
-                    Billed To
+                    Disbursed By
                   </div>
                   <div className="text-sm font-bold text-white tracking-tight">
                     MURUGAN ENTERPRISES
@@ -11623,210 +12540,163 @@ export default function InvoicingModule({ currentUser }) {
                     <div>Phone: +91 90252 68869</div>
                   </div>
                 </div>
-
               </div>
 
-              {/* Place of Supply Line */}
-              <div className="flex flex-wrap items-center justify-between text-xs font-mono text-gray-400 bg-white/[0.02] border border-white/5 px-4 py-2 rounded-xl">
-                <div>Country of Supply: <strong className="text-white">India</strong></div>
-                <div>Place of Supply: <strong className="text-white">Tamil Nadu (33)</strong></div>
-              </div>
-
-              {/* ── Grouped Line Items Table (PDF Page 14) ── */}
-              <div className="space-y-4">
-                <div className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              {/* Linked Purchases Table */}
+              <div className="space-y-3">
+                <div className="text-xs font-black uppercase tracking-wider text-pink-400 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
-                  <span>Itemized Consignment Breakdown</span>
+                  <span>Linked Purchase Bills Allocation</span>
                 </div>
 
-                {quickPreviewPurchase.groups && quickPreviewPurchase.groups.length > 0 ? (
-                  <div className="space-y-6">
-                    {quickPreviewPurchase.groups.map((group, gIdx) => {
-                      const groupQty = (group.items || []).reduce((acc, it) => acc + (Number(it.quantity) || 0), 0);
-                      const groupAmount = (group.items || []).reduce((acc, it) => acc + (Number(it.amount) || ((Number(it.quantity) || 0) * (Number(it.rate) || 0))), 0);
-                      const groupTotal = (group.items || []).reduce((acc, it) => acc + (Number(it.total) || (Number(it.amount) || 0) * 1.05), 0);
-
-                      return (
-                        <div key={group.name || gIdx} className="border border-white/10 rounded-2xl overflow-hidden shadow-sm">
-                          
-                          {/* Section Header (WOMENS / MENS) */}
-                          <div className="bg-purple-950/40 px-4 py-2 border-b border-purple-500/30 flex items-center justify-between">
-                            <span className="text-xs font-black uppercase tracking-widest text-purple-200">
-                              {group.name}
-                            </span>
-                            <span className="text-[11px] font-mono text-purple-300">
-                              {groupQty} PRS
-                            </span>
-                          </div>
-
-                          {/* Items Table */}
-                          <table className="w-full text-left text-xs border-collapse">
-                            <thead>
-                              <tr className="bg-white/[0.02] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                                <th className="py-2.5 px-3 w-8 text-center">#</th>
-                                <th className="py-2.5 px-3">Item Description</th>
-                                <th className="py-2.5 px-3 text-center">Size</th>
-                                <th className="py-2.5 px-3 text-center">GST Rate</th>
-                                <th className="py-2.5 px-3 text-right">Quantity</th>
-                                <th className="py-2.5 px-3 text-center">Unit</th>
-                                <th className="py-2.5 px-3 text-right">Rate</th>
-                                <th className="py-2.5 px-3 text-right">Amount</th>
-                                <th className="py-2.5 px-3 text-right">IGST</th>
-                                <th className="py-2.5 px-3 text-right font-bold text-white">Total</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/[0.04]">
-                              {(group.items || []).map((item, iIdx) => {
-                                const itQty = Number(item.quantity) || 0;
-                                const itRate = Number(item.rate) || 0;
-                                const itAmt = Number(item.amount) || (itQty * itRate);
-                                const itGstRate = Number(item.gstRate ?? item.gst_rate ?? 5);
-                                const itIgst = Number(item.igst ?? (itAmt * (itGstRate / 100)));
-                                const itTot = Number(item.total ?? (itAmt + itIgst));
-
-                                return (
-                                  <tr key={iIdx} className="hover:bg-white/[0.02] text-gray-300 font-sans">
-                                    <td className="py-2 px-3 text-center text-gray-500 font-mono">{iIdx + 1}.</td>
-                                    <td className="py-2 px-3 font-semibold text-white">
-                                      <div>{item.description}</div>
-                                      <div className="text-[10px] text-gray-500 font-mono">HSN/SAC: {item.hsn || '6404'}</div>
-                                    </td>
-                                    <td className="py-2 px-3 text-center font-mono font-bold text-amber-300">{item.size}</td>
-                                    <td className="py-2 px-3 text-center font-mono">{itGstRate}%</td>
-                                    <td className="py-2 px-3 text-right font-mono font-bold text-white">{itQty}</td>
-                                    <td className="py-2 px-3 text-center text-gray-400">{item.unit || 'PRS'}</td>
-                                    <td className="py-2 px-3 text-right font-mono">{formatINR(itRate)}</td>
-                                    <td className="py-2 px-3 text-right font-mono">{formatINR(itAmt)}</td>
-                                    <td className="py-2 px-3 text-right font-mono text-purple-300">{formatINR(itIgst)}</td>
-                                    <td className="py-2 px-3 text-right font-mono font-bold text-white">{formatINR(itTot)}</td>
-                                  </tr>
-                                );
-                              })}
-
-                              {/* Section Subtotal Row matching PDF Page 14 */}
-                              <tr className="bg-purple-950/20 border-t border-purple-500/20 font-black text-xs text-purple-200">
-                                <td colSpan={4} className="py-2.5 px-3 text-right uppercase tracking-wider font-extrabold text-[11px]">
-                                  Sub total
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
-                                  {groupQty}
-                                </td>
-                                <td className="py-2.5 px-3 text-center text-gray-400">PRS</td>
-                                <td className="py-2.5 px-3"></td>
-                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
-                                  {formatINR(groupAmount)}
-                                </td>
-                                <td className="py-2.5 px-3"></td>
-                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-purple-300">
-                                  {formatINR(groupTotal)}
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      );
-                    })}
+                {quickPreviewPayout.linkedPurchases && quickPreviewPayout.linkedPurchases.length > 0 ? (
+                  <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#12131f]">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="bg-white/5 border-b border-white/10 text-gray-400 font-bold uppercase text-[10px]">
+                          <th className="py-2.5 px-3">Purchase #</th>
+                          <th className="py-2.5 px-3">Bill Date</th>
+                          <th className="py-2.5 px-3">Vendor Invoice #</th>
+                          <th className="py-2.5 px-3 text-right">Bill Total</th>
+                          <th className="py-2.5 px-3 text-right">Disbursed (₹)</th>
+                          <th className="py-2.5 px-3 text-right">Balance Due (₹)</th>
+                          <th className="py-2.5 px-3 text-center">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {quickPreviewPayout.linkedPurchases.map((lp, lIdx) => (
+                          <tr key={lIdx}>
+                            <td className="py-2.5 px-3 font-mono font-bold text-emerald-400">
+                              #{lp.purchaseId || 'A00001'}
+                            </td>
+                            <td className="py-2.5 px-3 text-gray-300">
+                              {lp.billDate || quickPreviewPayout.date}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-white">
+                              {lp.invoiceNumber || 'INV-2026-902'}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono text-gray-300">
+                              {formatINR(lp.billAmount || quickPreviewPayout.amount)}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
+                              {formatINR(lp.allocatedAmount || quickPreviewPayout.amount)}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono text-amber-400">
+                              {formatINR(lp.remainingDue || 0)}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                {lp.billStatus || 'Part Paid'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                ) : null}
-
-                {/* Overall Financial Totals Card matching PDF Page 14 */}
-                <div className="flex justify-end pt-4">
-                  <div className="w-full sm:w-80 bg-white/[0.03] border border-white/10 rounded-2xl p-4 space-y-2 text-xs font-mono">
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-400">Amount:</span>
-                      <strong className="text-white font-bold">{formatINR(quickPreviewPurchase.subtotal || quickPreviewPurchase.amount)}</strong>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-400">IGST:</span>
-                      <strong className="text-purple-300 font-bold">{formatINR(quickPreviewPurchase.taxTotal || 0)}</strong>
-                    </div>
-                    <div className="h-px bg-white/10 my-1" />
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-white font-bold">Total (INR):</span>
-                      <strong className="text-base text-white font-black">{formatINR(quickPreviewPurchase.amount)}</strong>
-                    </div>
-                    <div className="flex items-center justify-between text-gray-400">
-                      <span>Amount Paid:</span>
-                      <strong className="text-emerald-400 font-bold">({formatINR(quickPreviewPurchase.amountPaid || 0)})</strong>
-                    </div>
-                    <div className="flex items-center justify-between text-sm pt-1 border-t border-white/10">
-                      <span className="text-amber-400 font-bold">Due Amount:</span>
-                      <strong className="text-amber-400 font-black">{formatINR(quickPreviewPurchase.dueAmount || 0)}</strong>
-                    </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>
+                      <strong>Advance Payout:</strong> Disbursed directly to {quickPreviewPayout.vendorName} without prior invoice linkage.
+                    </span>
                   </div>
-                </div>
-
+                )}
               </div>
 
-            </div>
+              {/* Right-Aligned Financial Totals Box */}
+              <div className="flex justify-end pt-4">
+                <div className="w-full sm:w-80 bg-[#161826] border border-white/10 rounded-2xl p-4 space-y-2.5 text-xs">
+                  <div className="flex justify-between items-center text-gray-300">
+                    <span>Payment Mode:</span>
+                    <span className="font-semibold text-white">{quickPreviewPayout.paymentMode}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-gray-300">
+                    <span>Reference / UTR:</span>
+                    <span className="font-mono text-white">{quickPreviewPayout.referenceNo}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-gray-300">
+                    <span>Tax Classification:</span>
+                    <span className="font-mono text-white">{quickPreviewPayout.taxName}</span>
+                  </div>
+                  <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-black">
+                    <span className="text-white uppercase tracking-wider">Total Disbursed:</span>
+                    <span className="font-mono text-emerald-400 text-base">{formatINR(quickPreviewPayout.amount)}</span>
+                  </div>
+                </div>
+              </div>
 
+              {/* Authorized Signatory Block */}
+              <div className="pt-6 border-t border-white/10 flex justify-between items-end text-xs text-gray-400">
+                <div className="text-[11px] space-y-1">
+                  <div>Voucher generated via Refrens Enterprise Suite</div>
+                  <div>Status: <strong className="text-white">{quickPreviewPayout.status}</strong></div>
+                </div>
+                <div className="text-right space-y-2">
+                  <div className="text-white font-bold">For MURUGAN ENTERPRISES</div>
+                  <div className="h-10 border-b border-dashed border-white/20 w-44 ml-auto" />
+                  <div className="text-[10px] text-gray-400 uppercase tracking-wider">Authorized Signatory</div>
+                </div>
+              </div>
+            </div>
           </motion.div>
         </div>,
         document.body
       )}
 
-      {/* ── 9.4 Add / Edit Expense Floating Modal (with Grouped Items Engine) ── */}
-      {purchaseModalOpen && createPortal(
+      {/* ── 9.5 Record / Edit Payout Receipt Modal (PDF Page 15-16) ───────────── */}
+      {payoutModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
-            onClick={() => setPurchaseModalOpen(false)}
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            onClick={() => setPayoutModalOpen(false)}
           />
+
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="relative w-full max-w-3xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+            className="relative w-full max-w-2xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto"
           >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-black font-extrabold">
-                  <ShoppingBag className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-white text-base">
-                    {editingPurchase ? `Edit Expense Bill #${editingPurchase.id}` : 'Record Purchase / Expense Bill'}
-                  </h3>
-                  <p className="text-xs text-gray-400">
-                    Supports categorized item groups (e.g. WOMENS &amp; MENS sections with individual sizes and rates)
-                  </p>
-                </div>
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-pink-400" />
+                <h3 className="text-base font-black text-white tracking-tight uppercase">
+                  {editingPayout ? 'Edit Payout Receipt' : 'Record Outward Payout Voucher'}
+                </h3>
               </div>
               <button
                 type="button"
-                onClick={() => setPurchaseModalOpen(false)}
-                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                onClick={() => setPayoutModalOpen(false)}
+                className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Modal Form */}
-            <form onSubmit={handleSavePurchase} className="space-y-4">
-              
-              {/* Row 1: Vendor & Invoice Number */}
+            <form onSubmit={handleSavePayout} className="space-y-4 pt-4">
+              {/* Row 1: Vendor & Receipt No */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Vendor / Supplier <span className="text-rose-400">*</span>
                   </label>
                   <select
-                    value={purchaseFormData.vendor_name}
+                    value={payoutFormData.vendor_name}
                     onChange={(e) => {
                       const vName = e.target.value;
                       const match = displayVendors.find(v => v.name === vName);
-                      setPurchaseFormData(prev => ({
+                      setPayoutFormData(prev => ({
                         ...prev,
                         vendor_name: vName,
                         vendor_id: match ? match.id : ''
                       }));
                     }}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
                   >
                     {displayVendors.map(v => (
                       <option key={v.id} value={v.name} className="bg-black text-white">
-                        {v.name} ({v.city})
+                        {v.name} ({v.city || 'Tamil Nadu'})
                       </option>
                     ))}
                   </select>
@@ -11834,328 +12704,205 @@ export default function InvoicingModule({ currentUser }) {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Invoice # <span className="text-rose-400">*</span>
+                    Receipt # (Voucher No)
+                  </label>
+                  <input
+                    type="text"
+                    value={payoutFormData.receipt_no}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, receipt_no: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-pink-400"
+                    placeholder="Leave empty for auto #A0000X"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Date, Amount, Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Disbursement Date <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    value={purchaseFormData.invoice_number}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, invoice_number: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
-                    placeholder="e.g. INV-2026-902"
+                    value={payoutFormData.date}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, date: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                    placeholder="e.g. Nov 16, 2026"
                   />
                 </div>
-              </div>
 
-              {/* Row 2: Expense Date, Due Date, Payment Date */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Expense Date <span className="text-rose-400">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={purchaseFormData.expense_date}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expense_date: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Due Date
-                  </label>
-                  <input
-                    type="date"
-                    value={purchaseFormData.due_date}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, due_date: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Payment Date (if paid)
-                  </label>
-                  <input
-                    type="date"
-                    value={purchaseFormData.payment_date}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, payment_date: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
-                  />
-                </div>
-              </div>
-
-              {/* Row 3: Expenditure Type, Status, Reverse Charge */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Expenditure Type
-                  </label>
-                  <select
-                    value={purchaseFormData.expenditure_type}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expenditure_type: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
-                  >
-                    <option value="Regular" className="bg-black">Regular</option>
-                    <option value="Petty" className="bg-black">Petty Expenditure</option>
-                    <option value="Recurring" className="bg-black">Recurring</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Bill Status
-                  </label>
-                  <select
-                    value={purchaseFormData.status}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
-                  >
-                    <option value="Part Paid" className="bg-black">Part Paid</option>
-                    <option value="Paid" className="bg-black">Paid</option>
-                    <option value="Overdue" className="bg-black">Overdue</option>
-                    <option value="Draft" className="bg-black">Draft</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Reverse Charge
-                  </label>
-                  <select
-                    value={purchaseFormData.reverse_charge}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, reverse_charge: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
-                  >
-                    <option value="No" className="bg-black">No</option>
-                    <option value="Yes" className="bg-black">Yes</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* ── Item Grouping Engine Builder (PDF Page 14) ── */}
-              <div className="space-y-4 pt-2 border-t border-white/10">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
-                      Grouped Line Items
-                    </span>
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      ({purchaseFormData.groups.length} Groups)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const groupName = prompt('Enter new group name (e.g. WOMENS, MENS, ACCESSORIES):');
-                      if (groupName && groupName.trim()) {
-                        setPurchaseFormData(prev => ({
-                          ...prev,
-                          groups: [
-                            ...prev.groups,
-                            {
-                              name: groupName.trim().toUpperCase(),
-                              items: [
-                                { description: `${groupName.trim().toUpperCase()} ITEM`, hsn: '6404', size: 'Standard', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
-                              ]
-                            }
-                          ]
-                        }));
-                      }
-                    }}
-                    className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Item Group</span>
-                  </button>
-                </div>
-
-                {purchaseFormData.groups.map((group, gIdx) => (
-                  <div key={gIdx} className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-3">
-                    <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-black uppercase tracking-widest text-purple-300">
-                          {group.name}
-                        </span>
-                        <span className="text-[10px] text-gray-500 font-mono">Section {gIdx + 1}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPurchaseFormData(prev => {
-                              const nextGroups = [...prev.groups];
-                              nextGroups[gIdx] = {
-                                ...nextGroups[gIdx],
-                                items: [
-                                  ...nextGroups[gIdx].items,
-                                  { description: `${group.name} ITEM`, hsn: '6404', size: '8', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
-                                ]
-                              };
-                              return { ...prev, groups: nextGroups };
-                            });
-                          }}
-                          className="px-2 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold cursor-pointer"
-                        >
-                          + Add Item Row
-                        </button>
-                        {purchaseFormData.groups.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPurchaseFormData(prev => ({
-                                ...prev,
-                                groups: prev.groups.filter((_, idx) => idx !== gIdx)
-                              }));
-                            }}
-                            className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 transition-colors cursor-pointer"
-                            title="Delete Group"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Group Items Input Grid */}
-                    <div className="space-y-2">
-                      {group.items.map((item, iIdx) => (
-                        <div key={iIdx} className="grid grid-cols-12 gap-2 items-center bg-white/[0.01] p-2 rounded-xl border border-white/5">
-                          <div className="col-span-4">
-                            <input
-                              type="text"
-                              value={item.description}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setPurchaseFormData(prev => {
-                                  const nextGroups = [...prev.groups];
-                                  nextGroups[gIdx].items[iIdx].description = val;
-                                  return { ...prev, groups: nextGroups };
-                                });
-                              }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white"
-                              placeholder="Item description"
-                            />
-                          </div>
-                          <div className="col-span-2">
-                            <input
-                              type="text"
-                              value={item.size}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setPurchaseFormData(prev => {
-                                  const nextGroups = [...prev.groups];
-                                  nextGroups[gIdx].items[iIdx].size = val;
-                                  return { ...prev, groups: nextGroups };
-                                });
-                              }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 font-mono text-center"
-                              placeholder="Size"
-                            />
-                          </div>
-                          <div className="col-span-2">
-                            <input
-                              type="number"
-                              min="1"
-                              value={item.quantity}
-                              onChange={(e) => {
-                                const val = Number(e.target.value);
-                                setPurchaseFormData(prev => {
-                                  const nextGroups = [...prev.groups];
-                                  nextGroups[gIdx].items[iIdx].quantity = val;
-                                  return { ...prev, groups: nextGroups };
-                                });
-                              }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
-                              placeholder="Qty"
-                            />
-                          </div>
-                          <div className="col-span-3">
-                            <input
-                              type="number"
-                              step="any"
-                              value={item.rate}
-                              onChange={(e) => {
-                                const val = Number(e.target.value);
-                                setPurchaseFormData(prev => {
-                                  const nextGroups = [...prev.groups];
-                                  nextGroups[gIdx].items[iIdx].rate = val;
-                                  return { ...prev, groups: nextGroups };
-                                });
-                              }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
-                              placeholder="Rate (₹)"
-                            />
-                          </div>
-                          <div className="col-span-1 text-center">
-                            {group.items.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPurchaseFormData(prev => {
-                                    const nextGroups = [...prev.groups];
-                                    nextGroups[gIdx].items = nextGroups[gIdx].items.filter((_, idx) => idx !== iIdx);
-                                    return { ...prev, groups: nextGroups };
-                                  });
-                                }}
-                                className="text-gray-500 hover:text-rose-400 cursor-pointer"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                  </div>
-                ))}
-              </div>
-
-              {/* Amount Paid input */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Amount Paid So Far (₹)
+                    Amount (INR) <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="number"
                     step="any"
-                    value={purchaseFormData.amount_paid}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, amount_paid: Number(e.target.value) }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
-                    placeholder="0.00"
+                    required
+                    value={payoutFormData.amount}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, amount: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold focus:outline-none focus:border-pink-400"
+                    placeholder="e.g. 25390.00"
                   />
                 </div>
+
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
-                    Notes / Remarks
+                    Payout Status
+                  </label>
+                  <select
+                    value={payoutFormData.status}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, status: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                  >
+                    <option value="Settled" className="bg-black text-white">Settled (Against Bill)</option>
+                    <option value="Advance" className="bg-black text-white">Advance (Pre-Invoice)</option>
+                    <option value="Cancelled" className="bg-black text-white">Cancelled</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Row 3: Payment Mode, Reference / UTR No, Tax Name */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Payment Mode
+                  </label>
+                  <select
+                    value={payoutFormData.payment_mode}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, payment_mode: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                  >
+                    <option value="Bank Transfer" className="bg-black text-white">Bank Transfer (NEFT/RTGS)</option>
+                    <option value="NEFT" className="bg-black text-white">NEFT</option>
+                    <option value="RTGS" className="bg-black text-white">RTGS</option>
+                    <option value="UPI" className="bg-black text-white">UPI / GPay</option>
+                    <option value="Cheque" className="bg-black text-white">Cheque</option>
+                    <option value="Cash" className="bg-black text-white">Cash</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Reference / UTR Number
                   </label>
                   <input
                     type="text"
-                    value={purchaseFormData.notes}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, notes: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
-                    placeholder="Consignment delivery details..."
+                    value={payoutFormData.reference_no}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, reference_no: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-pink-400"
+                    placeholder="e.g. AXIS-NEFT-99214481"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Tax Name
+                  </label>
+                  <input
+                    type="text"
+                    value={payoutFormData.tax_name}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, tax_name: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-pink-400"
+                    placeholder="GST"
+                  />
+                </div>
+              </div>
+
+              {/* Allocate to Purchase Bill Quick Picker */}
+              <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-pink-300 flex items-center justify-between">
+                  <span>Allocate Payment to Existing Purchase Bill</span>
+                  <span className="text-[10px] text-gray-400 font-normal">Optional</span>
+                </div>
+                {displayPurchases.filter(p => p.vendorName === payoutFormData.vendor_name || p.vendorId === payoutFormData.vendor_id).length > 0 ? (
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                    {displayPurchases
+                      .filter(p => p.vendorName === payoutFormData.vendor_name || p.vendorId === payoutFormData.vendor_id)
+                      .map(p => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between p-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-gray-300 transition-colors"
+                        >
+                          <div>
+                            <span className="font-mono font-bold text-emerald-400">#{p.id}</span>
+                            <span className="mx-1.5 text-gray-500">·</span>
+                            <span className="text-white font-medium">{p.invoiceNumber}</span>
+                            <span className="mx-1.5 text-gray-500">·</span>
+                            <span className="text-gray-400">{p.expenseDate}</span>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <div className="text-right">
+                              <span className="font-mono font-bold text-white">{formatINR(p.amount)}</span>
+                              <span className="text-[10px] text-amber-400 block">Due: {formatINR(p.dueAmount)}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayoutFormData(prev => ({
+                                  ...prev,
+                                  amount: p.dueAmount > 0 ? p.dueAmount : p.amount,
+                                  status: 'Settled',
+                                  linked_purchases: [
+                                    {
+                                      purchaseId: p.id,
+                                      invoiceNumber: p.invoiceNumber,
+                                      billDate: p.expenseDate,
+                                      billAmount: p.amount,
+                                      allocatedAmount: p.dueAmount > 0 ? p.dueAmount : p.amount,
+                                      remainingDue: 0,
+                                      billStatus: 'Paid'
+                                    }
+                                  ]
+                                }));
+                                showToast(`Linked to Bill #${p.id} (${p.invoiceNumber}).`);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 font-bold text-[10px] transition-colors cursor-pointer"
+                            >
+                              Allocate
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                ) : (
+                  <div className="text-xs text-gray-400 italic">
+                    No active purchase bills recorded for this vendor yet. This will be recorded as an Advance disbursement.
+                  </div>
+                )}
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                  Voucher Notes &amp; Remarks
+                </label>
+                <textarea
+                  rows={2}
+                  value={payoutFormData.notes}
+                  onChange={(e) => setPayoutFormData(prev => ({ ...prev, notes: e.target.value }))}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                  placeholder="Disbursement remarks, invoice reconciliation notes..."
+                />
               </div>
 
               {/* Modal Buttons */}
               <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/10">
                 <button
                   type="button"
-                  onClick={() => setPurchaseModalOpen(false)}
+                  onClick={() => setPayoutModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-400 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-pink-500/20 active:scale-95 transition-all cursor-pointer"
                 >
-                  {editingPurchase ? 'Update Expense Bill' : 'Record Expense Bill'}
+                  {editingPayout ? 'Update Payout Voucher' : 'Record Payout Receipt'}
                 </button>
               </div>
-
             </form>
           </motion.div>
         </div>,

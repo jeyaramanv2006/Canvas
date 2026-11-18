@@ -669,6 +669,43 @@ export const mockApi = {
     return await api.delete(`/financials/purchases/${encId}?force=${force}`);
   },
 
+  // ── Batch 8: Payout Receipts & Reconciliation (Purchases Suite) ───────────
+  async getPayouts(options = {}) {
+    const forceRefresh = Boolean(options?.forceRefresh);
+    return cachedGet('payouts', async () => {
+      const res = await api.get('/financials/payouts');
+      return Array.isArray(res) ? res : (res?.payouts || []);
+    }, forceRefresh);
+  },
+
+  async getPayoutById(id) {
+    const encId = encodeURIComponent(id);
+    return await api.get(`/financials/payouts/${encId}`);
+  },
+
+  async addPayout(payoutData) {
+    invalidateSessionCache('payouts');
+    invalidateSessionCache('purchases');
+    invalidateSessionCache('vendors');
+    return await api.post('/financials/payouts', payoutData);
+  },
+
+  async updatePayout(id, payoutData) {
+    invalidateSessionCache('payouts');
+    invalidateSessionCache('purchases');
+    invalidateSessionCache('vendors');
+    const encId = encodeURIComponent(id);
+    return await api.put(`/financials/payouts/${encId}`, payoutData);
+  },
+
+  async deletePayout(id, force = false) {
+    invalidateSessionCache('payouts');
+    invalidateSessionCache('purchases');
+    invalidateSessionCache('vendors');
+    const encId = encodeURIComponent(id);
+    return await api.delete(`/financials/payouts/${encId}?force=${force}`);
+  },
+
   // ── Invoices & Payments ────────────────────────────────────────────────────
   async getInvoices(options = {}) {
     const forceRefresh = Boolean(options?.forceRefresh);
