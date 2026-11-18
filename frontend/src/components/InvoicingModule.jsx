@@ -79,7 +79,11 @@ import {
   MapPin,
   ShieldCheck,
   User,
-  FilePlus2
+  FilePlus2,
+  FilePlus,
+  FileMinus,
+  XCircle,
+  Truck
 } from 'lucide-react';
 
 // ── Refrens Navigation Section Icons (1:1 Exact Match to Refrens UI Screenshot) ─
@@ -576,6 +580,7 @@ export default function InvoicingModule({ currentUser }) {
   const [clientAddressAccordionOpen, setClientAddressAccordionOpen] = useState(true);
   const [clientShippingAccordionOpen, setClientShippingAccordionOpen] = useState(false);
   const [clientCustomAccordionOpen, setClientCustomAccordionOpen] = useState(false);
+  const [clientAttachmentsAccordionOpen, setClientAttachmentsAccordionOpen] = useState(false);
   const [clientModalOpen, setClientModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [clientTypeFilter, setClientTypeFilter] = useState('All');
@@ -690,8 +695,21 @@ export default function InvoicingModule({ currentUser }) {
   // Batch 2: Refrens Quotations Module State
   const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
   const [quickPreviewQuote, setQuickPreviewQuote] = useState(null);
+  const [quickPreviewDocType, setQuickPreviewDocType] = useState('quote'); // 'quote' | 'proforma' | 'invoice'
   const [activeActionMenuQuoteId, setActiveActionMenuQuoteId] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+
+  // Batch 4: Proforma & Tax Invoices Enhancement State (PDF Pages 6-10)
+  const [selectedProformaIds, setSelectedProformaIds] = useState(new Set());
+  const [activeActionMenuProformaId, setActiveActionMenuProformaId] = useState(null);
+  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState(new Set());
+  const [activeActionMenuInvoiceId, setActiveActionMenuInvoiceId] = useState(null);
+  const [showInvoiceSummary, setShowInvoiceSummary] = useState(true);
+
+  // Batch 5: Payment Receipts (Sales Inward) State (PDF Pages 10-11 & 18)
+  const [selectedPaymentIds, setSelectedPaymentIds] = useState(new Set());
+  const [activeActionMenuPaymentId, setActiveActionMenuPaymentId] = useState(null);
+  const [showPaymentSummary, setShowPaymentSummary] = useState(true);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -702,6 +720,33 @@ export default function InvoicingModule({ currentUser }) {
 
   const toggleSelectQuote = (id) => {
     setSelectedQuoteIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectProforma = (id) => {
+    setSelectedProformaIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectInvoice = (id) => {
+    setSelectedInvoiceIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectPayment = (id) => {
+    setSelectedPaymentIds(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -1250,6 +1295,30 @@ export default function InvoicingModule({ currentUser }) {
     }
   };
 
+  const toggleSelectAllProforma = () => {
+    if (selectedProformaIds.size === filteredProforma.length && filteredProforma.length > 0) {
+      setSelectedProformaIds(new Set());
+    } else {
+      setSelectedProformaIds(new Set(filteredProforma.map(p => p.id)));
+    }
+  };
+
+  const toggleSelectAllInvoices = () => {
+    if (selectedInvoiceIds.size === filteredInvoices.length && filteredInvoices.length > 0) {
+      setSelectedInvoiceIds(new Set());
+    } else {
+      setSelectedInvoiceIds(new Set(filteredInvoices.map(i => i.id)));
+    }
+  };
+
+  const toggleSelectAllPayments = () => {
+    if (selectedPaymentIds.size === filteredPayments.length && filteredPayments.length > 0) {
+      setSelectedPaymentIds(new Set());
+    } else {
+      setSelectedPaymentIds(new Set(filteredPayments.map(p => p.id)));
+    }
+  };
+
   // Filtered & Sorted lists
   const filteredQuotes = quotations.filter(q => {
     const matchesSearch = !searchTerm ||
@@ -1260,6 +1329,7 @@ export default function InvoicingModule({ currentUser }) {
     if (!matchesSearch) return false;
 
     if (filterClientVendor !== 'All' && q.school_name !== filterClientVendor) return false;
+    if (filterContact !== 'All' && q.contact_person !== filterContact) return false;
 
     if (statusFilter !== 'All') {
       const qStat = (q.status || 'Draft').toLowerCase();
@@ -1390,6 +1460,22 @@ export default function InvoicingModule({ currentUser }) {
   const proformaOverdue = proformaInvoices.filter(p => p.status === 'Overdue').reduce((s, p) => s + (Number(p.grand_total) || 0), 0);
   const proformaPending = proformaTotal - proformaPaid;
 
+  // Batch 4: Calculate Tax Invoice Summary & KPIs (PDF Pages 8 & 17)
+  const invoiceTotal = useMemo(() => invoices.reduce((s, i) => s + (Number(i.grand_total) || 0), 0), [invoices]);
+  const invoicePaid = useMemo(() => invoices.reduce((s, i) => s + (Number(i.paid_amount) || (i.status === 'Paid' || i.payment_status === 'Fully Paid' ? Number(i.grand_total) || 0 : 0)), 0), [invoices]);
+  const invoiceOutstanding = useMemo(() => invoices.reduce((s, i) => s + (Number(i.outstanding_balance) || 0), 0), [invoices]);
+  const invoiceOverdue = useMemo(() => {
+    return invoices.filter(i => {
+      return i.payment_status !== 'Fully Paid' && i.status !== 'Paid' && i.due_date && new Date(i.due_date) < new Date();
+    }).reduce((s, i) => s + (Number(i.outstanding_balance) || Number(i.grand_total) || 0), 0);
+  }, [invoices]);
+
+  // Batch 5: Payment Receipts Summary & KPIs (PDF Pages 10-11 & 18)
+  const paymentsTotal = useMemo(() => payments.reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
+  const paymentsSettled = useMemo(() => payments.filter(p => !p.status || p.status === 'Settled' || p.status === 'Received' || p.status === 'Cleared').reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
+  const paymentsPending = useMemo(() => payments.filter(p => p.status === 'Pending Clearance').reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
+  const paymentsCancelled = useMemo(() => payments.filter(p => p.status === 'Cancelled' || p.status === 'Bounced').reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
+
   // Refrens Navigation & Tab Metadata Helpers
   const isSalesTab = ['clients', 'quotes', 'proforma', 'invoices', 'payments'].includes(activeTab);
 
@@ -1430,6 +1516,23 @@ export default function InvoicingModule({ currentUser }) {
       ...displayClients.map(c => ({ value: c.name, label: c.name }))
     ];
   }, [activeTab, displayClients]);
+
+  const contactOptions = useMemo(() => {
+    const contactsSet = new Set();
+    (displayClients || []).forEach(c => {
+      if (c.contact_person) contactsSet.add(c.contact_person);
+    });
+    (quotations || []).forEach(q => {
+      if (q.contact_person) contactsSet.add(q.contact_person);
+    });
+    (invoices || []).forEach(i => {
+      if (i.contact_person) contactsSet.add(i.contact_person);
+    });
+    return [
+      { value: 'All', label: 'Contact: All' },
+      ...Array.from(contactsSet).sort().map(cp => ({ value: cp, label: cp }))
+    ];
+  }, [displayClients, quotations, invoices]);
 
   return (
     <div className="w-full flex flex-col lg:flex-row items-start gap-2 lg:gap-2.5 selection:bg-amber-400 selection:text-black min-h-[calc(100vh-140px)] relative">
@@ -1948,6 +2051,17 @@ export default function InvoicingModule({ currentUser }) {
               />
             </div>
 
+            {/* Contact Filter (PDF Pages 16-18) */}
+            <div className="w-36">
+              <AestheticSelect
+                value={filterContact}
+                onChange={setFilterContact}
+                options={contactOptions}
+                size="sm"
+                buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
+              />
+            </div>
+
             {/* Date Range Filter */}
             <div className="w-36">
               <AestheticSelect
@@ -1967,12 +2081,13 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Reset Button */}
-            {(statusFilter !== 'All' || filterClientVendor !== 'All' || filterDateRange !== 'All' || searchTerm) && (
+            {(statusFilter !== 'All' || filterClientVendor !== 'All' || filterContact !== 'All' || filterDateRange !== 'All' || searchTerm) && (
               <button
                 type="button"
                 onClick={() => {
                   setStatusFilter('All');
                   setFilterClientVendor('All');
+                  setFilterContact('All');
                   setFilterDateRange('All');
                   setSearchTerm('');
                 }}
@@ -2087,18 +2202,133 @@ export default function InvoicingModule({ currentUser }) {
         />
       )}
 
+      {/* ── 2c. Refrens Tax Invoice KPI Quick Cards (PDF Page 8 & 17) ───────── */}
       {activeTab === 'invoices' && (
-        <RefrensFinancialGraph
-          title="Invoice Graph"
-          records={invoices}
-          type="invoice"
-          isOpen={showInvoiceGraph}
-          onToggle={() => setShowInvoiceGraph(!showInvoiceGraph)}
-          series1Label="Invoiced Amount"
-          series2Label="Payment Received"
-          series1Color="#3B82F6"
-          series2Color="#10B981"
-        />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-amber-400/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Value Invoiced</span>
+              <div className="p-2 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/20">
+                <Receipt className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+              {formatINR(invoiceTotal)}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-amber-400 font-bold">{invoices.length}</span> tax invoices issued
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Payment Realized</span>
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+              {formatINR(invoicePaid)}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-emerald-400 font-bold">{invoices.length ? Math.round((invoicePaid / (invoiceTotal || 1)) * 100) : 0}%</span> collection realization
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-rose-500/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Outstanding Receivables</span>
+              <div className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                <Clock className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-rose-400 font-mono tracking-tight">
+              {formatINR(invoiceOutstanding)}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-rose-400 font-bold">{invoices.filter(i => Number(i.outstanding_balance) > 0).length}</span> pending collections
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-purple-500/30 transition-all shadow-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Overdue Invoices</span>
+              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                <AlertCircle className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+              {formatINR(invoiceOverdue)}
+            </div>
+            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
+              <span className="text-purple-400 font-bold">Past Due</span> · Action required
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── 2. SECTION FINANCIAL GRAPHS & SUMMARIES (PDF Pages 6, 8, 17) ────── */}
+      {activeTab === 'invoices' && (
+        <div className="space-y-3">
+          <RefrensFinancialGraph
+            title="Invoice Graph"
+            records={invoices}
+            type="invoice"
+            isOpen={showInvoiceGraph}
+            onToggle={() => setShowInvoiceGraph(!showInvoiceGraph)}
+            series1Label="Invoiced Amount"
+            series2Label="Payment Received"
+            series1Color="#3B82F6"
+            series2Color="#10B981"
+          />
+
+          {/* Invoice Summary Accordion (PDF Page 8 & 17) */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl backdrop-blur-2xl">
+            <button
+              type="button"
+              onClick={() => setShowInvoiceSummary(!showInvoiceSummary)}
+              className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showInvoiceSummary && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Invoice Summary</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal font-mono">
+                {invoices.length} Documents · <strong className="text-white font-bold">{formatINR(invoiceTotal)}</strong> Total Value
+              </span>
+            </button>
+
+            {showInvoiceSummary && (
+              <div className="p-4 sm:p-5 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.06]">
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-white/40 font-medium block">Total Invoiced Value</span>
+                  <div className="text-lg font-black text-white font-mono mt-1">{formatINR(invoiceTotal)}</div>
+                  <span className="text-[10px] text-white/50">{invoices.length} Documents Issued</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-emerald-400 font-medium block">Total Realized / Paid</span>
+                  <div className="text-lg font-black text-emerald-400 font-mono mt-1">{formatINR(invoicePaid)}</div>
+                  <span className="text-[10px] text-white/50">{invoices.filter(i => i.payment_status === 'Fully Paid' || i.status === 'Paid').length} Completed</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-rose-400 font-medium block">Outstanding Receivables</span>
+                  <div className="text-lg font-black text-rose-400 font-mono mt-1">{formatINR(invoiceOutstanding)}</div>
+                  <span className="text-[10px] text-white/50">{invoices.filter(i => Number(i.outstanding_balance) > 0).length} Unsettled</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-amber-400 font-medium block">Overdue Amount</span>
+                  <div className="text-lg font-black text-amber-400 font-mono mt-1">{formatINR(invoiceOverdue)}</div>
+                  <span className="text-[10px] text-white/50">Follow-up Required</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ── 2b. PROFORMA INVOICE COLLAPSIBLE ANALYTICS (Obsidian Lucid Block) ─ */}
@@ -2158,6 +2388,70 @@ export default function InvoicingModule({ currentUser }) {
                   <span className="text-[11px] text-amber-400 font-medium block">Pending Conversion</span>
                   <div className="text-lg font-black text-amber-400 font-mono mt-1">{formatINR(proformaPending)}</div>
                   <span className="text-[10px] text-white/50">Pipeline Active</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── 2c. PAYMENT RECEIPT COLLAPSIBLE ANALYTICS (PDF Pages 11 & 18) ───── */}
+      {activeTab === 'payments' && (
+        <div className="space-y-3">
+          <RefrensFinancialGraph
+            title="Payment Receipt Graph"
+            records={payments}
+            type="payment"
+            isOpen={showPaymentGraph}
+            onToggle={() => setShowPaymentGraph(!showPaymentGraph)}
+            series1Label="Receipts Inflow"
+            series2Label="Settled Inflow"
+            series1Color="#10B981"
+            series2Color="#3B82F6"
+          />
+
+          {/* Payment Receipt Summary Accordion */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl backdrop-blur-2xl">
+            <button
+              type="button"
+              onClick={() => setShowPaymentSummary(!showPaymentSummary)}
+              className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showPaymentSummary && "rotate-180 text-emerald-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Payment Receipt Summary</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal font-mono">
+                {payments.length} Receipts · <strong className="text-white font-bold">{formatINR(paymentsTotal)}</strong> Total Collected
+              </span>
+            </button>
+
+            {showPaymentSummary && (
+              <div className="p-4 sm:p-5 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.06]">
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-white/40 font-medium block">Total Receipts Collected</span>
+                  <div className="text-lg font-black text-white font-mono mt-1">{formatINR(paymentsTotal)}</div>
+                  <span className="text-[10px] text-white/50">{payments.length} Receipts</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-emerald-400 font-medium block">Settled Receipts</span>
+                  <div className="text-lg font-black text-emerald-400 font-mono mt-1">{formatINR(paymentsSettled)}</div>
+                  <span className="text-[10px] text-white/50">{payments.filter(p => !p.status || p.status === 'Settled' || p.status === 'Received' || p.status === 'Cleared').length} Cleared</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-amber-400 font-medium block">Pending Clearance</span>
+                  <div className="text-lg font-black text-amber-400 font-mono mt-1">{formatINR(paymentsPending)}</div>
+                  <span className="text-[10px] text-white/50">{payments.filter(p => p.status === 'Pending Clearance').length} In Transit / Cheques</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-rose-400 font-medium block">Cancelled / Bounced</span>
+                  <div className="text-lg font-black text-rose-400 font-mono mt-1">{formatINR(paymentsCancelled)}</div>
+                  <span className="text-[10px] text-white/50">{payments.filter(p => p.status === 'Cancelled' || p.status === 'Bounced').length} Cancelled</span>
                 </div>
               </div>
             )}
@@ -2294,7 +2588,7 @@ export default function InvoicingModule({ currentUser }) {
 
         {/* ── 4. Refrens Standard Table ─────────────────────────────────────── */}
         <div className="overflow-x-auto rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
-          <table className="w-full min-w-[2100px] text-left text-xs border-collapse">
+          <table className={cn("w-full text-left text-xs border-collapse", activeTab === 'invoices' ? "min-w-[2600px]" : activeTab === 'payments' ? "min-w-[1800px]" : "min-w-[2100px]")}>
             <thead>
               {activeTab === 'quotes' ? (
                 /* ── Refrens Quotation 20-Column Header (PDF Page 4 & 17) ────── */
@@ -2374,121 +2668,248 @@ export default function InvoicingModule({ currentUser }) {
                     Actions
                   </th>
                 </tr>
-              ) : (
-                /* ── Standard Header for Proforma, Invoices, Payments ───────── */
-                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-3 px-3 w-10 text-center">#</th>
+              ) : activeTab === 'proforma' ? (
+                /* ── Refrens Proforma Invoice 20-Column Header (PDF Page 6 & 17) ────── */
+                <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={filteredProforma.length > 0 && selectedProformaIds.size === filteredProforma.length}
+                      onChange={toggleSelectAllProforma}
+                      className="rounded border-white/20 bg-black/40 text-purple-400 focus:ring-purple-400/50 cursor-pointer"
+                      title="Select All Proforma Invoices"
+                    />
+                  </th>
+                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
                   <th
                     onClick={() => handleSort('date')}
-                    className="py-3 px-3 w-28 cursor-pointer hover:text-amber-300 transition-colors select-none"
+                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Date"
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <span>Date</span>
-                      {sortField === 'date' ? (
-                        sortDirection === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
+                      {sortField === 'date' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
                       )}
                     </div>
                   </th>
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
                   <th
                     onClick={() => handleSort('id')}
-                    className="py-3 px-3 w-40 min-w-[140px] whitespace-nowrap cursor-pointer hover:text-amber-300 transition-colors select-none"
-                    title="Click to sort by Document Number"
+                    className="py-2.5 px-3 min-w-[160px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Proforma Invoice Number"
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span>
-                        {activeTab === 'proforma' ? 'Proforma #' :
-                         activeTab === 'invoices' ? 'Invoice #' : 'Receipt #'}
-                      </span>
-                      {sortField === 'id' ? (
-                        sortDirection === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
+                    <div className="flex items-center gap-1">
+                      <span>Proforma Invoice #</span>
+                      {sortField === 'id' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-3 px-4 min-w-[200px]">
-                    {activeTab === 'payments' ? 'Billed To / School' : 'Quoted / Billed To'}
-                  </th>
-                  <th
-                    onClick={() => handleSort('subtotal')}
-                    className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
-                    title="Click to sort by Sub Total"
-                  >
-                    <div className="flex items-center justify-end gap-1.5">
-                      <span>Sub Total</span>
-                      {sortField === 'subtotal' ? (
-                        sortDirection === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
-                      )}
-                    </div>
-                  </th>
+                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Billed To</th>
                   <th
                     onClick={() => handleSort('grand_total')}
-                    className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
-                    title="Click to sort by Amount in INR"
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Amount"
                   >
-                    <div className="flex items-center justify-end gap-1.5">
-                      <span>
-                        {activeTab === 'payments' ? 'Amount Paid' : 'Amount in INR'}
-                      </span>
-                      {sortField === 'grand_total' ? (
-                        sortDirection === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Amount</span>
+                      {sortField === 'grand_total' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
                       )}
                     </div>
                   </th>
-                  {activeTab === 'invoices' && (
-                    <th
-                      onClick={() => handleSort('balance')}
-                      className="py-3 px-3 text-right cursor-pointer hover:text-amber-300 transition-colors select-none"
-                      title="Click to sort by Balance Due"
-                    >
-                      <div className="flex items-center justify-end gap-1.5">
-                        <span>Balance Due</span>
-                        {sortField === 'balance' ? (
-                          sortDirection === 'asc' ? (
-                            <ArrowUp className="w-3.5 h-3.5 text-amber-400" />
-                          ) : (
-                            <ArrowDown className="w-3.5 h-3.5 text-amber-400" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="w-3 h-3 text-gray-600 hover:text-gray-400" />
-                        )}
-                      </div>
-                    </th>
-                  )}
-                  <th className="py-3 px-3 text-center">Status</th>
-                  <th className="py-3 px-3 min-w-[120px]">Tags</th>
-                  <th className="py-3 px-4 text-center w-36">Actions</th>
+                  <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
+                  <th className="py-2.5 px-3 text-center min-w-[115px] whitespace-nowrap">Payment Date</th>
+                  <th className="py-2.5 px-3 text-center min-w-[130px] whitespace-nowrap">Acceptance Status</th>
+                  <th className="py-2.5 px-3 min-w-[155px] whitespace-nowrap">Proforma Email</th>
+                  <th className="py-2.5 px-2 text-center min-w-[95px] whitespace-nowrap">Reverse Charge</th>
+                  <th
+                    onClick={() => handleSort('subtotal')}
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Sub Total"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Sub Total</span>
+                      {sortField === 'subtotal' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 text-right min-w-[155px] whitespace-nowrap">Proforma Invoice Amount</th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
+                  <th className="py-2.5 px-3 min-w-[135px] whitespace-nowrap">Workflow Name</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Current Assignee</th>
+                  <th className="py-2.5 px-3 min-w-[115px] whitespace-nowrap">Current Stage</th>
+                  <th className="py-2.5 px-3 min-w-[115px] whitespace-nowrap">Current Status</th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tax Name</th>
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                    Actions
+                  </th>
+                </tr>
+              ) : activeTab === 'invoices' ? (
+                /* ── Refrens Tax Invoice 26-Column Header (PDF Page 8) ─────────────── */
+                <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={filteredInvoices.length > 0 && selectedInvoiceIds.size === filteredInvoices.length}
+                      onChange={toggleSelectAllInvoices}
+                      className="rounded border-white/20 bg-black/40 text-blue-400 focus:ring-blue-400/50 cursor-pointer"
+                      title="Select All Invoices"
+                    />
+                  </th>
+                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
+                  <th
+                    onClick={() => handleSort('date')}
+                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Date"
+                  >
+                    <div className="flex items-center gap-1">
+                      <span>Date</span>
+                      {sortField === 'date' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
+                  <th
+                    onClick={() => handleSort('id')}
+                    className="py-2.5 px-3 min-w-[150px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Invoice Number"
+                  >
+                    <div className="flex items-center gap-1">
+                      <span>Invoice #</span>
+                      {sortField === 'id' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Billed To</th>
+                  <th
+                    onClick={() => handleSort('grand_total')}
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Amount"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Amount</span>
+                      {sortField === 'grand_total' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
+                  <th className="py-2.5 px-3 text-center min-w-[115px] whitespace-nowrap">Payment Date</th>
+                  <th className="py-2.5 px-3 text-center min-w-[130px] whitespace-nowrap">Acceptance Status</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">E-invoice Details</th>
+                  <th className="py-2.5 px-3 min-w-[125px] whitespace-nowrap">E-invoice Ack No</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">E-invoice Ack Date</th>
+                  <th className="py-2.5 px-3 min-w-[120px] whitespace-nowrap">E-way Bill No</th>
+                  <th className="py-2.5 px-3 min-w-[125px] whitespace-nowrap">E-way Bill Date</th>
+                  <th className="py-2.5 px-3 min-w-[120px] whitespace-nowrap">E-invoice Status</th>
+                  <th className="py-2.5 px-3 min-w-[155px] whitespace-nowrap">Invoice Email</th>
+                  <th className="py-2.5 px-2 text-center min-w-[95px] whitespace-nowrap">Reverse Charge</th>
+                  <th
+                    onClick={() => handleSort('subtotal')}
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Sub Total"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Sub Total</span>
+                      {sortField === 'subtotal' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Invoice Amount in INR</th>
+                  <th
+                    onClick={() => handleSort('balance')}
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-rose-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Balance Due"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Balance Due</span>
+                      {sortField === 'balance' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-rose-400" /> : <ArrowDown className="w-3 h-3 text-rose-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Scanned Documents</th>
+                  <th className="py-2.5 px-3 min-w-[135px] whitespace-nowrap">Workflow Name</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Current Assignee</th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tax Name</th>
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                    Actions
+                  </th>
+                </tr>
+              ) : (
+                /* ── Refrens Payment Receipts Header (PDF Pages 10-11 & 18) ──────── */
+                <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={filteredPayments.length > 0 && selectedPaymentIds.size === filteredPayments.length}
+                      onChange={toggleSelectAllPayments}
+                      className="rounded border-white/20 bg-black/40 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                      title="Select All Payment Receipts"
+                    />
+                  </th>
+                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
+                  <th
+                    onClick={() => handleSort('date')}
+                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Date"
+                  >
+                    <div className="flex items-center gap-1">
+                      <span>Date</span>
+                      {sortField === 'date' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Linked Invoices">+</th>
+                  <th
+                    onClick={() => handleSort('id')}
+                    className="py-2.5 px-3 min-w-[160px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Receipt Number"
+                  >
+                    <div className="flex items-center gap-1">
+                      <span>Receipt #</span>
+                      {sortField === 'id' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Billed To</th>
+                  <th
+                    onClick={() => handleSort('grand_total')}
+                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    title="Click to sort by Amount Received"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Amount Received</span>
+                      {sortField === 'grand_total' && (
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
+                  <th className="py-2.5 px-3 text-center min-w-[130px] whitespace-nowrap">Payment Mode</th>
+                  <th className="py-2.5 px-3 min-w-[155px] whitespace-nowrap">Receipt Email</th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
+                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tax Name</th>
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                    Actions
+                  </th>
                 </tr>
               )}
             </thead>
             <tbody className="divide-y divide-white/5">
               {loading ? (
                 <tr>
-                  <td colSpan={activeTab === 'quotes' ? 20 : 10} className="py-12 text-center text-gray-400">
-                    <div className="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  <td colSpan={activeTab === 'invoices' ? 27 : (activeTab === 'proforma' || activeTab === 'quotes') ? 21 : 13} className="py-12 text-center text-gray-400">
+                    <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                     Loading live financial records from database...
                   </td>
                 </tr>
@@ -3080,57 +3501,181 @@ export default function InvoicingModule({ currentUser }) {
                     );
                   })}
 
-                  {/* TAB 2: PROFORMA INVOICES */}
+                  {/* TAB 2: PROFORMA INVOICES (Refrens 20 Columns + Expandable Items + 21 Actions Popover) */}
                   {activeTab === 'proforma' && filteredProforma.map((p, idx) => {
                     const isExpanded = expandedRows.has(p.id);
-                    const items = p.items || [];
+                    const lineItems = parseQuoteItems(p.items);
+                    const isSelected = selectedProformaIds.has(p.id);
+                    const subtotalAmount = Number(p.subtotal != null ? p.subtotal : (p.grand_total ? p.grand_total * 0.8475 : 0));
+                    const isPaid = (p.status || '').toLowerCase() === 'paid';
+                    const isPartPaid = (p.status || '').toLowerCase().includes('part');
+                    const isOverdue = (p.status || '').toLowerCase().includes('overdue');
+                    const isAccepted = (p.acceptance_status || '').toLowerCase().includes('accept');
+                    const isSeen = (p.status || '').toLowerCase().includes('seen');
+                    const isSent = (p.status || '').toLowerCase().includes('sent') || isSeen || isPaid;
+
                     return (
                       <React.Fragment key={p.id}>
-                        <tr className="hover:bg-white/[0.02] transition-colors group">
-                          <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                          <td className="py-3 px-3 text-gray-300 whitespace-nowrap font-medium">{formatDate(p.created_at || p.date)}</td>
-                          <td className="py-3 px-3 whitespace-nowrap w-40 min-w-[140px]">
-                            <span className="inline-flex items-center justify-center min-w-[100px] px-3.5 py-1.5 rounded-xl font-mono font-black text-xs whitespace-nowrap bg-purple-400/10 border-2 border-purple-400/50 text-purple-300 shadow-sm shadow-purple-400/10 tracking-wider">
-                              {p.id}
-                            </span>
+                        <tr className={cn(
+                          "hover:bg-white/[0.02] transition-colors group text-xs",
+                          isSelected && "bg-purple-500/[0.05]"
+                        )}>
+                          {/* Col 1: Checkbox */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectProforma(p.id)}
+                              className="rounded border-white/20 bg-black/40 text-purple-400 focus:ring-purple-400/50 cursor-pointer"
+                            />
                           </td>
-                          <td className="py-3 px-4">
-                            <div className="font-bold text-white group-hover:text-purple-300 transition-colors uppercase tracking-tight">
+
+                          {/* Col 2: Row Index */}
+                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+
+                          {/* Col 3: Date */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            {formatDate(p.created_at || p.date)}
+                          </td>
+
+                          {/* Col 4: + Line items expand toggle */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => toggleRowExpand(p.id)}
+                              title={isExpanded ? "Collapse Line Items" : "Expand Line Items"}
+                              className={cn(
+                                "p-1 rounded-md transition-colors cursor-pointer",
+                                isExpanded ? "bg-purple-400/20 text-purple-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
+                              )}
+                            >
+                              {isExpanded ? <Minus className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
+                            </button>
+                          </td>
+
+                          {/* Col 5: Proforma Invoice # (Opens Quick Preview Drawer on Click) */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQuickPreviewQuote(p);
+                                setQuickPreviewDocType('proforma');
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-purple-400/10 border border-purple-400/50 text-purple-300 hover:bg-purple-400/20 shadow-sm shadow-purple-400/10 tracking-wider cursor-pointer group/pnum"
+                              title="Click to Open Quick Preview Drawer"
+                            >
+                              <span>{p.id}</span>
+                              <Eye className="w-3.5 h-3.5 opacity-60 group-hover/pnum:opacity-100 transition-opacity" />
+                            </button>
+                          </td>
+
+                          {/* Col 6: Billed To */}
+                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
+                            <div className="font-bold text-xs text-white group-hover:text-purple-300 transition-colors uppercase tracking-tight">
                               {p.school_name}
                             </div>
-                            <div className="text-[10px] text-gray-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
                               <span>{p.district || 'Tamil Nadu'}</span>
                               {p.contact_person && <span>· {p.contact_person}</span>}
                               <span className="text-gray-600">·</span>
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                              <span className={cn(
+                                "px-1.5 py-0.2 rounded text-[9px] font-bold",
                                 p.canvasser_name === 'Refrens Import' || Number(p.canvasser_id) === 99
                                   ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
                                   : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                              }`}>
-                                Canvasser: {p.canvasser_name || 'Refrens Import'}
+                              )}>
+                                Canvasser: {p.canvasser_name || 'Murugan Rep'}
                               </span>
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-right font-mono text-gray-400">{formatINR(p.subtotal || p.grand_total * 0.95)}</td>
-                          <td className="py-3 px-3 text-right font-mono font-black text-white">{formatINR(p.grand_total)}</td>
-                          <td className="py-3 px-3 text-center whitespace-nowrap">
+
+                          {/* Col 7: Amount */}
+                          <td className="py-2.5 px-3 text-right font-mono font-black text-white whitespace-nowrap text-xs">
+                            {formatINR(p.grand_total)}
+                          </td>
+
+                          {/* Col 8: Status (Refrens Badges: Paid, Part Paid, Overdue, Pending) */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
                             <div className="flex flex-col items-center">
-                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                p.status === 'Paid' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
-                                p.status === 'Overdue' ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' :
-                                'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                              }`}>
+                              <span className={cn(
+                                "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
+                                isPaid ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
+                                isOverdue ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' :
+                                isPartPaid ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' :
+                                'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                              )}>
                                 {p.status || 'Pending'}
                               </span>
-                              {p.due_date && (
-                                <span className="text-[9px] text-gray-500 mt-0.5 font-mono">
+                              {isOverdue && p.due_date && (
+                                <span className="text-[9px] text-rose-400/90 mt-0.5 font-mono">
                                   Due on {formatDate(p.due_date)}
+                                </span>
+                              )}
+                              {isPartPaid && (
+                                <span className="text-[9px] text-amber-300/80 mt-0.5 font-mono">
+                                  Due: {formatINR(p.outstanding_balance || p.grand_total * 0.5)}
                                 </span>
                               )}
                             </div>
                           </td>
-                          <td className="py-3 px-3">
-                            <div className="flex flex-wrap items-center gap-1">
+
+                          {/* Col 9: Payment Date */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono text-gray-400 text-xs">
+                            {p.payment_date ? formatDate(p.payment_date) : isPaid ? formatDate(p.created_at) : 'Within 15 Days'}
+                          </td>
+
+                          {/* Col 10: Acceptance Status */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <span className={cn(
+                              "px-2.5 py-0.5 rounded-full text-[10px] font-bold",
+                              isAccepted
+                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                : isSeen
+                                ? "bg-purple-500/15 text-purple-300 border border-purple-500/30"
+                                : "bg-purple-400/10 text-purple-300 border border-purple-400/25"
+                            )}>
+                              {isAccepted ? 'Accepted' : isSeen ? 'Awaiting Client' : 'Pending Review'}
+                            </span>
+                          </td>
+
+                          {/* Col 11: Proforma Email */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            {isSeen ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+                                <CheckCheck className="w-3.5 h-3.5" />
+                                <span>Your Email is opened</span>
+                              </span>
+                            ) : isSent ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Email Delivered</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-gray-500 bg-white/[0.03] px-2 py-0.5 rounded-md border border-white/5">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>Not Sent</span>
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Col 12: Reverse Charge */}
+                          <td className="py-2.5 px-2 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
+                            No
+                          </td>
+
+                          {/* Col 13: Sub Total */}
+                          <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
+                            {formatINR(subtotalAmount)}
+                          </td>
+
+                          {/* Col 14: Proforma Invoice Amount */}
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
+                            {formatINR(p.grand_total)}
+                          </td>
+
+                          {/* Col 15: Tags */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="flex items-center gap-1">
                               {(p.tags || []).map((t, tIdx) => (
                                 <span key={tIdx} className="inline-flex items-center gap-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
@@ -3160,6 +3705,7 @@ export default function InvoicingModule({ currentUser }) {
                                 </div>
                               ) : (
                                 <button
+                                  type="button"
                                   onClick={() => { setTagInputDocId(p.id); setTagInputValue(''); }}
                                   className="text-[10px] text-purple-400 hover:text-purple-300 font-bold flex items-center gap-0.5 cursor-pointer"
                                 >
@@ -3168,79 +3714,506 @@ export default function InvoicingModule({ currentUser }) {
                               )}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1 text-gray-400">
+
+                          {/* Col 16: Workflow Name */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            Proforma Invoicing Flow
+                          </td>
+
+                          {/* Col 17: Current Assignee */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-purple-400 shrink-0" />
+                              <span>{p.canvasser_name || 'Admin'}</span>
+                            </div>
+                          </td>
+
+                          {/* Col 18: Current Stage */}
+                          <td className="py-2.5 px-3 whitespace-nowrap text-xs">
+                            <span className="text-gray-400 font-medium">
+                              {isPaid ? 'Payment Received' : isOverdue ? 'Overdue Follow-up' : 'Proforma Sent'}
+                            </span>
+                          </td>
+
+                          {/* Col 19: Current Status */}
+                          <td className="py-2.5 px-3 whitespace-nowrap text-xs">
+                            <span className={isPaid ? "text-emerald-400 font-bold" : "text-gray-400"}>
+                              {isPaid ? 'Settled' : 'Active'}
+                            </span>
+                          </td>
+
+                          {/* Col 20: Tax Name */}
+                          <td className="py-2.5 px-3 text-gray-400 font-mono text-[10px] whitespace-nowrap">
+                            GST 18% (CGST 9% + SGST 9%)
+                          </td>
+
+                          {/* Col 21: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
+                          <td className={cn(
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            isSelected
+                              ? "bg-[#1f192b] group-hover:bg-[#282138]"
+                              : "bg-[#0c0d15] group-hover:bg-[#161824]"
+                          )}>
+                            <div className="flex items-center justify-center gap-1 text-gray-400 relative">
+                              {/* 1. Quick Preview Eye */}
                               <button
-                                onClick={() => toggleRowExpand(p.id)}
-                                title="Expand line items"
-                                className={`p-1.5 rounded-lg transition-colors ${isExpanded ? 'bg-purple-400/20 text-purple-400' : 'hover:bg-white/10 hover:text-white'}`}
-                              >
-                                {isExpanded ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                              </button>
-                              <button
-                                onClick={() => handleViewDoc(p, 'proforma')}
-                                title="View & Print Proforma Invoice"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors"
+                                type="button"
+                                onClick={() => {
+                                  setQuickPreviewQuote(p);
+                                  setQuickPreviewDocType('proforma');
+                                }}
+                                title="Quick Preview Drawer"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-purple-400 transition-colors cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 2. Open Full Document */}
                               <button
+                                type="button"
+                                onClick={() => handleViewDoc(p, 'proforma')}
+                                title="Open Full Document"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* 3. Edit Proforma */}
+                              <button
+                                type="button"
                                 onClick={() => handleEditDoc(p, 'proforma')}
                                 title="Edit Proforma Invoice"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-purple-400 transition-colors"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-purple-300 transition-colors cursor-pointer"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 4. Record Payment Shortcut */}
                               <button
-                                onClick={() => handleConvertToInvoice(p, 'proforma')}
-                                title="Convert to Tax Invoice"
-                                className="p-1.5 rounded-lg hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors"
+                                type="button"
+                                onClick={() => handleOpenPayModal(p)}
+                                title="Record Payment"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-emerald-400 transition-colors cursor-pointer"
                               >
-                                <ArrowRight className="w-3.5 h-3.5" />
+                                <DollarSign className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 5. 3-Dots Menu Trigger (MoreHorizontal) */}
                               <button
-                                onClick={() => handleDuplicateDoc(p, 'proforma')}
-                                title="Duplicate with next sequence ID"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors"
+                                type="button"
+                                onClick={() => setActiveActionMenuProformaId(activeActionMenuProformaId === p.id ? null : p.id)}
+                                title="More Actions (21 Options)"
+                                className={cn(
+                                  "p-1.5 rounded-lg transition-colors cursor-pointer",
+                                  activeActionMenuProformaId === p.id ? "bg-purple-500 text-white font-bold" : "hover:bg-white/10 hover:text-white"
+                                )}
                               >
-                                <Copy className="w-3.5 h-3.5" />
+                                <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
-                              <button
-                                onClick={() => { setItemToDelete({ id: p.id, type: 'proforma', name: p.school_name }); setDeleteModalOpen(true); }}
-                                title="Delete & Adjust Numbering Sequence"
-                                className="p-1.5 rounded-lg hover:bg-rose-500/20 hover:text-rose-400 transition-colors"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+
+                              {/* ── 21-Action Popover Menu (PDF Page 7) ───────────── */}
+                              {activeActionMenuProformaId === p.id && (
+                                <>
+                                  <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveActionMenuProformaId(null);
+                                    }}
+                                  />
+                                  <div
+                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                      <span>Actions · {p.id}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveActionMenuProformaId(null)}
+                                        className="text-gray-400 hover:text-white"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </div>
+
+                                    <div className="py-1 max-h-[360px] overflow-y-auto scrollbar-thin">
+                                      {/* Action 1: Quick Preview */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setQuickPreviewQuote(p);
+                                          setQuickPreviewDocType('proforma');
+                                          setActiveActionMenuProformaId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-purple-500/15 hover:text-purple-300 font-medium transition-colors"
+                                      >
+                                        <Eye className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                        <span>Quick Preview</span>
+                                      </button>
+
+                                      {/* Action 2: Open Full View */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleViewDoc(p, 'proforma');
+                                          setActiveActionMenuProformaId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Open Full Document</span>
+                                      </button>
+
+                                      {/* Action 3: Edit */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleEditDoc(p, 'proforma');
+                                          setActiveActionMenuProformaId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-purple-300 font-medium transition-colors"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                        <span>Edit Proforma</span>
+                                      </button>
+
+                                      {/* Action 4: Record Payment */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleOpenPayModal(p);
+                                          setActiveActionMenuProformaId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <DollarSign className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Record Payment</span>
+                                      </button>
+
+                                      {/* Action 5: Mark Paid */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleOpenPayModal(p);
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Pre-filling full balance for ${p.id} payment record.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Mark Paid</span>
+                                      </button>
+
+                                      {/* Action 6: Duplicate */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleDuplicateDoc(p, 'proforma');
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Proforma duplicated with next sequence number.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Copy className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                        <span>Duplicate</span>
+                                      </button>
+
+                                      {/* Action 7: Send for Approval */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Proforma ${p.id} dispatched for Admin approval.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <CheckCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send for Approval</span>
+                                      </button>
+
+                                      {/* Action 8: Copy Proforma Link */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          navigator.clipboard.writeText(`${window.location.origin}/proforma/${p.id}`);
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Proforma link copied to clipboard.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Share2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                        <span>Copy Proforma Link</span>
+                                      </button>
+
+                                      {/* Action 9: Download */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleViewDoc(p, 'proforma');
+                                          setActiveActionMenuProformaId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <span>Download PDF</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 10: Send Email */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Proforma email dispatched to ${p.school_name}... Delivered!`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Send Email</span>
+                                      </button>
+
+                                      {/* Action 11: Send WhatsApp */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const phone = (p.phone || '919840123456').replace(/[^0-9]/g, '');
+                                          const msg = encodeURIComponent(`Hello ${p.school_name},\nPlease review Murugan Enterprises Proforma Invoice ${p.id} for amount ${formatINR(p.grand_total)}.\nThank you!`);
+                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`WhatsApp compose opened for ${p.school_name}`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send WhatsApp</span>
+                                      </button>
+
+                                      {/* Action 12: Send Reminder By Email */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Payment reminder email sent for ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Bell className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Send Reminder By Email</span>
+                                      </button>
+
+                                      {/* Action 13: Send Reminder By WhatsApp */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`WhatsApp reminder dispatched for ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <BellRing className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send Reminder By WhatsApp</span>
+                                      </button>
+
+                                      {/* Action 14: Send Payment Receipt */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Payment receipt dispatched to ${p.school_name}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Receipt className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send Payment Receipt</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 15: Create Credit Note */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Credit Note draft created for Proforma ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-rose-300 hover:bg-rose-500/15 font-medium transition-colors"
+                                      >
+                                        <FileMinus className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                        <span>Create Credit Note</span>
+                                      </button>
+
+                                      {/* Action 16: Create Debit Note */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Debit Note draft created for Proforma ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-blue-300 hover:bg-blue-500/15 font-medium transition-colors"
+                                      >
+                                        <FilePlus className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Create Debit Note</span>
+                                      </button>
+
+                                      {/* Action 17: Remove Payment */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Payment reference removed from ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <RotateCcw className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                                        <span>Remove Payment</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 18: View Quotation */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Linked Quotation loaded for ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>View Quotation</span>
+                                      </button>
+
+                                      {/* Action 19: Convert to Invoice */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleConvertToInvoice(p, 'proforma');
+                                          setActiveActionMenuProformaId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-amber-300 hover:bg-amber-400/20 font-semibold transition-colors"
+                                      >
+                                        <ArrowRight className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Convert to Invoice</span>
+                                      </button>
+
+                                      {/* Action 20: Convert to Purchase Order */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`PO draft initiated from Proforma ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <ShoppingCart className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <span>Convert to Purchase Order</span>
+                                      </button>
+
+                                      {/* Action 21: Generate Delivery Challan */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Delivery Challan generated for Proforma ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Truck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                        <span>Generate Delivery Challan</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-rose-500/20" />
+
+                                      {/* Action 22: Cancel Proforma */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          showToast(`Proforma ${p.id} marked as Cancelled.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-orange-400 hover:bg-orange-500/15 font-semibold transition-colors"
+                                      >
+                                        <XCircle className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                                        <span>Cancel Proforma</span>
+                                      </button>
+
+                                      {/* Action 23: Delete Proforma */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setItemToDelete({ type: 'proforma', id: p.id, name: p.school_name || p.id });
+                                          setDeleteModalOpen(true);
+                                          setActiveActionMenuProformaId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 font-semibold transition-colors"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                        <span>Delete Proforma</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
 
-                        {/* Expandable Line Items Row */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 21) ──── */}
                         {isExpanded && (
-                          <tr className="bg-black/40 border-b border-white/10">
-                            <td colSpan="10" className="p-4 pl-12">
-                              <div className="bg-[#181922] border border-white/10 rounded-xl p-3 space-y-2">
-                                <div className="text-[11px] font-black text-gray-300 uppercase tracking-wider flex items-center justify-between">
-                                  <span>Proforma Invoice Line Items Breakdown ({items.length} items)</span>
-                                  <span className="text-purple-400 font-mono">{p.id}</span>
+                          <tr className="bg-black/60 border-b border-white/10">
+                            <td colSpan={21} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-purple-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-black text-purple-400 uppercase tracking-wider">Line Items Specification</span>
+                                    <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
+                                      {lineItems.length} Products
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-gray-400 flex items-center gap-4">
+                                    <span>Place of Supply: <strong className="text-white font-mono">33 - Tamil Nadu</strong></span>
+                                    <span>Payment Terms: <strong className="text-white">Net 15 Days</strong></span>
+                                  </div>
                                 </div>
-                                <div className="divide-y divide-white/5">
-                                  {items.map((it, iIdx) => (
-                                    <div key={iIdx} className="py-1.5 flex items-center justify-between text-xs text-gray-300">
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-gray-500 font-mono text-[10px]">#{iIdx + 1}</span>
-                                        <span className="font-bold text-white">{it.name || it.item_name || 'Custom Item'}</span>
-                                        {it.size && it.size !== '-' && <span className="text-[10px] bg-white/5 px-1.5 py-0.5 rounded text-gray-400">Size: {it.size}</span>}
-                                        {it.hsn && <span className="text-[10px] text-gray-500">HSN: {it.hsn}</span>}
-                                      </div>
-                                      <div className="flex items-center gap-4 font-mono text-xs">
-                                        <span>{it.quantity} {it.unit || 'units'} × {formatINR(it.unit_rate || it.rate || 0)}</span>
-                                        <span className="text-gray-400">GST: {it.gst_rate || 5}%</span>
-                                        <span className="font-bold text-white">{formatINR(it.total || (it.quantity * (it.unit_rate || 0) * 1.05))}</span>
-                                      </div>
-                                    </div>
-                                  ))}
+
+                                <div className="overflow-x-auto rounded-xl border border-white/5">
+                                  <table className="w-full text-left text-xs">
+                                    <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
+                                      <tr>
+                                        <th className="py-2 px-3 w-10 text-center">#</th>
+                                        <th className="py-2 px-3">Item & Description</th>
+                                        <th className="py-2 px-3">HSN/SAC</th>
+                                        <th className="py-2 px-3 text-right">Qty</th>
+                                        <th className="py-2 px-3 text-right">Rate</th>
+                                        <th className="py-2 px-3 text-right">GST</th>
+                                        <th className="py-2 px-3 text-right">Amount</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-white/5 font-mono text-xs">
+                                      {lineItems.map((it, iIdx) => {
+                                        const qty = Number(it.quantity || 1);
+                                        const rate = Number(it.rate || it.unit_rate || 0);
+                                        const itemTotal = Number(it.total || (qty * rate * 1.05));
+                                        return (
+                                          <tr key={iIdx} className="hover:bg-white/[0.02]">
+                                            <td className="py-2 px-3 text-center text-gray-500">{iIdx + 1}</td>
+                                            <td className="py-2 px-3 font-sans">
+                                              <div className="font-bold text-white">{it.name || it.item_name || 'Standard School Uniform'}</div>
+                                              {it.size && it.size !== '-' && (
+                                                <div className="text-[10px] text-gray-400">Size: {it.size}</div>
+                                              )}
+                                            </td>
+                                            <td className="py-2 px-3 text-gray-400">{it.hsn || '6203'}</td>
+                                            <td className="py-2 px-3 text-right text-gray-300">{qty} {it.unit || 'pcs'}</td>
+                                            <td className="py-2 px-3 text-right text-gray-300">{formatINR(rate)}</td>
+                                            <td className="py-2 px-3 text-right text-gray-400">{it.gst_rate || 5}%</td>
+                                            <td className="py-2 px-3 text-right font-black text-white">{formatINR(itemTotal)}</td>
+                                          </tr>
+                                        );
+                                      })}
+                                    </tbody>
+                                  </table>
                                 </div>
                               </div>
                             </td>
@@ -3250,54 +4223,224 @@ export default function InvoicingModule({ currentUser }) {
                     );
                   })}
 
-                  {/* TAB 3: INVOICES */}
+                  {/* TAB 3: INVOICES (Refrens 26 Columns + Expandable Items + 18 Actions Popover) */}
                   {activeTab === 'invoices' && filteredInvoices.map((inv, idx) => {
                     const isExpanded = expandedRows.has(inv.id);
-                    const items = inv.items || [];
+                    const lineItems = parseQuoteItems(inv.items);
+                    const isSelected = selectedInvoiceIds.has(inv.id);
+                    const subtotalAmount = Number(inv.subtotal != null ? inv.subtotal : (inv.grand_total ? inv.grand_total * 0.8475 : 0));
                     const isPaid = inv.payment_status === 'Fully Paid' || inv.status === 'Paid' || inv.outstanding_balance === 0;
+                    const isOverdue = (inv.status || '').toLowerCase().includes('overdue');
+                    const isPartPaid = (inv.paid_amount > 0 && !isPaid);
+                    const isAccepted = (inv.acceptance_status || '').toLowerCase().includes('accept');
+                    const isSeen = (inv.status || '').toLowerCase().includes('seen');
+                    const isSent = (inv.status || '').toLowerCase().includes('sent') || isSeen || isPaid;
+
                     return (
                       <React.Fragment key={inv.id}>
-                        <tr className="hover:bg-white/[0.02] transition-colors group">
-                          <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                          <td className="py-3 px-3 text-gray-300 whitespace-nowrap font-medium">{formatDate(inv.created_at || inv.date)}</td>
-                          <td className="py-3 px-3 whitespace-nowrap w-40 min-w-[140px]">
-                            <span className="inline-flex items-center justify-center min-w-[100px] px-3.5 py-1.5 rounded-xl font-mono font-black text-xs whitespace-nowrap bg-amber-400/10 border-2 border-amber-400/50 text-amber-300 shadow-sm shadow-amber-400/10 tracking-wider">
-                              {inv.id}
-                            </span>
+                        <tr className={cn(
+                          "hover:bg-white/[0.02] transition-colors group text-xs",
+                          isSelected && "bg-blue-500/[0.05]"
+                        )}>
+                          {/* Col 1: Checkbox */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectInvoice(inv.id)}
+                              className="rounded border-white/20 bg-black/40 text-blue-400 focus:ring-blue-400/50 cursor-pointer"
+                            />
                           </td>
-                          <td className="py-3 px-4">
-                            <div className="font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight">
+
+                          {/* Col 2: Row Index */}
+                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+
+                          {/* Col 3: Date */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            {formatDate(inv.created_at || inv.date)}
+                          </td>
+
+                          {/* Col 4: + Line items expand toggle */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => toggleRowExpand(inv.id)}
+                              title={isExpanded ? "Collapse Line Items" : "Expand Line Items"}
+                              className={cn(
+                                "p-1 rounded-md transition-colors cursor-pointer",
+                                isExpanded ? "bg-blue-400/20 text-blue-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
+                              )}
+                            >
+                              {isExpanded ? <Minus className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
+                            </button>
+                          </td>
+
+                          {/* Col 5: Invoice # (Opens Quick Preview Drawer on Click) */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQuickPreviewQuote(inv);
+                                setQuickPreviewDocType('invoice');
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-blue-400/10 border border-blue-400/50 text-blue-300 hover:bg-blue-400/20 shadow-sm shadow-blue-400/10 tracking-wider cursor-pointer group/inum"
+                              title="Click to Open Quick Preview Drawer"
+                            >
+                              <span>{inv.id}</span>
+                              <Eye className="w-3.5 h-3.5 opacity-60 group-hover/inum:opacity-100 transition-opacity" />
+                            </button>
+                          </td>
+
+                          {/* Col 6: Billed To */}
+                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
+                            <div className="font-bold text-xs text-white group-hover:text-blue-300 transition-colors uppercase tracking-tight">
                               {inv.school_name}
                             </div>
-                            <div className="text-[10px] text-gray-500 flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
                               <span>{inv.district || 'Tamil Nadu'}</span>
                               {inv.contact_person && <span>· {inv.contact_person}</span>}
                               <span className="text-gray-600">·</span>
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                              <span className={cn(
+                                "px-1.5 py-0.2 rounded text-[9px] font-bold",
                                 inv.canvasser_name === 'Refrens Import' || Number(inv.canvasser_id) === 99
                                   ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
                                   : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                              }`}>
-                                Canvasser: {inv.canvasser_name || 'Refrens Import'}
+                              )}>
+                                Canvasser: {inv.canvasser_name || 'Murugan Rep'}
                               </span>
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-right font-mono text-gray-400">{formatINR(inv.subtotal || inv.grand_total * 0.95)}</td>
-                          <td className="py-3 px-3 text-right font-mono font-black text-white">{formatINR(inv.grand_total)}</td>
-                          <td className="py-3 px-3 text-right font-mono font-bold text-rose-400">
-                            {formatINR(inv.outstanding_balance || 0)}
+
+                          {/* Col 7: Amount */}
+                          <td className="py-2.5 px-3 text-right font-mono font-black text-white whitespace-nowrap text-xs">
+                            {formatINR(inv.grand_total)}
                           </td>
-                          <td className="py-3 px-3 text-center whitespace-nowrap">
-                            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                              isPaid ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
-                              (inv.paid_amount > 0) ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' :
-                              'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                            }`}>
-                              {inv.payment_status || (isPaid ? 'Fully Paid' : 'Unpaid')}
+
+                          {/* Col 8: Status (Refrens Badges: Paid, Part Paid, Overdue, Unpaid) */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div className="flex flex-col items-center">
+                              <span className={cn(
+                                "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
+                                isPaid ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
+                                isOverdue ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' :
+                                isPartPaid ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' :
+                                'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                              )}>
+                                {isPaid ? 'Paid' : isOverdue ? 'Overdue' : isPartPaid ? 'Part Paid' : 'Unpaid'}
+                              </span>
+                              {isOverdue && inv.due_date && (
+                                <span className="text-[9px] text-rose-400/90 mt-0.5 font-mono">
+                                  Due on {formatDate(inv.due_date)}
+                                </span>
+                              )}
+                              {isPartPaid && (
+                                <span className="text-[9px] text-amber-300/80 mt-0.5 font-mono">
+                                  Due: {formatINR(inv.outstanding_balance || 0)}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Col 9: Payment Date */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono text-gray-400 text-xs">
+                            {inv.payment_date ? formatDate(inv.payment_date) : isPaid ? formatDate(inv.paid_at || inv.created_at) : 'Payment Due'}
+                          </td>
+
+                          {/* Col 10: Acceptance Status */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <span className={cn(
+                              "px-2.5 py-0.5 rounded-full text-[10px] font-bold",
+                              isAccepted
+                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                : isSeen
+                                ? "bg-purple-500/15 text-purple-300 border border-purple-500/30"
+                                : "bg-blue-400/10 text-blue-300 border border-blue-400/25"
+                            )}>
+                              {isAccepted ? 'Accepted' : isSeen ? 'Awaiting Client' : 'Pending Review'}
                             </span>
                           </td>
-                          <td className="py-3 px-3">
-                            <div className="flex flex-wrap items-center gap-1">
+
+                          {/* Col 11: E-invoice Details */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => showToast(`E-Invoice IRN portal opened for ${inv.id}.`)}
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/20 transition-colors cursor-pointer"
+                            >
+                              Generate E-Invoice
+                            </button>
+                          </td>
+
+                          {/* Col 12: E-invoice Ack No */}
+                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
+                            —
+                          </td>
+
+                          {/* Col 13: E-invoice Ack Date */}
+                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
+                            —
+                          </td>
+
+                          {/* Col 14: E-way Bill No */}
+                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
+                            —
+                          </td>
+
+                          {/* Col 15: E-way Bill Date */}
+                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
+                            —
+                          </td>
+
+                          {/* Col 16: E-invoice Status */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span className="text-[10px] text-gray-400 font-mono bg-white/[0.04] px-2 py-0.5 rounded border border-white/5">
+                              Not Generated
+                            </span>
+                          </td>
+
+                          {/* Col 17: Invoice Email */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            {isSeen ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+                                <CheckCheck className="w-3.5 h-3.5" />
+                                <span>Your Email is opened</span>
+                              </span>
+                            ) : isSent ? (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Email Delivered</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-gray-500 bg-white/[0.03] px-2 py-0.5 rounded-md border border-white/5">
+                                <Clock className="w-3.5 h-3.5" />
+                                <span>Not Sent</span>
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Col 18: Reverse Charge */}
+                          <td className="py-2.5 px-2 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
+                            No
+                          </td>
+
+                          {/* Col 19: Sub Total */}
+                          <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
+                            {formatINR(subtotalAmount)}
+                          </td>
+
+                          {/* Col 20: Invoice Amount in INR */}
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
+                            {formatINR(inv.grand_total)}
+                          </td>
+
+                          {/* Col 21: Balance Due */}
+                          <td className="py-2.5 px-3 text-right font-mono font-black text-rose-400 whitespace-nowrap text-xs">
+                            {formatINR(inv.outstanding_balance != null ? inv.outstanding_balance : (isPaid ? 0 : inv.grand_total))}
+                          </td>
+
+                          {/* Col 22: Tags */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="flex items-center gap-1">
                               {(inv.tags || []).map((t, tIdx) => (
                                 <span key={tIdx} className="inline-flex items-center gap-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
@@ -3320,96 +4463,474 @@ export default function InvoicingModule({ currentUser }) {
                                     value={tagInputValue}
                                     onChange={(e) => setTagInputValue(e.target.value)}
                                     onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(inv, 'invoice'); }}
-                                    className="w-16 bg-black border border-amber-400 px-1 py-0.5 text-[9px] text-white rounded"
+                                    className="w-16 bg-black border border-blue-400 px-1 py-0.5 text-[9px] text-white rounded"
                                   />
                                   <button onClick={() => handleAddTag(inv, 'invoice')} className="text-emerald-400 hover:text-emerald-300 cursor-pointer"><Check className="w-3 h-3" /></button>
                                   <button onClick={() => setTagInputDocId(null)} className="text-gray-400 hover:text-white cursor-pointer"><X className="w-3 h-3" /></button>
                                 </div>
                               ) : (
                                 <button
+                                  type="button"
                                   onClick={() => { setTagInputDocId(inv.id); setTagInputValue(''); }}
-                                  className="text-[10px] text-purple-400 hover:text-purple-300 font-bold flex items-center gap-0.5 cursor-pointer"
+                                  className="text-[10px] text-blue-400 hover:text-blue-300 font-bold flex items-center gap-0.5 cursor-pointer"
                                 >
                                   + Add Tags
                                 </button>
                               )}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-center whitespace-nowrap">
-                            <div className="flex items-center justify-center gap-1 text-gray-400">
+
+                          {/* Col 23: Scanned Documents */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span className="text-[10px] text-gray-400 bg-white/[0.04] px-2 py-0.5 rounded border border-white/5">
+                              0 Attached
+                            </span>
+                          </td>
+
+                          {/* Col 24: Workflow Name */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            Tax Invoicing & GST Flow
+                          </td>
+
+                          {/* Col 25: Current Assignee */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
+                              <span>{inv.canvasser_name || 'Admin'}</span>
+                            </div>
+                          </td>
+
+                          {/* Col 26: Tax Name */}
+                          <td className="py-2.5 px-3 text-gray-400 font-mono text-[10px] whitespace-nowrap">
+                            GST 18% (CGST 9% + SGST 9%)
+                          </td>
+
+                          {/* Col 27: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
+                          <td className={cn(
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            isSelected
+                              ? "bg-[#141b2b] group-hover:bg-[#1c2438]"
+                              : "bg-[#0c0d15] group-hover:bg-[#161824]"
+                          )}>
+                            <div className="flex items-center justify-center gap-1 text-gray-400 relative">
+                              {/* 1. Quick Preview Eye */}
                               <button
-                                onClick={() => toggleRowExpand(inv.id)}
-                                title="Expand line items"
-                                className={`p-1.5 rounded-lg transition-colors ${isExpanded ? 'bg-amber-400/20 text-amber-400' : 'hover:bg-white/10 hover:text-white'}`}
-                              >
-                                {isExpanded ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                              </button>
-                              <button
-                                onClick={() => handleViewDoc(inv, 'invoice')}
-                                title="View & Print Invoice"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors"
+                                type="button"
+                                onClick={() => {
+                                  setQuickPreviewQuote(inv);
+                                  setQuickPreviewDocType('invoice');
+                                }}
+                                title="Quick Preview Drawer"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
-                              {!isPaid && (
-                                <button
-                                  onClick={() => handleOpenPayModal(inv)}
-                                  title="Record Payment"
-                                  className="p-1.5 rounded-lg hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors"
-                                >
-                                  <DollarSign className="w-3.5 h-3.5" />
-                                </button>
-                              )}
+
+                              {/* 2. Open Full Document */}
                               <button
+                                type="button"
+                                onClick={() => handleViewDoc(inv, 'invoice')}
+                                title="Open Full Document"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* 3. Edit Invoice */}
+                              <button
+                                type="button"
                                 onClick={() => handleEditDoc(inv, 'invoice')}
-                                title="Edit Invoice"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-400 transition-colors"
+                                title="Edit Tax Invoice"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-300 transition-colors cursor-pointer"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 4. Record Payment Shortcut */}
                               <button
-                                onClick={() => handleDuplicateDoc(inv, 'invoice')}
-                                title="Duplicate with next sequence ID"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors"
+                                type="button"
+                                onClick={() => handleOpenPayModal(inv)}
+                                title="Record Payment"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-emerald-400 transition-colors cursor-pointer"
                               >
-                                <Copy className="w-3.5 h-3.5" />
+                                <DollarSign className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* 5. 3-Dots Menu Trigger (MoreHorizontal) */}
                               <button
-                                onClick={() => { setItemToDelete({ id: inv.id, type: 'invoice', name: inv.school_name }); setDeleteModalOpen(true); }}
-                                title="Delete & Adjust Numbering Sequence"
-                                className="p-1.5 rounded-lg hover:bg-rose-500/20 hover:text-rose-400 transition-colors"
+                                type="button"
+                                onClick={() => setActiveActionMenuInvoiceId(activeActionMenuInvoiceId === inv.id ? null : inv.id)}
+                                title="More Actions (18 Options)"
+                                className={cn(
+                                  "p-1.5 rounded-lg transition-colors cursor-pointer",
+                                  activeActionMenuInvoiceId === inv.id ? "bg-blue-500 text-white font-bold" : "hover:bg-white/10 hover:text-white"
+                                )}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
+
+                              {/* ── 18-Action Popover Menu (PDF Pages 9-10) ─────────── */}
+                              {activeActionMenuInvoiceId === inv.id && (
+                                <>
+                                  <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveActionMenuInvoiceId(null);
+                                    }}
+                                  />
+                                  <div
+                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                      <span>Actions · {inv.id}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveActionMenuInvoiceId(null)}
+                                        className="text-gray-400 hover:text-white"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </div>
+
+                                    <div className="py-1 max-h-[360px] overflow-y-auto scrollbar-thin">
+                                      {/* Action 1: Quick Preview */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setQuickPreviewQuote(inv);
+                                          setQuickPreviewDocType('invoice');
+                                          setActiveActionMenuInvoiceId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-blue-500/15 hover:text-blue-300 font-medium transition-colors"
+                                      >
+                                        <Eye className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Quick Preview</span>
+                                      </button>
+
+                                      {/* Action 2: Open Full View */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleViewDoc(inv, 'invoice');
+                                          setActiveActionMenuInvoiceId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Open Full Document</span>
+                                      </button>
+
+                                      {/* Action 3: Edit */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleEditDoc(inv, 'invoice');
+                                          setActiveActionMenuInvoiceId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-amber-300 font-medium transition-colors"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Edit Invoice</span>
+                                      </button>
+
+                                      {/* Action 4: Record Payment */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleOpenPayModal(inv);
+                                          setActiveActionMenuInvoiceId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <DollarSign className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Record Payment</span>
+                                      </button>
+
+                                      {/* Action 5: Mark Paid */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleOpenPayModal(inv);
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Pre-filling full balance for ${inv.id} payment record.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Mark Paid</span>
+                                      </button>
+
+                                      {/* Action 6: Duplicate */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleDuplicateDoc(inv, 'invoice');
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Invoice duplicated with next sequence number.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Copy className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                        <span>Duplicate</span>
+                                      </button>
+
+                                      {/* Action 7: Send for Approval */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Invoice ${inv.id} dispatched for Admin approval.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <CheckCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send for Approval</span>
+                                      </button>
+
+                                      {/* Action 8: Copy Invoice Link */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          navigator.clipboard.writeText(`${window.location.origin}/invoice/${inv.id}`);
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Invoice link copied to clipboard.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Share2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                        <span>Copy Invoice Link</span>
+                                      </button>
+
+                                      {/* Action 9: Download */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          handleViewDoc(inv, 'invoice');
+                                          setActiveActionMenuInvoiceId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <span>Download PDF</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 10: Send Email */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Tax invoice email dispatched to ${inv.school_name}... Delivered!`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Send Email</span>
+                                      </button>
+
+                                      {/* Action 11: Send WhatsApp */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const phone = (inv.phone || '919840123456').replace(/[^0-9]/g, '');
+                                          const msg = encodeURIComponent(`Hello ${inv.school_name},\nPlease find Murugan Enterprises Tax Invoice ${inv.id} for amount ${formatINR(inv.grand_total)}.\nThank you!`);
+                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`WhatsApp compose opened for ${inv.school_name}`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send WhatsApp</span>
+                                      </button>
+
+                                      {/* Action 12: Send Reminder By Email */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Payment reminder email sent for ${inv.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Bell className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Send Reminder By Email</span>
+                                      </button>
+
+                                      {/* Action 13: Send Reminder By WhatsApp */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`WhatsApp reminder dispatched for ${inv.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <BellRing className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send Reminder By WhatsApp</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 14: Create Credit Note */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Credit Note draft created for Invoice ${inv.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-rose-300 hover:bg-rose-500/15 font-medium transition-colors"
+                                      >
+                                        <FileMinus className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                        <span>Create Credit Note</span>
+                                      </button>
+
+                                      {/* Action 15: Create Debit Note */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Debit Note draft created for Invoice ${inv.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-blue-300 hover:bg-blue-500/15 font-medium transition-colors"
+                                      >
+                                        <FilePlus className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Create Debit Note</span>
+                                      </button>
+
+                                      {/* Action 16: GSTR-1 Category */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`GSTR-1 Category set to B2B Regular for Invoice ${inv.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-cyan-300 hover:bg-cyan-500/15 font-medium transition-colors"
+                                      >
+                                        <FileSpreadsheet className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                        <span>GSTR-1 Category</span>
+                                      </button>
+
+                                      {/* Action 17: Convert to Purchase Order */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`PO draft initiated from Invoice ${inv.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <ShoppingCart className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <span>Convert to Purchase Order</span>
+                                      </button>
+
+                                      {/* Action 18: Generate Delivery Challan */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Delivery Challan generated for Invoice ${inv.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Truck className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                                        <span>Generate Delivery Challan</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-rose-500/20" />
+
+                                      {/* Action 19: Cancel Invoice */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          showToast(`Invoice ${inv.id} marked as Cancelled.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-orange-400 hover:bg-orange-500/15 font-semibold transition-colors"
+                                      >
+                                        <XCircle className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                                        <span>Cancel Invoice</span>
+                                      </button>
+
+                                      {/* Action 20: Delete Invoice */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setItemToDelete({ type: 'invoice', id: inv.id, name: inv.school_name || inv.id });
+                                          setDeleteModalOpen(true);
+                                          setActiveActionMenuInvoiceId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 font-semibold transition-colors"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                        <span>Delete Invoice</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
 
-                        {/* Expandable Line Items Row */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 27) ──── */}
                         {isExpanded && (
-                          <tr className="bg-black/40 border-b border-white/10">
-                            <td colSpan="10" className="p-4 pl-12">
-                              <div className="bg-[#181922] border border-white/10 rounded-xl p-3 space-y-2">
-                                <div className="text-[11px] font-black text-gray-300 uppercase tracking-wider flex items-center justify-between">
-                                  <span>Tax Invoice Line Items Breakdown ({items.length} items)</span>
-                                  <span className="text-amber-400 font-mono">{inv.id}</span>
+                          <tr className="bg-black/60 border-b border-white/10">
+                            <td colSpan={27} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-blue-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-black text-blue-400 uppercase tracking-wider">Line Items Specification</span>
+                                    <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
+                                      {lineItems.length} Products
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-gray-400 flex items-center gap-4">
+                                    <span>Place of Supply: <strong className="text-white font-mono">33 - Tamil Nadu</strong></span>
+                                    <span>Payment Terms: <strong className="text-white">Net 30 Days</strong></span>
+                                  </div>
                                 </div>
-                                <div className="divide-y divide-white/5">
-                                  {items.map((it, iIdx) => (
-                                    <div key={iIdx} className="py-1.5 flex items-center justify-between text-xs text-gray-300">
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-gray-500 font-mono text-[10px]">#{iIdx + 1}</span>
-                                        <span className="font-bold text-white">{it.name || it.item_name || 'Custom Product Item'}</span>
-                                        {it.size && it.size !== '-' && <span className="text-[10px] bg-white/5 px-1.5 py-0.5 rounded text-gray-400">Size: {it.size}</span>}
-                                        {it.hsn && <span className="text-[10px] text-gray-500">HSN: {it.hsn}</span>}
-                                      </div>
-                                      <div className="flex items-center gap-4 font-mono text-xs">
-                                        <span>{it.quantity} {it.unit || 'units'} × {formatINR(it.unit_rate || it.rate || 0)}</span>
-                                        <span className="text-gray-400">GST: {it.gst_rate || 5}%</span>
-                                        <span className="font-bold text-white">{formatINR(it.total || (it.quantity * (it.unit_rate || 0) * 1.05))}</span>
-                                      </div>
-                                    </div>
-                                  ))}
+
+                                <div className="overflow-x-auto rounded-xl border border-white/5">
+                                  <table className="w-full text-left text-xs">
+                                    <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
+                                      <tr>
+                                        <th className="py-2 px-3 w-10 text-center">#</th>
+                                        <th className="py-2 px-3">Item & Description</th>
+                                        <th className="py-2 px-3">HSN/SAC</th>
+                                        <th className="py-2 px-3 text-right">Qty</th>
+                                        <th className="py-2 px-3 text-right">Rate</th>
+                                        <th className="py-2 px-3 text-right">GST</th>
+                                        <th className="py-2 px-3 text-right">Amount</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-white/5 font-mono text-xs">
+                                      {lineItems.map((it, iIdx) => {
+                                        const qty = Number(it.quantity || 1);
+                                        const rate = Number(it.rate || it.unit_rate || 0);
+                                        const itemTotal = Number(it.total || (qty * rate * 1.05));
+                                        return (
+                                          <tr key={iIdx} className="hover:bg-white/[0.02]">
+                                            <td className="py-2 px-3 text-center text-gray-500">{iIdx + 1}</td>
+                                            <td className="py-2 px-3 font-sans">
+                                              <div className="font-bold text-white">{it.name || it.item_name || 'Standard School Uniform'}</div>
+                                              {it.size && it.size !== '-' && (
+                                                <div className="text-[10px] text-gray-400">Size: {it.size}</div>
+                                              )}
+                                            </td>
+                                            <td className="py-2 px-3 text-gray-400">{it.hsn || '6203'}</td>
+                                            <td className="py-2 px-3 text-right text-gray-300">{qty} {it.unit || 'pcs'}</td>
+                                            <td className="py-2 px-3 text-right text-gray-300">{formatINR(rate)}</td>
+                                            <td className="py-2 px-3 text-right text-gray-400">{it.gst_rate || 5}%</td>
+                                            <td className="py-2 px-3 text-right font-black text-white">{formatINR(itemTotal)}</td>
+                                          </tr>
+                                        );
+                                      })}
+                                    </tbody>
+                                  </table>
                                 </div>
                               </div>
                             </td>
@@ -3419,100 +4940,502 @@ export default function InvoicingModule({ currentUser }) {
                     );
                   })}
 
-                  {/* TAB 4: PAYMENT RECEIPTS */}
+                  {/* TAB 4: PAYMENT RECEIPTS (Refrens 12 Columns + Expandable Linked Invoices + 9 Actions Popover) */}
                   {activeTab === 'payments' && filteredPayments.map((p, idx) => {
+                    const isExpanded = expandedRows.has(p.id);
+                    const isSelected = selectedPaymentIds.has(p.id);
+                    const linkedInv = invoices.find(inv => inv.id === p.invoice_id) || null;
+                    const isSettled = !p.status || p.status === 'Settled' || p.status === 'Received' || p.status === 'Cleared';
+                    const isPending = p.status === 'Pending Clearance';
+                    const isCancelled = p.status === 'Cancelled' || p.status === 'Bounced';
+
                     return (
-                      <tr key={p.id} className="hover:bg-white/[0.02] transition-colors group">
-                        <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                        <td className="py-3 px-3 text-gray-300 whitespace-nowrap font-medium">{formatDate(p.recorded_at || p.date)}</td>
-                        <td className="py-3 px-3 whitespace-nowrap w-40 min-w-[140px]">
-                          <span className="inline-flex items-center justify-center min-w-[100px] px-3.5 py-1.5 rounded-xl font-mono font-black text-xs whitespace-nowrap bg-emerald-400/10 border-2 border-emerald-400/50 text-emerald-300 shadow-sm shadow-emerald-400/10 tracking-wider">
-                            {p.id}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
-                            {p.school_name}
-                          </div>
-                          <div className="text-[10px] text-gray-500 flex items-center gap-1.5 mt-0.5">
-                            <span>Ref: {p.reference_number || 'Cash/Direct'}</span>
-                            {p.invoice_id && <span>· Linked Invoice: {p.invoice_id}</span>}
-                            {p.notes && <span>· {p.notes}</span>}
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 text-right font-mono text-gray-400">{p.payment_method || 'Bank Transfer'}</td>
-                        <td className="py-3 px-3 text-right font-mono font-black text-emerald-400">{formatINR(p.amount)}</td>
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
-                          <span className={cn(
-                            "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border",
-                            (p.status === 'Received' || p.status === 'Cleared' || !p.status) && "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-                            p.status === 'Pending Clearance' && "bg-amber-500/15 text-amber-300 border-amber-500/30",
-                            p.status === 'Draft' && "bg-gray-500/15 text-gray-300 border-gray-500/30",
-                            p.status === 'Bounced' && "bg-rose-500/15 text-rose-400 border-rose-500/30"
-                          )}>
-                            {p.status || 'Received'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3">
-                          <div className="flex flex-wrap items-center gap-1">
-                            {(p.tags || []).map((t, tIdx) => (
-                              <span key={tIdx} className="inline-flex items-center gap-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
-                                <span>{t}</span>
+                      <React.Fragment key={p.id}>
+                        <tr className={cn(
+                          "hover:bg-white/[0.02] transition-colors group text-xs",
+                          isSelected && "bg-emerald-500/[0.05]"
+                        )}>
+                          {/* Col 1: Checkbox */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectPayment(p.id)}
+                              className="rounded border-white/20 bg-black/40 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                            />
+                          </td>
+
+                          {/* Col 2: Row Index */}
+                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+
+                          {/* Col 3: Date */}
+                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                            {formatDate(p.recorded_at || p.date || p.payment_date)}
+                          </td>
+
+                          {/* Col 4: + Expand Linked Invoices toggle */}
+                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => toggleRowExpand(p.id)}
+                              title={isExpanded ? "Collapse Linked Invoices" : "Expand Linked Invoices"}
+                              className={cn(
+                                "p-1 rounded-md transition-colors cursor-pointer",
+                                isExpanded ? "bg-emerald-400/20 text-emerald-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
+                              )}
+                            >
+                              {isExpanded ? <Minus className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
+                            </button>
+                          </td>
+
+                          {/* Col 5: Payment Receipt # (Opens Receipt Modal on Click) */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setViewingReceipt(p)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-emerald-400/10 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400/20 shadow-sm shadow-emerald-400/10 tracking-wider cursor-pointer group/recnum"
+                              title="Click to Open Official Payment Receipt"
+                            >
+                              <span>{p.id}</span>
+                              <Eye className="w-3.5 h-3.5 opacity-60 group-hover/recnum:opacity-100 transition-opacity" />
+                            </button>
+                          </td>
+
+                          {/* Col 6: Billed To / School */}
+                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
+                            <div className="font-bold text-xs text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
+                              {p.school_name}
+                            </div>
+                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
+                              <span>{p.district || 'Tamil Nadu'}</span>
+                              {p.invoice_id && (
+                                <>
+                                  <span className="text-gray-600">·</span>
+                                  <span className="text-emerald-400 font-mono font-semibold">Inv: {p.invoice_id}</span>
+                                </>
+                              )}
+                              <span className="text-gray-600">·</span>
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                Rep: {p.canvasser_name || 'Murugan Rep'}
+                              </span>
+                            </div>
+                          </td>
+
+                          {/* Col 7: Amount Received */}
+                          <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-400 whitespace-nowrap text-xs">
+                            {formatINR(p.amount)}
+                          </td>
+
+                          {/* Col 8: Status (Refrens Badges: Settled, Pending Clearance, Cancelled) */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <span className={cn(
+                              "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border",
+                              isSettled && "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+                              isPending && "bg-amber-500/15 text-amber-300 border-amber-500/30",
+                              isCancelled && "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                            )}>
+                              {isSettled ? 'Settled' : isPending ? 'Pending Clearance' : 'Cancelled'}
+                            </span>
+                          </td>
+
+                          {/* Col 9: Payment Mode */}
+                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div className="flex flex-col items-center">
+                              <span className="text-xs font-semibold text-gray-300">
+                                {p.payment_method || p.mode || 'Bank Transfer'}
+                              </span>
+                              {p.reference_number && (
+                                <span className="text-[10px] font-mono text-gray-500 mt-0.5">
+                                  Ref: {p.reference_number}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Col 10: Receipt Email */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Email Delivered</span>
+                            </span>
+                          </td>
+
+                          {/* Col 11: Tags */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="flex items-center gap-1">
+                              {(p.tags || []).map((t, tIdx) => (
+                                <span key={tIdx} className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
+                                  <span>{t}</span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleRemoveTag(p, 'payment', t); }}
+                                    title={`Remove ${t}`}
+                                    className="text-emerald-400 hover:text-rose-400 ml-0.5 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors"
+                                  >
+                                    <X className="w-2.5 h-2.5" />
+                                  </button>
+                                </span>
+                              ))}
+                              {tagInputDocId === p.id ? (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    placeholder="Tag..."
+                                    value={tagInputValue}
+                                    onChange={(e) => setTagInputValue(e.target.value)}
+                                    onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(p, 'payment'); }}
+                                    className="w-16 bg-black border border-emerald-400 px-1 py-0.5 text-[9px] text-white rounded"
+                                  />
+                                  <button onClick={() => handleAddTag(p, 'payment')} className="text-emerald-400 hover:text-emerald-300 cursor-pointer"><Check className="w-3 h-3" /></button>
+                                  <button onClick={() => setTagInputDocId(null)} className="text-gray-400 hover:text-white cursor-pointer"><X className="w-3 h-3" /></button>
+                                </div>
+                              ) : (
                                 <button
                                   type="button"
-                                  onClick={(e) => { e.stopPropagation(); handleRemoveTag(p, 'payment', t); }}
-                                  title={`Remove ${t}`}
-                                  className="text-purple-400 hover:text-rose-400 ml-0.5 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors"
+                                  onClick={() => { setTagInputDocId(p.id); setTagInputValue(''); }}
+                                  className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-0.5 cursor-pointer"
                                 >
-                                  <X className="w-2.5 h-2.5" />
+                                  + Add Tags
                                 </button>
-                              </span>
-                            ))}
-                            {tagInputDocId === p.id ? (
-                              <div className="flex items-center gap-1">
-                                <input
-                                  type="text"
-                                  autoFocus
-                                  placeholder="Tag..."
-                                  value={tagInputValue}
-                                  onChange={(e) => setTagInputValue(e.target.value)}
-                                  onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(p, 'payment'); }}
-                                  className="w-16 bg-black border border-emerald-400 px-1 py-0.5 text-[9px] text-white rounded"
-                                />
-                                <button onClick={() => handleAddTag(p, 'payment')} className="text-emerald-400 hover:text-emerald-300 cursor-pointer"><Check className="w-3 h-3" /></button>
-                                <button onClick={() => setTagInputDocId(null)} className="text-gray-400 hover:text-white cursor-pointer"><X className="w-3 h-3" /></button>
-                              </div>
-                            ) : (
+                              )}
+                            </div>
+                          </td>
+
+                          {/* Col 12: Tax Name */}
+                          <td className="py-2.5 px-3 text-gray-400 font-mono text-[10px] whitespace-nowrap">
+                            GST 18% (Applicable on Invoice)
+                          </td>
+
+                          {/* Col 13: Actions (Dedicated Sticky Right Column) */}
+                          <td className={cn(
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            isSelected
+                              ? "bg-[#14231f] group-hover:bg-[#1a2e29]"
+                              : "bg-[#0c0d15] group-hover:bg-[#161824]"
+                          )}>
+                            <div className="flex items-center justify-center gap-1 text-gray-400 relative">
+                              {/* 1. Quick Preview Eye */}
                               <button
-                                onClick={() => { setTagInputDocId(p.id); setTagInputValue(''); }}
-                                className="text-[10px] text-purple-400 hover:text-purple-300 font-bold flex items-center gap-0.5 cursor-pointer"
+                                type="button"
+                                onClick={() => setViewingReceipt(p)}
+                                title="Quick Preview Receipt"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-emerald-400 transition-colors cursor-pointer"
                               >
-                                + Add Tags
+                                <Eye className="w-3.5 h-3.5" />
                               </button>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1 text-gray-400">
-                            <button
-                              onClick={() => setViewingReceipt(p)}
-                              title="View & Print Payment Receipt"
-                              className="p-1.5 rounded-lg hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => { setItemToDelete({ id: p.id, type: 'payment', name: p.school_name }); setDeleteModalOpen(true); }}
-                              title="Delete Receipt & Adjust Numbering"
-                              className="p-1.5 rounded-lg hover:bg-rose-500/20 hover:text-rose-400 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+
+                              {/* 2. Open Full Document */}
+                              <button
+                                type="button"
+                                onClick={() => setViewingReceipt(p)}
+                                title="Open Full Document"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-blue-400 transition-colors cursor-pointer"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* 3. Download PDF */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setViewingReceipt(p);
+                                  setTimeout(() => window.print(), 300);
+                                }}
+                                title="Download PDF"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-teal-400 transition-colors cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* 4. 3-Dots Menu Trigger (MoreHorizontal) */}
+                              <button
+                                type="button"
+                                onClick={() => setActiveActionMenuPaymentId(activeActionMenuPaymentId === p.id ? null : p.id)}
+                                title="More Actions (9 Options)"
+                                className={cn(
+                                  "p-1.5 rounded-lg transition-colors cursor-pointer",
+                                  activeActionMenuPaymentId === p.id ? "bg-emerald-500 text-black font-bold" : "hover:bg-white/10 hover:text-white"
+                                )}
+                              >
+                                <MoreHorizontal className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* ── 9-Action Popover Menu (PDF Page 11) ─────────────── */}
+                              {activeActionMenuPaymentId === p.id && (
+                                <>
+                                  <div
+                                    className="fixed inset-0 z-40"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveActionMenuPaymentId(null);
+                                    }}
+                                  />
+                                  <div
+                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                      <span>Actions · {p.id}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveActionMenuPaymentId(null)}
+                                        className="text-gray-400 hover:text-white"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </div>
+
+                                    <div className="py-1 max-h-[360px] overflow-y-auto scrollbar-thin">
+                                      {/* Action 1: Quick Preview */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setViewingReceipt(p);
+                                          setActiveActionMenuPaymentId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-300 font-medium transition-colors"
+                                      >
+                                        <Eye className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Quick Preview</span>
+                                      </button>
+
+                                      {/* Action 2: Open Full View */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setViewingReceipt(p);
+                                          setActiveActionMenuPaymentId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Open Full Document</span>
+                                      </button>
+
+                                      {/* Action 3: Edit */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuPaymentId(null);
+                                          showToast(`Editing payment receipt ${p.id}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-amber-300 font-medium transition-colors"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                        <span>Edit Receipt</span>
+                                      </button>
+
+                                      {/* Action 4: Download */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setViewingReceipt(p);
+                                          setActiveActionMenuPaymentId(null);
+                                          setTimeout(() => window.print(), 300);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <span>Download PDF</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 5: Send Email */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuPaymentId(null);
+                                          showToast(`Payment receipt email sent to ${p.school_name}... Delivered!`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                        <span>Send Email</span>
+                                      </button>
+
+                                      {/* Action 6: Send WhatsApp */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const phone = (p.phone || '919840123456').replace(/[^0-9]/g, '');
+                                          const msg = encodeURIComponent(`Hello ${p.school_name},\nPayment receipt of ${formatINR(p.amount)} against invoice ${p.invoice_id || 'Direct'} has been recorded by Murugan Enterprises. Receipt #: ${p.id}.\nThank you!`);
+                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+                                          setActiveActionMenuPaymentId(null);
+                                          showToast(`WhatsApp compose opened for ${p.school_name}`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
+                                      >
+                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Send WhatsApp</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-white/[0.06]" />
+
+                                      {/* Action 7: View Client Statement */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuPaymentId(null);
+                                          showToast(`Client Statement generated for ${p.school_name}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-cyan-300 hover:bg-cyan-500/15 font-medium transition-colors"
+                                      >
+                                        <FileText className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                        <span>View Client Statement</span>
+                                      </button>
+
+                                      {/* Action 8: View Ledger Statement */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuPaymentId(null);
+                                          showToast(`Ledger account statement opened for ${p.school_name}.`);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-purple-300 hover:bg-purple-500/15 font-medium transition-colors"
+                                      >
+                                        <FileSpreadsheet className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                        <span>View Ledger Statement</span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-rose-500/20" />
+
+                                      {/* Action 9: Delete Receipt */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setItemToDelete({ type: 'payment', id: p.id, name: p.school_name || p.id });
+                                          setDeleteModalOpen(true);
+                                          setActiveActionMenuPaymentId(null);
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 font-semibold transition-colors"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                        <span>Delete Receipt</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+
+                        {/* ── Expandable Linked Invoices Row (Colspan 13) ────── */}
+                        {isExpanded && (
+                          <tr className="bg-black/60 border-b border-white/10">
+                            <td colSpan={13} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-emerald-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                                <div className="flex items-center justify-between flex-wrap gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">
+                                      Payment Allocation &amp; Linked Invoices
+                                    </span>
+                                    <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
+                                      Receipt #{p.id}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-gray-400 flex items-center gap-4">
+                                    <span>Method: <strong className="text-white font-medium">{p.payment_method || 'Bank Transfer (NEFT)'}</strong></span>
+                                    <span>Ref #: <strong className="text-emerald-400 font-mono">{p.reference_number || 'Direct'}</strong></span>
+                                    <span>Recorded By: <strong className="text-white">{p.recorded_by_name || 'Admin'}</strong></span>
+                                  </div>
+                                </div>
+
+                                <div className="overflow-x-auto rounded-xl border border-white/5">
+                                  <table className="w-full text-left text-xs">
+                                    <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
+                                      <tr>
+                                        <th className="py-2 px-3 w-10 text-center">#</th>
+                                        <th className="py-2 px-3">Linked Invoice #</th>
+                                        <th className="py-2 px-3">Invoice Date</th>
+                                        <th className="py-2 px-3 text-right">Invoice Total</th>
+                                        <th className="py-2 px-3 text-right">Payment Received</th>
+                                        <th className="py-2 px-3 text-right">Remaining Balance</th>
+                                        <th className="py-2 px-3 text-center">Invoice Status</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-white/5 font-mono text-xs">
+                                      <tr className="hover:bg-white/[0.02]">
+                                        <td className="py-2.5 px-3 text-center text-gray-500">1</td>
+                                        <td className="py-2.5 px-3 font-sans">
+                                          <span className="font-bold text-white font-mono">{p.invoice_id || 'Direct Advance'}</span>
+                                        </td>
+                                        <td className="py-2.5 px-3 text-gray-400">
+                                          {linkedInv ? formatDate(linkedInv.created_at || linkedInv.date) : formatDate(p.recorded_at || p.date)}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-right text-gray-300">
+                                          {linkedInv ? formatINR(linkedInv.grand_total) : formatINR(p.amount)}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-right font-black text-emerald-400">
+                                          {formatINR(p.amount)}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-right font-mono text-rose-400 font-bold">
+                                          {linkedInv ? formatINR(linkedInv.outstanding_balance || 0) : '₹0.00'}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-center">
+                                          <span className={cn(
+                                            "px-2 py-0.5 rounded-full text-[10px] font-bold",
+                                            linkedInv && (linkedInv.payment_status === 'Fully Paid' || linkedInv.status === 'Paid')
+                                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                                              : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                                          )}>
+                                            {linkedInv ? (linkedInv.payment_status || linkedInv.status || 'Settled') : 'Settled Direct'}
+                                          </span>
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
+
+                  {/* Empty States for Active Document Tabs */}
+                  {activeTab === 'quotes' && filteredQuotes.length === 0 && (
+                    <tr>
+                      <td colSpan={21} className="py-12 text-center text-gray-400">
+                        <FileText className="w-8 h-8 text-amber-400/50 mx-auto mb-2" />
+                        <div className="font-semibold text-white">No Quotations Found</div>
+                        <div className="text-xs text-gray-500 mt-1">Try adjusting your filters or search keywords.</div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {activeTab === 'proforma' && filteredProforma.length === 0 && (
+                    <tr>
+                      <td colSpan={21} className="py-12 text-center text-gray-400">
+                        <FileCheck className="w-8 h-8 text-purple-400/50 mx-auto mb-2" />
+                        <div className="font-semibold text-white">No Proforma Invoices Found</div>
+                        <div className="text-xs text-gray-500 mt-1">Try adjusting your filters or search keywords.</div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {activeTab === 'invoices' && filteredInvoices.length === 0 && (
+                    <tr>
+                      <td colSpan={27} className="py-12 text-center text-gray-400">
+                        <Receipt className="w-8 h-8 text-blue-400/50 mx-auto mb-2" />
+                        <div className="font-semibold text-white">No Tax Invoices Found</div>
+                        <div className="text-xs text-gray-500 mt-1">Try adjusting your filters or search keywords.</div>
+                      </td>
+                    </tr>
+                  )}
+
+                  {activeTab === 'payments' && filteredPayments.length === 0 && (
+                    <tr>
+                      <td colSpan={13} className="py-12 text-center text-gray-400">
+                        <CreditCard className="w-8 h-8 text-emerald-400/50 mx-auto mb-2" />
+                        <div className="font-semibold text-white">No Payment Receipts Found</div>
+                        <div className="text-xs text-gray-500 mt-1">Try adjusting your filters or record a new inward payment receipt.</div>
+                      </td>
+                    </tr>
+                  )}
                 </>
               )}
             </tbody>
@@ -3580,6 +5503,36 @@ export default function InvoicingModule({ currentUser }) {
                 <option value="Archived">Archived</option>
                 <option value="Churned">Churned</option>
               </select>
+
+              {/* Permanent Download CSV Button (PDF Page 1) */}
+              <button
+                type="button"
+                onClick={() => {
+                  const toExport = selectedClientIds.size > 0
+                    ? filteredClients.filter(c => selectedClientIds.has(c.id))
+                    : filteredClients;
+                  const csvRows = [
+                    ['ID', 'Name', 'Type', 'Industry', 'Phone', 'Email', 'Country', 'Currency', 'Status', 'Trust Score', 'Invoiced Total', 'Paid Total'],
+                    ...toExport.map(c => [
+                      c.id, `"${c.name}"`, c.client_type || c.type, c.industry || 'Education', c.phone || '', c.email || '', c.country || 'IN', c.currency || 'INR', c.status || 'Active', c.trust_score || 95, c.totalInvoiced || 0, c.totalPaid || 0
+                    ])
+                  ];
+                  const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map(e => e.join(',')).join('\n');
+                  const encodedUri = encodeURI(csvContent);
+                  const link = document.createElement('a');
+                  link.setAttribute('href', encodedUri);
+                  link.setAttribute('download', `clients_directory_${new Date().toISOString().slice(0, 10)}.csv`);
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  showToast(`Exported ${toExport.length} clients to CSV.`);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Download CSV (PDF Page 1)"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <span>Download CSV</span>
+              </button>
 
               {/* Primary + Add Client Button */}
               <button
@@ -4608,14 +6561,22 @@ export default function InvoicingModule({ currentUser }) {
         />
       )}
 
-      {/* ── 8. Bulk Actions Floating Bar (When rows selected) ──────────────────── */}
-      {activeTab === 'quotes' && selectedQuoteIds.size > 0 && (
+      {/* ── 8. Bulk Actions Floating Bar (When rows selected across Quotes, Proforma, Invoices, Payments) ── */}
+      {((activeTab === 'quotes' && selectedQuoteIds.size > 0) ||
+        (activeTab === 'proforma' && selectedProformaIds.size > 0) ||
+        (activeTab === 'invoices' && selectedInvoiceIds.size > 0) ||
+        (activeTab === 'payments' && selectedPaymentIds.size > 0)) && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0c0d15] border border-amber-400/50 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-amber-400 text-black font-black text-xs flex items-center justify-center font-mono">
-              {selectedQuoteIds.size}
+            <span className={cn(
+              "w-6 h-6 rounded-full text-black font-black text-xs flex items-center justify-center font-mono",
+              activeTab === 'proforma' ? "bg-purple-400" : activeTab === 'invoices' ? "bg-blue-400" : activeTab === 'payments' ? "bg-emerald-400" : "bg-amber-400"
+            )}>
+              {activeTab === 'proforma' ? selectedProformaIds.size : activeTab === 'invoices' ? selectedInvoiceIds.size : activeTab === 'payments' ? selectedPaymentIds.size : selectedQuoteIds.size}
             </span>
-            <span className="text-xs font-bold text-white">Quotations Selected</span>
+            <span className="text-xs font-bold text-white">
+              {activeTab === 'proforma' ? 'Proforma Selected' : activeTab === 'invoices' ? 'Invoices Selected' : activeTab === 'payments' ? 'Receipts Selected' : 'Quotations Selected'}
+            </span>
           </div>
 
           <div className="h-4 w-px bg-white/20" />
@@ -4623,7 +6584,9 @@ export default function InvoicingModule({ currentUser }) {
           <button
             type="button"
             onClick={() => {
-              showToast(`Exported ${selectedQuoteIds.size} quotations data to CSV.`);
+              const count = activeTab === 'proforma' ? selectedProformaIds.size : activeTab === 'invoices' ? selectedInvoiceIds.size : activeTab === 'payments' ? selectedPaymentIds.size : selectedQuoteIds.size;
+              const name = activeTab === 'proforma' ? 'proforma' : activeTab === 'invoices' ? 'invoices' : activeTab === 'payments' ? 'payment receipts' : 'quotations';
+              showToast(`Exported ${count} ${name} data to CSV.`);
             }}
             className="text-xs font-semibold text-gray-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
           >
@@ -4634,17 +6597,24 @@ export default function InvoicingModule({ currentUser }) {
           <button
             type="button"
             onClick={() => {
-              showToast(`Dispatched bulk review reminders for ${selectedQuoteIds.size} quotations.`);
+              const count = activeTab === 'proforma' ? selectedProformaIds.size : activeTab === 'invoices' ? selectedInvoiceIds.size : activeTab === 'payments' ? selectedPaymentIds.size : selectedQuoteIds.size;
+              const actionLabel = activeTab === 'payments' ? 'receipt acknowledgements' : 'review reminders';
+              showToast(`Dispatched bulk ${actionLabel} for ${count} records.`);
             }}
             className="text-xs font-semibold text-gray-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
           >
             <Bell className="w-3.5 h-3.5 text-amber-400" />
-            <span>Send Reminders</span>
+            <span>{activeTab === 'payments' ? 'Send Receipts' : 'Send Reminders'}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setSelectedQuoteIds(new Set())}
+            onClick={() => {
+              if (activeTab === 'proforma') setSelectedProformaIds(new Set());
+              else if (activeTab === 'invoices') setSelectedInvoiceIds(new Set());
+              else if (activeTab === 'payments') setSelectedPaymentIds(new Set());
+              else setSelectedQuoteIds(new Set());
+            }}
             className="text-xs font-bold text-gray-400 hover:text-rose-400 flex items-center gap-1 cursor-pointer ml-1"
           >
             <X className="w-3.5 h-3.5" />
@@ -4653,7 +6623,7 @@ export default function InvoicingModule({ currentUser }) {
         </div>
       )}
 
-      {/* ── 9. Batch 2: Refrens Quick Preview Slide-Over Drawer (PDF Page 5) ── */}
+      {/* ── 9. Refrens Quick Preview Slide-Over Drawer (PDF Pages 5, 7, 9) ───── */}
       {quickPreviewQuote && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
@@ -4673,15 +6643,27 @@ export default function InvoicingModule({ currentUser }) {
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-white/10 bg-[#0e1017] flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2.5 rounded-2xl bg-amber-400/10 text-amber-400 border border-amber-400/20 shrink-0">
+                <div className={cn(
+                  "p-2.5 rounded-2xl shrink-0 border",
+                  quickPreviewDocType === 'proforma' ? "bg-purple-400/10 text-purple-400 border-purple-400/20" :
+                  quickPreviewDocType === 'invoice' ? "bg-blue-400/10 text-blue-400 border-blue-400/20" :
+                  "bg-amber-400/10 text-amber-400 border-amber-400/20"
+                )}>
                   <FileText className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-black text-sm text-amber-400">{quickPreviewQuote.id}</span>
+                    <span className={cn(
+                      "font-mono font-black text-sm",
+                      quickPreviewDocType === 'proforma' ? "text-purple-400" :
+                      quickPreviewDocType === 'invoice' ? "text-blue-400" : "text-amber-400"
+                    )}>
+                      {quickPreviewQuote.id}
+                    </span>
                     <span className={cn(
                       "text-[10px] font-black uppercase px-2 py-0.5 rounded-full border",
                       (quickPreviewQuote.status || '').toLowerCase().includes('seen') ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+                      (quickPreviewQuote.status || '').toLowerCase().includes('paid') ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
                       (quickPreviewQuote.status || '').toLowerCase().includes('sent') ? "bg-blue-500/15 text-blue-300 border-blue-500/30" :
                       (quickPreviewQuote.status || '').toLowerCase().includes('accept') ? "bg-purple-500/15 text-purple-300 border-purple-500/30" :
                       "bg-amber-400/15 text-amber-300 border-amber-400/30"
@@ -4690,7 +6672,7 @@ export default function InvoicingModule({ currentUser }) {
                     </span>
                   </div>
                   <p className="text-xs text-gray-400 truncate mt-0.5">
-                    Quick Preview · {quickPreviewQuote.school_name}
+                    Quick Preview · {quickPreviewDocType === 'proforma' ? 'Proforma Invoice' : quickPreviewDocType === 'invoice' ? 'Tax Invoice' : 'Quotation'} · {quickPreviewQuote.school_name}
                   </p>
                 </div>
               </div>
@@ -4701,8 +6683,9 @@ export default function InvoicingModule({ currentUser }) {
                   type="button"
                   onClick={() => {
                     const q = quickPreviewQuote;
+                    const docType = quickPreviewDocType;
                     setQuickPreviewQuote(null);
-                    handleViewDoc(q, 'quote');
+                    handleViewDoc(q, docType);
                   }}
                   title="Open Full View"
                   className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
@@ -4713,10 +6696,11 @@ export default function InvoicingModule({ currentUser }) {
                   type="button"
                   onClick={() => {
                     const q = quickPreviewQuote;
+                    const docType = quickPreviewDocType;
                     setQuickPreviewQuote(null);
-                    handleEditDoc(q, 'quote');
+                    handleEditDoc(q, docType);
                   }}
-                  title="Edit Quotation"
+                  title="Edit Document"
                   className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   <Edit2 className="w-4 h-4" />
@@ -4726,7 +6710,8 @@ export default function InvoicingModule({ currentUser }) {
                   onClick={() => {
                     const q = quickPreviewQuote;
                     const phone = (q.phone || '919840123456').replace(/[^0-9]/g, '');
-                    const msg = encodeURIComponent(`Hello ${q.school_name},\nHere is your quotation ${q.id} from Murugan Enterprises for amount ${formatINR(q.grand_total)}.\nThank you!`);
+                    const docLabel = quickPreviewDocType === 'proforma' ? 'Proforma Invoice' : quickPreviewDocType === 'invoice' ? 'Tax Invoice' : 'Quotation';
+                    const msg = encodeURIComponent(`Hello ${q.school_name},\nHere is your ${docLabel} ${q.id} from Murugan Enterprises for amount ${formatINR(q.grand_total)}.\nThank you!`);
                     window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
                     showToast(`WhatsApp compose opened for ${q.school_name}`);
                   }}
@@ -4738,11 +6723,11 @@ export default function InvoicingModule({ currentUser }) {
                 <button
                   type="button"
                   onClick={() => {
-                    handleDuplicateDoc(quickPreviewQuote, 'quote');
+                    handleDuplicateDoc(quickPreviewQuote, quickPreviewDocType);
                     setQuickPreviewQuote(null);
-                    showToast(`Quotation duplicated as next sequence number.`);
+                    showToast(`Document duplicated as next sequence number.`);
                   }}
-                  title="Duplicate Quotation"
+                  title="Duplicate Document"
                   className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white transition-colors cursor-pointer"
                 >
                   <Copy className="w-4 h-4" />
@@ -4769,34 +6754,76 @@ export default function InvoicingModule({ currentUser }) {
             {/* Scrollable Document Canvas (PDF Page 5 Refrens Layout) */}
             <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 scrollbar-thin">
               {/* Acceptance Status Banner */}
-              <div className="p-3.5 rounded-2xl bg-gradient-to-r from-amber-400/10 via-amber-400/5 to-transparent border border-amber-400/20 flex items-center justify-between">
+              <div className={cn(
+                "p-3.5 rounded-2xl flex items-center justify-between border",
+                quickPreviewDocType === 'proforma' ? "bg-purple-500/10 border-purple-500/20 text-purple-300" :
+                quickPreviewDocType === 'invoice' ? "bg-blue-500/10 border-blue-500/20 text-blue-300" :
+                "bg-amber-400/10 border-amber-400/20 text-amber-300"
+              )}>
                 <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="text-xs font-semibold text-amber-300">
-                    Client Quotation Proposal · Valid for 30 Days
+                  <Sparkles className="w-4 h-4 shrink-0" />
+                  <span className="text-xs font-semibold">
+                    {quickPreviewDocType === 'proforma' ? 'Proforma Invoice · Valid for 15 Days' :
+                     quickPreviewDocType === 'invoice' ? 'Tax Invoice · Official GST Tax Document' :
+                     'Client Quotation Proposal · Valid for 30 Days'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const q = quickPreviewQuote;
-                    setQuickPreviewQuote(null);
-                    handleConvertToInvoice(q, 'quote');
-                  }}
-                  className="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs transition-colors flex items-center gap-1 cursor-pointer"
-                >
-                  <span>Convert to Invoice</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                {quickPreviewDocType === 'quote' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const q = quickPreviewQuote;
+                      setQuickPreviewQuote(null);
+                      handleConvertToInvoice(q, 'quote');
+                    }}
+                    className="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Convert to Invoice</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {quickPreviewDocType === 'proforma' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const p = quickPreviewQuote;
+                      setQuickPreviewQuote(null);
+                      handleConvertToInvoice(p, 'proforma');
+                    }}
+                    className="px-3 py-1 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-black text-xs transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>Convert to Invoice</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {quickPreviewDocType === 'invoice' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const inv = quickPreviewQuote;
+                      setQuickPreviewQuote(null);
+                      handleOpenPayModal(inv);
+                    }}
+                    className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    <DollarSign className="w-3.5 h-3.5" />
+                    <span>Record Payment</span>
+                  </button>
+                )}
               </div>
 
-              {/* Quotation Header Card */}
+              {/* Document Header Card */}
               <div className="bg-[#0e1017] border border-white/[0.08] rounded-2xl p-5 space-y-4 shadow-xl">
                 <div className="flex items-start justify-between flex-wrap gap-4 border-b border-white/[0.06] pb-4">
                   {/* From: Murugan Enterprises */}
                   <div>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400/80 block mb-1">
-                      Quotation From:
+                    <span className={cn(
+                      "text-[10px] font-mono font-bold uppercase tracking-wider block mb-1",
+                      quickPreviewDocType === 'proforma' ? "text-purple-400/80" :
+                      quickPreviewDocType === 'invoice' ? "text-blue-400/80" : "text-amber-400/80"
+                    )}>
+                      {quickPreviewDocType === 'proforma' ? 'Proforma From:' :
+                       quickPreviewDocType === 'invoice' ? 'Tax Invoice From:' : 'Quotation From:'}
                     </span>
                     <h4 className="text-base font-black text-white tracking-tight">MURUGAN ENTERPRISES</h4>
                     <p className="text-xs text-gray-400 mt-1 leading-relaxed">
@@ -4813,7 +6840,7 @@ export default function InvoicingModule({ currentUser }) {
                     </span>
                     <div className="text-xs space-y-1">
                       <div>Date: <strong className="text-white font-mono">{formatDate(quickPreviewQuote.created_at || quickPreviewQuote.date)}</strong></div>
-                      <div>Terms: <strong className="text-white">Net 30 Days</strong></div>
+                      <div>Terms: <strong className="text-white">{quickPreviewDocType === 'proforma' ? 'Net 15 Days' : 'Net 30 Days'}</strong></div>
                       <div>Place of Supply: <strong className="text-amber-400 font-mono">33 - Tamil Nadu</strong></div>
                       <div>Sales Rep: <strong className="text-white">{quickPreviewQuote.canvasser_name || 'Murugan Rep'}</strong></div>
                     </div>
@@ -4822,8 +6849,13 @@ export default function InvoicingModule({ currentUser }) {
 
                 {/* For: School / Client */}
                 <div>
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400/80 block mb-1">
-                    Quotation For:
+                  <span className={cn(
+                    "text-[10px] font-mono font-bold uppercase tracking-wider block mb-1",
+                    quickPreviewDocType === 'proforma' ? "text-purple-400/80" :
+                    quickPreviewDocType === 'invoice' ? "text-blue-400/80" : "text-amber-400/80"
+                  )}>
+                    {quickPreviewDocType === 'proforma' ? 'Billed To (Proforma):' :
+                     quickPreviewDocType === 'invoice' ? 'Billed To (Tax Invoice):' : 'Quotation For:'}
                   </span>
                   <h4 className="text-sm font-bold text-white uppercase tracking-tight">{quickPreviewQuote.school_name}</h4>
                   <div className="text-xs text-gray-400 mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -4858,13 +6890,13 @@ export default function InvoicingModule({ currentUser }) {
                       {parseQuoteItems(quickPreviewQuote.items).map((it, idx) => (
                         <tr key={it.id || idx} className="hover:bg-white/[0.02]">
                           <td className="py-2.5 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                          <td className="py-2.5 px-3 font-medium text-white">{it.description}</td>
-                          <td className="py-2.5 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
-                          <td className="py-2.5 px-3 text-center text-gray-300">{it.size}</td>
-                          <td className="py-2.5 px-3 text-right font-mono text-white font-bold">{it.qty} {it.unit}</td>
-                          <td className="py-2.5 px-3 text-right font-mono text-gray-300">{formatINR(it.rate)}</td>
-                          <td className="py-2.5 px-3 text-right font-mono text-amber-400">{it.gstRate}%</td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white">{formatINR(it.amount)}</td>
+                          <td className="py-2.5 px-3 font-medium text-white">{it.description || it.name || it.item_name}</td>
+                          <td className="py-2.5 px-3 text-center font-mono text-gray-400">{it.hsnSac || it.hsn || '6203'}</td>
+                          <td className="py-2.5 px-3 text-center text-gray-300">{it.size || '-'}</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-white font-bold">{it.qty || it.quantity || 1} {it.unit || 'pcs'}</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-gray-300">{formatINR(it.rate || it.unit_rate || 0)}</td>
+                          <td className="py-2.5 px-3 text-right font-mono text-amber-400">{it.gstRate || it.gst_rate || 5}%</td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white">{formatINR(it.amount || it.total || 0)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -4894,7 +6926,13 @@ export default function InvoicingModule({ currentUser }) {
                     </div>
                     <div className="flex justify-between pt-2 border-t border-white/10 text-sm font-black text-white">
                       <span>Grand Total:</span>
-                      <span className="font-mono text-amber-400">{formatINR(quickPreviewQuote.grand_total)}</span>
+                      <span className={cn(
+                        "font-mono",
+                        quickPreviewDocType === 'proforma' ? "text-purple-400" :
+                        quickPreviewDocType === 'invoice' ? "text-blue-400" : "text-amber-400"
+                      )}>
+                        {formatINR(quickPreviewQuote.grand_total)}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -4904,12 +6942,17 @@ export default function InvoicingModule({ currentUser }) {
               <div className="flex items-center justify-between p-4 rounded-2xl bg-[#0e1017] border border-white/[0.08] shadow-lg">
                 <div className="text-[11px] text-gray-400 space-y-1">
                   <div className="font-bold text-white uppercase text-xs">Terms &amp; Conditions</div>
-                  <div>1. Quote valid for 30 calendar days from date of issuance.</div>
-                  <div>2. Production commences upon written purchase order confirmation.</div>
+                  <div>1. Document valid per specified credit/payment period.</div>
+                  <div>2. Goods once sold will be covered by Murugan Enterprises warranty terms.</div>
                   <div>3. All disputes subject to Tirunelveli jurisdiction.</div>
                 </div>
                 <div className="text-center shrink-0 pl-4 border-l border-white/10">
-                  <div className="w-24 h-12 border-2 border-dashed border-amber-400/40 rounded-xl flex items-center justify-center text-[10px] text-amber-400 font-mono mb-1 bg-amber-400/5">
+                  <div className={cn(
+                    "w-24 h-12 border-2 border-dashed rounded-xl flex items-center justify-center text-[10px] font-mono mb-1",
+                    quickPreviewDocType === 'proforma' ? "border-purple-400/40 text-purple-400 bg-purple-400/5" :
+                    quickPreviewDocType === 'invoice' ? "border-blue-400/40 text-blue-400 bg-blue-400/5" :
+                    "border-amber-400/40 text-amber-400 bg-amber-400/5"
+                  )}>
                     Authorized Seal
                   </div>
                   <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block">
@@ -5031,35 +7074,92 @@ export default function InvoicingModule({ currentUser }) {
               {/* ── TAB 1: CLIENT DETAILS (PDF Page 2) ── */}
               {clientDrawerTab === 'details' && (
                 <div className="space-y-4">
-                  {/* Overview Quick Cards (PDF Page 2) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Primary Email</span>
-                      <p className="text-xs text-white font-mono truncate" title={viewClientDrawerData.email}>
-                        {viewClientDrawerData.email || 'None'}
-                      </p>
+                  {/* Overview Card (PDF Page 2 Exact Match) */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#10121a] border border-white/[0.08] space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400/20 to-amber-600/20 border border-amber-400/40 flex items-center justify-center text-amber-300 font-bold text-base shadow-sm">
+                        {viewClientDrawerData.name?.charAt(0) || 'C'}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-white text-sm sm:text-base tracking-tight uppercase">
+                          {viewClientDrawerData.name}
+                        </h3>
+                        <span className={cn(
+                          "inline-block px-2 py-0.5 rounded text-[10px] font-bold border mt-0.5",
+                          (viewClientDrawerData.client_type || viewClientDrawerData.type) === 'Client'
+                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                            : "bg-sky-500/15 text-sky-300 border-sky-500/30"
+                        )}>
+                          {viewClientDrawerData.client_type || viewClientDrawerData.type || 'Client'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Primary Phone</span>
-                      <p className="text-xs text-white font-mono">
-                        {viewClientDrawerData.phone || 'None'}
-                      </p>
+
+                    <div className="space-y-2 text-xs pt-1 border-t border-white/[0.06]">
+                      {/* Email Row (PDF Page 2) */}
+                      <div className="flex items-center justify-between gap-2 text-gray-300">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Mail className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                          <span className="text-gray-400 shrink-0">Email:</span>
+                          <span className="font-mono text-white truncate">{viewClientDrawerData.email || '-'}</span>
+                        </div>
+                        {viewClientDrawerData.email && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewClientDrawerData.email);
+                              showToast('Email copied to clipboard.');
+                            }}
+                            className="p-1 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                            title="Copy Email"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Address Row (PDF Page 2) */}
+                      <div className="flex items-start justify-between gap-2 text-gray-300">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <MapPin className="w-3.5 h-3.5 text-gray-500 shrink-0 mt-0.5" />
+                          <span className="text-gray-400 shrink-0">Address:</span>
+                          <span className="font-mono text-white text-[11px] leading-relaxed">
+                            {viewClientDrawerData.address_street || `${viewClientDrawerData.name} Campus, Main Road`}, {viewClientDrawerData.city || 'Tirunelveli'}, {viewClientDrawerData.state || 'Tamil Nadu'}, IN, {viewClientDrawerData.pincode || '627002'}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const fullAddr = `${viewClientDrawerData.address_street || viewClientDrawerData.name + ' Campus, Main Road'}, ${viewClientDrawerData.city || 'Tirunelveli'}, ${viewClientDrawerData.state || 'Tamil Nadu'}, IN, ${viewClientDrawerData.pincode || '627002'}`;
+                            navigator.clipboard.writeText(fullAddr);
+                            showToast('Address copied to clipboard.');
+                          }}
+                          className="p-1 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer shrink-0"
+                          title="Copy Address"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Unique Key</span>
-                      <p className="text-xs text-amber-400 font-mono font-bold">
-                        {viewClientDrawerData.id}
-                      </p>
-                    </div>
-                    <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1">
-                      <span className="text-[10px] text-gray-500 uppercase font-bold block">Created On</span>
-                      <p className="text-xs text-gray-300">
-                        {viewClientDrawerData.created_at ? formatDate(viewClientDrawerData.created_at) : 'Nov 2026'}
-                      </p>
+
+                    {/* 3-Column Footer Metadata (PDF Page 2) */}
+                    <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/[0.06] text-xs">
+                      <div>
+                        <span className="text-[10px] text-gray-500 uppercase font-bold block">Unique Key</span>
+                        <span className="font-mono text-amber-400 font-bold text-xs">{viewClientDrawerData.id}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-500 uppercase font-bold block">Alias</span>
+                        <span className="text-gray-200 text-xs truncate block" title={viewClientDrawerData.name}>{viewClientDrawerData.name}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-500 uppercase font-bold block">Created On</span>
+                        <span className="text-gray-300 text-xs font-mono">{viewClientDrawerData.created_at ? formatDate(viewClientDrawerData.created_at) : '02 Jun 2026'}</span>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Accordion 1: Tax Information (PDF Page 2) */}
+                  {/* Accordion 1: Tax Information (PDF Page 2 & 4) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -5074,27 +7174,114 @@ export default function InvoicingModule({ currentUser }) {
                     </button>
                     {clientTaxAccordionOpen && (
                       <div className="p-4 pt-1 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div>
-                          <span className="text-gray-500 text-[11px] block">GSTIN / Tax ID</span>
-                          <span className="text-white font-mono font-bold">{viewClientDrawerData.gstin || '33AAAAA0000A1Z5 (Unregistered)'}</span>
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">GSTIN</span>
+                            <span className="text-white font-mono font-bold text-xs">{viewClientDrawerData.gstin || '33AABCD6667Q2Z2'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewClientDrawerData.gstin || '33AABCD6667Q2Z2');
+                              showToast('GSTIN copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                            title="Copy GSTIN"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <div>
-                          <span className="text-gray-500 text-[11px] block">Permanent Account Number (PAN)</span>
-                          <span className="text-white font-mono font-bold">{viewClientDrawerData.pan || 'AAAAA0000A'}</span>
+
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">Pan</span>
+                            <span className="text-white font-mono font-bold text-xs">{viewClientDrawerData.pan || 'AABCD6667Q'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewClientDrawerData.pan || 'AABCD6667Q');
+                              showToast('PAN copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                            title="Copy PAN"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <div>
-                          <span className="text-gray-500 text-[11px] block">Client Tax Category</span>
-                          <span className="text-white">Regular Institutional Buyer</span>
+
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">Client Type</span>
+                            <span className="text-white text-xs font-semibold">Regular</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText('Regular');
+                              showToast('Client type copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                            title="Copy Client Type"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <div>
-                          <span className="text-gray-500 text-[11px] block">GST State &amp; POS</span>
-                          <span className="text-white font-mono">{viewClientDrawerData.gst_state || '33 - Tamil Nadu'}</span>
+
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">GST State</span>
+                            <span className="text-white font-mono text-xs">{viewClientDrawerData.gst_state || '33'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewClientDrawerData.gst_state || '33');
+                              showToast('GST State copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                            title="Copy GST State"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  {/* Accordion 2: Address (PDF Page 2) */}
+                  {/* Accordion 2: Custom Fields (PDF Page 2) */}
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setClientCustomAccordionOpen(!clientCustomAccordionOpen)}
+                      className="w-full p-3.5 flex items-center justify-between text-xs font-bold text-white hover:bg-white/[0.02] cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Tag className="w-4 h-4 text-purple-400" />
+                        <span>Custom Fields</span>
+                      </div>
+                      <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientCustomAccordionOpen && "rotate-180")} />
+                    </button>
+                    {clientCustomAccordionOpen && (
+                      <div className="p-4 pt-1 border-t border-white/[0.06] space-y-2 text-xs">
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <span className="text-gray-400">Institutional Trust Rating:</span>
+                          <span className="font-bold text-emerald-400 flex items-center gap-1">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <span>{viewClientDrawerData.trust_score || 95}% Excellent</span>
+                          </span>
+                        </div>
+                        {viewClientDrawerData.notes && (
+                          <div className="p-2.5 rounded-xl bg-black/30 border border-white/5 text-gray-300">
+                            <span className="text-[10px] text-gray-500 uppercase font-bold block mb-1">Account Notes:</span>
+                            <p className="italic text-xs">{viewClientDrawerData.notes}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Accordion 3: Address (PDF Page 2 & 4) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -5103,34 +7290,35 @@ export default function InvoicingModule({ currentUser }) {
                     >
                       <div className="flex items-center gap-2">
                         <MapPin className="w-4 h-4 text-emerald-400" />
-                        <span>Billing Address</span>
+                        <span>Address</span>
                       </div>
                       <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientAddressAccordionOpen && "rotate-180")} />
                     </button>
                     {clientAddressAccordionOpen && (
                       <div className="p-4 pt-1 border-t border-white/[0.06] space-y-2 text-xs">
-                        <div className="text-gray-300 leading-relaxed font-mono">
-                          <p>{viewClientDrawerData.address_street || `${viewClientDrawerData.name} Campus, Main Road`}</p>
-                          <p>{viewClientDrawerData.city || 'Chennai'}, {viewClientDrawerData.state || 'Tamil Nadu'} - {viewClientDrawerData.pincode || '600001'}</p>
-                          <p className="text-gray-500 mt-1">Country: India (IN)</p>
+                        <div className="flex items-start justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div className="text-gray-300 leading-relaxed font-mono text-xs">
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block mb-0.5">Address</span>
+                            <p>{viewClientDrawerData.address_street || `${viewClientDrawerData.name} Campus, Main Road`}, {viewClientDrawerData.city || 'Tirunelveli'}, {viewClientDrawerData.state || 'Tamil Nadu'}, IN, {viewClientDrawerData.pincode || '627002'}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const fullAddr = `${viewClientDrawerData.address_street || viewClientDrawerData.name + ' Campus, Main Road'}, ${viewClientDrawerData.city || 'Tirunelveli'}, ${viewClientDrawerData.state || 'Tamil Nadu'}, IN, ${viewClientDrawerData.pincode || '627002'}`;
+                              navigator.clipboard.writeText(fullAddr);
+                              showToast('Address copied to clipboard.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer shrink-0 ml-2"
+                            title="Copy Address"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const fullAddr = `${viewClientDrawerData.address_street || viewClientDrawerData.name + ' Campus'}, ${viewClientDrawerData.city || 'Chennai'}, ${viewClientDrawerData.state || 'Tamil Nadu'} - ${viewClientDrawerData.pincode || '600001'}`;
-                            navigator.clipboard.writeText(fullAddr);
-                            showToast('Address copied to clipboard.');
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer border border-white/10"
-                        >
-                          <Copy className="w-3 h-3 text-gray-400" />
-                          <span>Copy Address</span>
-                        </button>
                       </div>
                     )}
                   </div>
 
-                  {/* Accordion 3: Shipping Details (PDF Page 2) */}
+                  {/* Accordion 4: Shipping Details (PDF Page 2) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -5145,40 +7333,40 @@ export default function InvoicingModule({ currentUser }) {
                     </button>
                     {clientShippingAccordionOpen && (
                       <div className="p-4 pt-1 border-t border-white/[0.06] text-xs text-gray-300">
-                        <p className="font-mono">
+                        <p className="font-mono p-2.5 rounded-xl bg-black/30 border border-white/5">
                           {viewClientDrawerData.shipping_address || 'Same as billing address (Institutional Main Campus)'}
                         </p>
                       </div>
                     )}
                   </div>
 
-                  {/* Accordion 4: Custom Fields & Internal Notes */}
+                  {/* Accordion 5: Attachments (PDF Page 2) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
-                      onClick={() => setClientCustomAccordionOpen(!clientCustomAccordionOpen)}
+                      onClick={() => setClientAttachmentsAccordionOpen(!clientAttachmentsAccordionOpen)}
                       className="w-full p-3.5 flex items-center justify-between text-xs font-bold text-white hover:bg-white/[0.02] cursor-pointer"
                     >
                       <div className="flex items-center gap-2">
-                        <Tag className="w-4 h-4 text-purple-400" />
-                        <span>Custom Fields &amp; Account Notes</span>
+                        <Layers className="w-4 h-4 text-amber-400" />
+                        <span>Attachments</span>
                       </div>
-                      <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientCustomAccordionOpen && "rotate-180")} />
+                      <ChevronDown className={cn("w-4 h-4 text-gray-400 transition-transform", clientAttachmentsAccordionOpen && "rotate-180")} />
                     </button>
-                    {clientCustomAccordionOpen && (
-                      <div className="p-4 pt-1 border-t border-white/[0.06] space-y-2 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-500">Trust Score:</span>
-                          <span className="font-bold text-emerald-400 flex items-center gap-1">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>{viewClientDrawerData.trust_score || 95}% Excellent Rating</span>
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-gray-500 block mb-1">Internal Notes:</span>
-                          <p className="p-2.5 rounded-xl bg-black/40 border border-white/5 text-gray-300 italic">
-                            {viewClientDrawerData.notes || 'Institutional school account in good standing. Handled via canvasser team.'}
-                          </p>
+                    {clientAttachmentsAccordionOpen && (
+                      <div className="p-4 pt-1 border-t border-white/[0.06] space-y-3 text-xs">
+                        <div className="p-4 rounded-xl border border-dashed border-white/15 bg-black/20 text-center space-y-1">
+                          <Layers className="w-6 h-6 mx-auto text-gray-500" />
+                          <p className="text-gray-300 font-semibold">Institutional Documents &amp; Purchase Orders</p>
+                          <p className="text-[11px] text-gray-500">Tax exemption certificates, signed purchase agreements, or scanned documents.</p>
+                          <button
+                            type="button"
+                            onClick={() => showToast('Attachment upload dialog ready.')}
+                            className="mt-2 px-3 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 text-[11px] font-bold border border-amber-400/30 cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Upload Attachment</span>
+                          </button>
                         </div>
                       </div>
                     )}

@@ -167,6 +167,17 @@
   5. Use `if (!existing)` insertion checks in `seedRefrens.js` and non-destructive column migrations (`ADD COLUMN IF NOT EXISTS`) in `pgAdapter.js` and `db.js`, guaranteeing zero modifications to existing production data.
 - **Rationale**: Ensures tags and edits work identically for all documents across SQLite and PostgreSQL, with zero risk to existing production records upon deployment.
 
+### DEC-016: Dedicated Sticky Table Action Column & Inward Payment Receipts Architecture (Batches 4 & 5)
+- **Status**: CONFIRMED
+- **Context**: In multi-column data tables (20–26 columns for Quotes, Proformas, Invoices, and 12 columns for Payments), floating or absolute-positioned action overlays caused severe z-index collisions, obscuring adjacent columns (Acceptance Status, Email Status) and bleeding transparent background text on row hover. Inward payment receipts also required exact alignment with Refrens specification (PDF Pages 10–11 & 18), including collapsible summaries, expandable linked invoice drawers, and quick action menus.
+- **Decision**:
+  1. Replace floating action overlays with dedicated sticky `<th>` and `<td>` table cells (`w-[170px] min-w-[170px] max-w-[170px] sticky right-0 z-20`) having a solid background matching row states (`bg-[#0c0d15] group-hover:bg-[#161824]` and selected `bg-[#14231f] group-hover:bg-[#1a2e29]`) with an elevated shadow border (`shadow-[-12px_0_24px_rgba(0,0,0,0.9)]`), completely eliminating text bleeding and clipping.
+  2. Implement `> Payment Receipt Summary` collapsible accordion and distribution metrics (Total Collected, Settled, Pending Clearance, Cancelled/Bounced) for `activeTab === 'payments'`.
+  3. Implement 12-column Refrens Payment Receipts table with 4 direct row shortcuts (Eye, ExternalLink, Download, MoreHorizontal) and a 9-action popover menu matching PDF Page 11.
+  4. Implement expandable linked invoices drawer (`colSpan={13}`) displaying linked invoice number, date, invoice total, payment received, remaining balance, and status badge.
+  5. Include Payment Receipts in the bottom floating bulk action bar with bulk CSV export and acknowledgement dispatch.
+- **Rationale**: Eliminates CSS collision bugs on horizontal scrolling, guarantees zero overlap between row actions and table data, and brings Inward Payment Receipts into full 1:1 visual parity with Refrens.
+
 ---
 
 ## Decisions Required / Unresolved Questions

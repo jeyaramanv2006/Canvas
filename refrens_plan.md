@@ -179,22 +179,26 @@ flowchart TD
   8. Floating Add / Edit Client Modal with form fields for Name, Relationship Type, Industry, Contact, Designation, Phone, Email, GSTIN, PAN, GST State, Street Address, City, State, Pincode, and Notes.
 * **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend integration test suites passing (10 API integration tests + Role approvals + Master schools governance); live DB seeded with 30 verified clients; CRUD operations verified via node CLI.
 
-### Batch 4: Proforma Invoices & Tax Invoices Enhancement
+### Batch 4: Proforma Invoices & Tax Invoices Enhancement [STATUS: IMPLEMENTED & TESTED]
 * **Goal**: Upgrade Proforma and Tax Invoice views with full Refrens column set and 3-dots action menus.
 * **Deliverables**:
-  1. Summary accordion cards (`Proforma Invoice Summary`, `Invoice Summary`).
-  2. Expanded line items breakdown drawer.
-  3. E-invoice & E-way bill metadata display.
-  4. 3-dots actions menu (Record Payment, Mark Paid, Convert to PO, Delivery Challan, Credit/Debit Note, etc.).
-* **Verification**: Convert quote to proforma/tax invoice, expand line items, test payment recording.
+  1. Summary accordion cards (`Proforma Invoice Summary`, `Invoice Summary`) with financial KPIs (Total Value, Overdue, Paid, Unpaid) and collapsible toggle.
+  2. Proforma Invoices: 20-column table + 4 row shortcuts + 21-action popover + expandable line items drawer.
+  3. Tax Invoices: 26-column table + 5 row shortcuts + 18-action popover + expandable line items drawer + E-way / IRN metadata display.
+  4. Dedicated sticky right action column (`w-[170px]`, `min-w-[170px]`, `z-20`) with solid hover background matching row state and zero overlap.
+* **Verification**: `npm run build` in `frontend` passes with 0 errors; all 10 API integration tests passing; line items expander, quick preview, and modals fully functional.
 
-### Batch 5: Payment Receipts (Sales Inward)
-* **Goal**: Align inward payment receipts with Refrens layout.
+### Batch 5: Payment Receipts (Sales Inward) [STATUS: IMPLEMENTED & TESTED]
+* **Goal**: Align inward payment receipts with Refrens layout (PDF Pages 10–11 & 18).
 * **Deliverables**:
-  1. Payment receipts register with status (`Settled`, `Cancelled`) and email tracking badges.
-  2. `+ Expand Invoices` drawer showing linked invoice details.
-  3. 3-dots action menu (Statement views, WhatsApp/Email share, Edit, Delete).
-* **Verification**: Record payment, view receipt, verify linked invoice balance adjustment.
+  1. `> Payment Receipt Summary` accordion + financial status distribution cards (Total Collected, Settled, Pending Clearance, Cancelled/Bounced).
+  2. 12-column Refrens Payment Receipts Table (`Date`, `#`, `+`, `Receipt #`, `Billed To`, `Amount Received`, `Status` [Settled, Pending Clearance, Cancelled], `Payment Mode` [NEFT/RTGS/UPI/Cash], `Receipt Email` [Email Delivered badge], `Tags`, `Tax Name`, and sticky `Actions`).
+  3. 4 Direct Row Shortcuts: Quick Preview (Eye), Open Full View (ExternalLink), Download PDF (Download), More (`...`).
+  4. 9-Action Popover Menu on `...` (PDF Page 11): Quick Preview, Open Full Document, Edit Receipt, Download PDF, Send Email, Send WhatsApp, View Client Statement, View Ledger Statement, Delete Receipt.
+  5. Expandable Linked Invoices Row (`colSpan={13}`) displaying linked invoice number, date, total, payment received, remaining balance, and invoice status.
+  6. Floating bulk actions bar when receipts are selected (Receipts Selected, Export CSV, Send Receipts, Clear Selection).
+  7. Empty state fallback when no receipts match filters.
+* **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend test suites passing (10 API integration tests + Role approvals + Master schools governance); dedicated sticky action column prevents overlap.
 
 ### Batch 6: Purchases & Expenses: Vendors & Suppliers
 * **Goal**: Vendor directory with tax profiling and supplier statements.

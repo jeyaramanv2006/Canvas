@@ -26,3 +26,6 @@ Thumbs.db
 
 # Reference dumps & screenshots
 refrens/
+pdf_pages/
+*.pdf
+
