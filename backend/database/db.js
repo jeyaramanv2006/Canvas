@@ -334,6 +334,33 @@ export async function initDB() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 10. Vendors & Suppliers Table (Batch 6 Refrens Purchases Suite)
+    CREATE TABLE IF NOT EXISTS vendors (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE,
+      industry TEXT DEFAULT 'Manufacturing & Textiles',
+      phone TEXT,
+      email TEXT,
+      country TEXT DEFAULT 'IN',
+      currency TEXT DEFAULT 'INR',
+      status TEXT DEFAULT 'Active',
+      trust_score INTEGER DEFAULT 96,
+      contact_person TEXT,
+      designation TEXT,
+      gstin TEXT,
+      pan TEXT,
+      gst_state TEXT DEFAULT '33 - Tamil Nadu',
+      client_type TEXT DEFAULT 'REG',
+      address_street TEXT,
+      city TEXT,
+      state TEXT DEFAULT 'Tamil Nadu',
+      pincode TEXT,
+      notes TEXT,
+      custom_fields TEXT DEFAULT '{}',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables
@@ -423,6 +450,13 @@ export async function initDB() {
     await seedClientsData(db);
   } catch (clientSeedErr) {
     console.error('Error seeding CRM clients:', clientSeedErr);
+  }
+
+  // ── Seed Initial Vendors & Suppliers (Batch 6 Refrens Purchases Suite) ────
+  try {
+    await seedVendorsData(db);
+  } catch (vendorSeedErr) {
+    console.error('Error seeding CRM vendors:', vendorSeedErr);
   }
 }
 
@@ -560,6 +594,230 @@ async function seedClientsData(db) {
     console.log(`[ClientsSeeder] Initialized ${clientMap.size} clients & prospects in CRM`);
   } catch (err) {
     console.error('[ClientsSeeder] Error initializing clients:', err.message);
+  }
+}
+
+async function seedVendorsData(db) {
+  try {
+    const countRow = await db.prepare('SELECT COUNT(*) as count FROM vendors').get();
+    if (Number(countRow ? countRow.count : 0) > 0) return;
+
+    const initialVendors = [
+      {
+        id: 'VND-0001',
+        name: 'ACTIVE FOOT MART',
+        industry: 'Footwear & Uniforms',
+        phone: '+91 98401 23456',
+        email: 'sales@activefootmart.in',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Active',
+        trust_score: 98,
+        contact_person: 'Mr. Rajesh Kannan',
+        designation: 'Managing Director',
+        gstin: '33AAJFA1234F1Z8',
+        pan: 'AAJFA1234F',
+        gst_state: '33 - Tamil Nadu',
+        client_type: 'REG',
+        address_street: '14, Cross Cut Road, Gandhipuram',
+        city: 'Coimbatore',
+        state: 'Tamil Nadu',
+        pincode: '641012',
+        notes: 'Primary supplier for non-marking PT shoes and institutional sports footwear.'
+      },
+      {
+        id: 'VND-0002',
+        name: 'EBI fashion',
+        industry: 'socks manufacture',
+        phone: '+91 91040 43036',
+        email: 'care@refrens.com',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Active',
+        trust_score: 96,
+        contact_person: 'Mr. Bhavesh Patel',
+        designation: 'Proprietor',
+        gstin: '24AAJFE6168Q1ZR',
+        pan: 'AAJFE6168Q',
+        gst_state: '24 - Gujarat',
+        client_type: 'REG',
+        address_street: 'Plot 48, GIDC Phase II, Sanala Road',
+        city: 'Morbi',
+        state: 'Gujarat',
+        pincode: '363641',
+        notes: 'Official combed cotton school socks and athletic hosiery manufacturer.'
+      },
+      {
+        id: 'VND-0003',
+        name: 'Arvind Uniform Textiles & Shirting',
+        industry: 'Textile & Fabrics',
+        phone: '+91 98421 55667',
+        email: 'contact@arvindtextiles.in',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Active',
+        trust_score: 99,
+        contact_person: 'Mr. S. Venkatachalam',
+        designation: 'Commercial Manager',
+        gstin: '33AABCA4567G1Z2',
+        pan: 'AABCA4567G',
+        gst_state: '33 - Tamil Nadu',
+        client_type: 'REG',
+        address_street: '88, Kamraj Road',
+        city: 'Tirupur',
+        state: 'Tamil Nadu',
+        pincode: '641604',
+        notes: 'Direct mill distributor for poly-viscose checked shirting and navy suiting fabrics.'
+      },
+      {
+        id: 'VND-0004',
+        name: 'Madura Garments & Tailoring Works',
+        industry: 'Stitching & Tailoring',
+        phone: '+91 94432 77889',
+        email: 'orders@maduragarments.com',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Active',
+        trust_score: 95,
+        contact_person: 'Mr. K. Muthukrishnan',
+        designation: 'Works Head',
+        gstin: '33ABCDE8901H1Z4',
+        pan: 'ABCDE8901H',
+        gst_state: '33 - Tamil Nadu',
+        client_type: 'REG',
+        address_street: '22, West Masi Street',
+        city: 'Madurai',
+        state: 'Tamil Nadu',
+        pincode: '625001',
+        notes: 'Bulk stitching and precision pleat uniform production partner.'
+      },
+      {
+        id: 'VND-0005',
+        name: 'Coimbatore Cotton Knits',
+        industry: 'Hosiery & Sportswear',
+        phone: '+91 98940 11223',
+        email: 'info@coimbatoreknits.in',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Active',
+        trust_score: 94,
+        contact_person: 'Mr. R. Parthiban',
+        designation: 'Sales Lead',
+        gstin: '33ACDFK2345J1Z6',
+        pan: 'ACDFK2345J',
+        gst_state: '33 - Tamil Nadu',
+        client_type: 'REG',
+        address_street: '102, Avinashi Road, Peelamedu',
+        city: 'Coimbatore',
+        state: 'Tamil Nadu',
+        pincode: '641004',
+        notes: 'House-system color polo t-shirts and fleece winter jackets.'
+      },
+      {
+        id: 'VND-0006',
+        name: 'Lakshmi School Badges & Accessories',
+        industry: 'Accessories & Crests',
+        phone: '+91 97890 33445',
+        email: 'sales@lakshmibadges.com',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Active',
+        trust_score: 97,
+        contact_person: 'Mrs. Jayanthi Raman',
+        designation: 'Managing Partner',
+        gstin: '33ADEFB6789K1Z8',
+        pan: 'ADEFB6789K',
+        gst_state: '33 - Tamil Nadu',
+        client_type: 'REG',
+        address_street: '55, Anna Salai, Guindy',
+        city: 'Chennai',
+        state: 'Tamil Nadu',
+        pincode: '600032',
+        notes: 'Embroidered school crest patches, brass buckle belts, and jacquard woven ties.'
+      },
+      {
+        id: 'VND-0007',
+        name: 'Tirupur Thread & Yarn Mills',
+        industry: 'Yarn & Raw Materials',
+        phone: '+91 98433 88990',
+        email: 'supply@tirupuryarn.in',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Active',
+        trust_score: 93,
+        contact_person: 'Mr. P. Velusamy',
+        designation: 'General Manager',
+        gstin: '33AFGHJ4567M1Z1',
+        pan: 'AFGHJ4567M',
+        gst_state: '33 - Tamil Nadu',
+        client_type: 'REG',
+        address_street: '12, Kumaran Road',
+        city: 'Tirupur',
+        state: 'Tamil Nadu',
+        pincode: '641601',
+        notes: 'High-tensile stitching thread cones and overlocking raw materials.'
+      },
+      {
+        id: 'VND-0008',
+        name: 'Classic Stitch & Uniform Hub',
+        industry: 'Custom Stitching',
+        phone: '+91 99445 66778',
+        email: 'support@classictailors.in',
+        country: 'IN',
+        currency: 'INR',
+        status: 'Archived',
+        trust_score: 88,
+        contact_person: 'Mr. N. Arumugam',
+        designation: 'Master Tailor',
+        gstin: '33AEFGC0123L1Z0',
+        pan: 'AEFGC0123L',
+        gst_state: '33 - Tamil Nadu',
+        client_type: 'REG',
+        address_street: '7, High Ground Road, Palayamkottai',
+        city: 'Tirunelveli',
+        state: 'Tamil Nadu',
+        pincode: '627002',
+        notes: 'Legacy tailoring contractor for south district schools (archived in FY 26).'
+      }
+    ];
+
+    const insertVendor = db.prepare(`
+      INSERT INTO vendors (
+        id, name, industry, phone, email, country, currency, status,
+        trust_score, contact_person, designation, gstin, pan, gst_state,
+        client_type, address_street, city, state, pincode, notes, custom_fields
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const v of initialVendors) {
+      await insertVendor.run(
+        v.id,
+        v.name,
+        v.industry,
+        v.phone,
+        v.email,
+        v.country,
+        v.currency,
+        v.status,
+        v.trust_score,
+        v.contact_person,
+        v.designation,
+        v.gstin,
+        v.pan,
+        v.gst_state,
+        v.client_type,
+        v.address_street,
+        v.city,
+        v.state,
+        v.pincode,
+        v.notes,
+        JSON.stringify({ primaryBranch: v.city, tier: v.status === 'Active' ? 'Tier-1 Supplier' : 'Legacy' })
+      );
+    }
+
+    console.log(`[VendorsSeeder] Initialized ${initialVendors.length} vendors & suppliers in Purchases Suite`);
+  } catch (err) {
+    console.error('[VendorsSeeder] Error initializing vendors:', err.message);
   }
 }
 

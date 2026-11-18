@@ -133,6 +133,13 @@ app.post('/api/clients', authenticateToken, financialsController.createClient);
 app.put(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.updateClient);
 app.delete(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.deleteClient);
 
+// Vendors & Suppliers (Batch 6 Refrens Purchases Suite)
+app.get(['/api/financials/vendors', '/api/vendors'], authenticateToken, financialsController.getVendors);
+app.get(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.getVendorById);
+app.post(['/api/financials/vendors', '/api/vendors'], authenticateToken, financialsController.createVendor);
+app.put(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.updateVendor);
+app.delete(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.deleteVendor);
+
 // ── AI Assistant (Gemini Streaming & Text-to-SQL) ───────────────────────────
 app.post('/api/assistant/chat-stream', authenticateToken, assistantController.streamChat);
 

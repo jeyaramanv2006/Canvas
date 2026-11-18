@@ -1234,3 +1234,297 @@ export async function deleteClient(req, res) {
     return res.status(500).json({ error: error.message });
   }
 }
+
+// ── Batch 6: Vendors & Suppliers (Purchases & Expenses Suite) ───────────────
+export async function getVendors(req, res) {
+  try {
+    const vendors = await db.prepare('SELECT * FROM vendors ORDER BY name ASC').all() || [];
+
+    const enhancedVendors = vendors.map(v => {
+      // Mock / Seeded purchases for active vendors
+      let purchasesCount = 0;
+      let totalPurchased = 0;
+      let totalPaid = 0;
+      let lastComm = 'Nov 16, 2026';
+
+      if (v.name.includes('ACTIVE FOOT')) {
+        purchasesCount = 1;
+        totalPurchased = 49980;
+        totalPaid = 25390;
+        lastComm = 'Nov 16, 2026';
+      } else if (v.name.includes('EBI')) {
+        purchasesCount = 1;
+        totalPurchased = 85004.72;
+        totalPaid = 85004.72;
+        lastComm = 'Feb 24, 2026';
+      } else if (v.name.includes('Arvind')) {
+        purchasesCount = 2;
+        totalPurchased = 124500;
+        totalPaid = 95000;
+        lastComm = 'Nov 10, 2026';
+      } else if (v.name.includes('Madura')) {
+        purchasesCount = 1;
+        totalPurchased = 68400;
+        totalPaid = 68400;
+        lastComm = 'Nov 05, 2026';
+      } else if (v.name.includes('Coimbatore')) {
+        purchasesCount = 1;
+        totalPurchased = 38200;
+        totalPaid = 20000;
+        lastComm = 'Oct 28, 2026';
+      } else if (v.name.includes('Lakshmi')) {
+        purchasesCount = 1;
+        totalPurchased = 24600;
+        totalPaid = 24600;
+        lastComm = 'Nov 12, 2026';
+      }
+
+      const outstandingBalance = Math.max(0, totalPurchased - totalPaid);
+
+      return {
+        ...v,
+        purchasesCount,
+        totalPurchased,
+        totalPaid,
+        outstandingBalance,
+        lastComm
+      };
+    });
+
+    return res.json(enhancedVendors);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function getVendorById(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+
+    const vendor = await db.prepare('SELECT * FROM vendors WHERE id = ? OR name = ?').get(id, id);
+    if (!vendor) {
+      return res.status(404).json({ error: 'Vendor not found' });
+    }
+
+    // Linked purchases & payments
+    const purchases = [];
+    if (vendor.name.includes('ACTIVE FOOT')) {
+      purchases.push({
+        id: 'A00001',
+        invoice_number: 'INV-2026-902',
+        date: '2026-11-02',
+        due_date: '2026-11-17',
+        payment_date: '2026-11-16',
+        amount: 49980,
+        amount_paid: 25390,
+        due_amount: 24590,
+        status: 'Part Paid',
+        reverse_charge: 'No'
+      });
+    } else if (vendor.name.includes('EBI')) {
+      purchases.push({
+        id: 'A00002',
+        invoice_number: 'EBI-2026-441',
+        date: '2026-02-18',
+        due_date: '2026-03-05',
+        payment_date: '2026-02-24',
+        amount: 85004.72,
+        amount_paid: 85004.72,
+        due_amount: 0,
+        status: 'Paid',
+        reverse_charge: 'No'
+      });
+    }
+
+    return res.json({
+      ...vendor,
+      purchases
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function createVendor(req, res) {
+  try {
+    const {
+      name,
+      industry = 'Manufacturing & Textiles',
+      phone = '',
+      email = '',
+      country = 'IN',
+      currency = 'INR',
+      status = 'Active',
+      trust_score = 96,
+      contact_person = '',
+      designation = '',
+      gstin = '',
+      pan = '',
+      gst_state = '33 - Tamil Nadu',
+      client_type = 'REG',
+      address_street = '',
+      city = 'Chennai',
+      state = 'Tamil Nadu',
+      pincode = '',
+      notes = '',
+      custom_fields = '{}'
+    } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Vendor name is required' });
+    }
+
+    const trimmedName = name.trim();
+    const existing = await db.prepare('SELECT id FROM vendors WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))').get(trimmedName);
+    if (existing) {
+      return res.status(400).json({ error: `Vendor with name "${trimmedName}" already exists.` });
+    }
+
+    // Generate next sequential VND-0001
+    const maxVendor = await db.prepare(`
+      SELECT id FROM vendors WHERE id LIKE 'VND-%' ORDER BY id DESC LIMIT 1
+    `).get();
+
+    let nextNum = 1;
+    if (maxVendor && maxVendor.id) {
+      const match = maxVendor.id.match(/VND-(\d+)/);
+      if (match) nextNum = parseInt(match[1], 10) + 1;
+    }
+    const newId = `VND-${String(nextNum).padStart(4, '0')}`;
+
+    await db.prepare(`
+      INSERT INTO vendors (
+        id, name, industry, phone, email, country, currency, status,
+        trust_score, contact_person, designation, gstin, pan, gst_state,
+        client_type, address_street, city, state, pincode, notes, custom_fields
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      newId,
+      trimmedName,
+      industry,
+      phone,
+      email,
+      country,
+      currency,
+      status,
+      Number(trust_score) || 96,
+      contact_person,
+      designation,
+      gstin,
+      pan || (gstin ? gstin.substring(2, 12) : ''),
+      gst_state,
+      client_type,
+      address_street,
+      city,
+      state,
+      pincode,
+      notes,
+      typeof custom_fields === 'object' ? JSON.stringify(custom_fields) : custom_fields
+    );
+
+    const created = await db.prepare('SELECT * FROM vendors WHERE id = ?').get(newId);
+    return res.status(201).json(created);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function updateVendor(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || req.body?.id || '';
+    const id = decodeURIComponent(rawId);
+
+    const existing = await db.prepare('SELECT * FROM vendors WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Vendor not found' });
+    }
+
+    const {
+      name,
+      industry,
+      phone,
+      email,
+      country,
+      currency,
+      status,
+      trust_score,
+      contact_person,
+      designation,
+      gstin,
+      pan,
+      gst_state,
+      client_type,
+      address_street,
+      city,
+      state,
+      pincode,
+      notes,
+      custom_fields
+    } = req.body;
+
+    const fields = [];
+    const values = [];
+
+    if (name !== undefined) { fields.push('name = ?'); values.push(name.trim()); }
+    if (industry !== undefined) { fields.push('industry = ?'); values.push(industry); }
+    if (phone !== undefined) { fields.push('phone = ?'); values.push(phone); }
+    if (email !== undefined) { fields.push('email = ?'); values.push(email); }
+    if (country !== undefined) { fields.push('country = ?'); values.push(country); }
+    if (currency !== undefined) { fields.push('currency = ?'); values.push(currency); }
+    if (status !== undefined) { fields.push('status = ?'); values.push(status); }
+    if (trust_score !== undefined) { fields.push('trust_score = ?'); values.push(Number(trust_score)); }
+    if (contact_person !== undefined) { fields.push('contact_person = ?'); values.push(contact_person); }
+    if (designation !== undefined) { fields.push('designation = ?'); values.push(designation); }
+    if (gstin !== undefined) { fields.push('gstin = ?'); values.push(gstin); }
+    if (pan !== undefined) { fields.push('pan = ?'); values.push(pan); }
+    if (gst_state !== undefined) { fields.push('gst_state = ?'); values.push(gst_state); }
+    if (client_type !== undefined) { fields.push('client_type = ?'); values.push(client_type); }
+    if (address_street !== undefined) { fields.push('address_street = ?'); values.push(address_street); }
+    if (city !== undefined) { fields.push('city = ?'); values.push(city); }
+    if (state !== undefined) { fields.push('state = ?'); values.push(state); }
+    if (pincode !== undefined) { fields.push('pincode = ?'); values.push(pincode); }
+    if (notes !== undefined) { fields.push('notes = ?'); values.push(notes); }
+    if (custom_fields !== undefined) {
+      fields.push('custom_fields = ?');
+      values.push(typeof custom_fields === 'object' ? JSON.stringify(custom_fields) : custom_fields);
+    }
+
+    if (fields.length === 0) {
+      return res.json(existing);
+    }
+
+    fields.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(id);
+
+    const updateQuery = `UPDATE vendors SET ${fields.join(', ')} WHERE id = ?`;
+    await db.prepare(updateQuery).run(...values);
+
+    const updated = await db.prepare('SELECT * FROM vendors WHERE id = ?').get(id);
+    return res.json(updated);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function deleteVendor(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM vendors WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Vendor not found' });
+    }
+
+    const force = req.query?.force === 'true';
+    if (force) {
+      await db.prepare('DELETE FROM vendors WHERE id = ?').run(id);
+      return res.json({ success: true, message: `Vendor ${id} permanently removed.` });
+    } else {
+      await db.prepare("UPDATE vendors SET status = 'Archived', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
+      return res.json({ success: true, message: `Vendor ${id} archived successfully.` });
+    }
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}

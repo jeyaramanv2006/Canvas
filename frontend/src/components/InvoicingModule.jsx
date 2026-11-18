@@ -83,7 +83,11 @@ import {
   FilePlus,
   FileMinus,
   XCircle,
-  Truck
+  Truck,
+  Archive,
+  Link2,
+  FileCheck,
+  ArrowLeftRight
 } from 'lucide-react';
 
 // ── Refrens Navigation Section Icons (1:1 Exact Match to Refrens UI Screenshot) ─
@@ -224,6 +228,7 @@ const SUB_TABS_CONFIG = {
     { id: 'all', label: 'All' },
     { id: 'active', label: 'Active' },
     { id: 'archived', label: 'Archived' },
+    { id: 'vendor_report', label: 'Vendor Report' },
     { id: 'ageing_report', label: 'Vendor Ageing Report' },
     { id: 'outstanding_report', label: 'Vendor Outstanding Report' }
   ],
@@ -607,6 +612,37 @@ export default function InvoicingModule({ currentUser }) {
     notes: ''
   });
 
+  // ── Batch 6: Vendors & Suppliers State (PDF Pages 11-13) ──────────────────
+  const [vendors, setVendors] = useState([]);
+  const [viewVendorDrawerData, setViewVendorDrawerData] = useState(null);
+  const [vendorDrawerTab, setVendorDrawerTab] = useState('details'); // 'details' | 'contacts' | 'purchases'
+  const [vendorTaxAccordionOpen, setVendorTaxAccordionOpen] = useState(true);
+  const [vendorCustomAccordionOpen, setVendorCustomAccordionOpen] = useState(false);
+  const [vendorAddressAccordionOpen, setVendorAddressAccordionOpen] = useState(true);
+  const [vendorModalOpen, setVendorModalOpen] = useState(false);
+  const [editingVendor, setEditingVendor] = useState(null);
+  const [vendorStatusFilter, setVendorStatusFilter] = useState('All');
+  const [vendorSearchTerm, setVendorSearchTerm] = useState('');
+  const [selectedVendorIds, setSelectedVendorIds] = useState(new Set());
+  const [activeActionMenuVendorId, setActiveActionMenuVendorId] = useState(null);
+  const [vendorFormData, setVendorFormData] = useState({
+    name: '',
+    industry: 'Manufacturing & Textiles',
+    phone: '',
+    email: '',
+    contact_person: '',
+    designation: 'Commercial Manager',
+    gstin: '',
+    pan: '',
+    gst_state: '33 - Tamil Nadu',
+    client_type: 'REG',
+    address_street: '',
+    city: 'Coimbatore',
+    state: 'Tamil Nadu',
+    pincode: '',
+    notes: ''
+  });
+
   // Computed Clients Directory from Database Invoices & Quotations
   const computedClients = useMemo(() => {
     const map = new Map();
@@ -687,6 +723,138 @@ export default function InvoicingModule({ currentUser }) {
       return true;
     });
   }, [displayClients, clientTypeFilter, clientStatusFilter, clientSearchTerm]);
+
+  // ── Computed Vendors Directory (Batch 6 Purchases Suite) ──────────────────
+  const displayVendors = useMemo(() => {
+    if (vendors && vendors.length > 0) return vendors;
+    return INITIAL_VENDORS;
+  }, [vendors]);
+
+  const filteredVendors = useMemo(() => {
+    return displayVendors.filter(v => {
+      if (activeSubTab === 'active' && v.status !== 'Active') return false;
+      if (activeSubTab === 'archived' && v.status !== 'Archived') return false;
+      if (vendorStatusFilter !== 'All' && v.status !== vendorStatusFilter) return false;
+
+      if (vendorSearchTerm.trim()) {
+        const q = vendorSearchTerm.toLowerCase();
+        const matchName = (v.name || '').toLowerCase().includes(q);
+        const matchPhone = (v.phone || '').toLowerCase().includes(q);
+        const matchEmail = (v.email || '').toLowerCase().includes(q);
+        const matchContact = (v.contact_person || '').toLowerCase().includes(q);
+        const matchIndustry = (v.industry || '').toLowerCase().includes(q);
+        const matchCity = (v.city || '').toLowerCase().includes(q);
+        if (!matchName && !matchPhone && !matchEmail && !matchContact && !matchIndustry && !matchCity) return false;
+      }
+      return true;
+    });
+  }, [displayVendors, activeSubTab, vendorStatusFilter, vendorSearchTerm]);
+
+  const toggleSelectVendor = (id) => {
+    setSelectedVendorIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAllVendors = () => {
+    if (selectedVendorIds.size === filteredVendors.length && filteredVendors.length > 0) {
+      setSelectedVendorIds(new Set());
+    } else {
+      setSelectedVendorIds(new Set(filteredVendors.map(v => v.id)));
+    }
+  };
+
+  const handleOpenAddVendor = () => {
+    setEditingVendor(null);
+    setVendorFormData({
+      name: '',
+      industry: 'Manufacturing & Textiles',
+      phone: '',
+      email: '',
+      contact_person: '',
+      designation: 'Commercial Manager',
+      gstin: '',
+      pan: '',
+      gst_state: '33 - Tamil Nadu',
+      client_type: 'REG',
+      address_street: '',
+      city: 'Coimbatore',
+      state: 'Tamil Nadu',
+      pincode: '',
+      notes: ''
+    });
+    setVendorModalOpen(true);
+  };
+
+  const handleOpenEditVendor = (v) => {
+    setEditingVendor(v);
+    setVendorFormData({
+      name: v.name || '',
+      industry: v.industry || 'Manufacturing & Textiles',
+      phone: v.phone || '',
+      email: v.email || '',
+      contact_person: v.contact_person || '',
+      designation: v.designation || 'Commercial Manager',
+      gstin: v.gstin || '',
+      pan: v.pan || '',
+      gst_state: v.gst_state || '33 - Tamil Nadu',
+      client_type: v.client_type || 'REG',
+      address_street: v.address_street || '',
+      city: v.city || 'Coimbatore',
+      state: v.state || 'Tamil Nadu',
+      pincode: v.pincode || '',
+      notes: v.notes || ''
+    });
+    setVendorModalOpen(true);
+  };
+
+  const handleSaveVendor = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingVendor) {
+        const updated = await mockApi.updateVendor(editingVendor.id, vendorFormData);
+        setVendors(prev => prev.map(v => (v.id === editingVendor.id ? { ...v, ...updated } : v)));
+        showToast(`Vendor profile for "${vendorFormData.name}" updated successfully.`);
+      } else {
+        const created = await mockApi.addVendor(vendorFormData);
+        setVendors(prev => [created, ...prev]);
+        showToast(`New vendor "${vendorFormData.name}" created successfully.`);
+      }
+      setVendorModalOpen(false);
+    } catch (err) {
+      showToast(err.message || 'Failed to save vendor');
+    }
+  };
+
+  const handleToggleArchiveVendor = async (v) => {
+    try {
+      const newStatus = v.status === 'Active' ? 'Archived' : 'Active';
+      await mockApi.updateVendor(v.id, { status: newStatus });
+      setVendors(prev => prev.map(item => item.id === v.id ? { ...item, status: newStatus } : item));
+      showToast(`Vendor "${v.name}" marked as ${newStatus}.`);
+    } catch (err) {
+      showToast(err.message || 'Failed to update vendor status');
+    }
+  };
+
+  const handleDeleteVendor = async (v) => {
+    try {
+      await mockApi.deleteVendor(v.id, true);
+      setVendors(prev => prev.filter(item => item.id !== v.id));
+      showToast(`Vendor "${v.name}" removed successfully.`);
+      if (viewVendorDrawerData?.id === v.id) setViewVendorDrawerData(null);
+    } catch (err) {
+      showToast(err.message || 'Failed to delete vendor');
+    }
+  };
+
+  const handleOpenVendorDrawer = (v) => {
+    setViewVendorDrawerData(v);
+    setVendorDrawerTab('details');
+  };
 
   // Expanded row IDs for line items
   const [expandedRows, setExpandedRows] = useState(new Set());
@@ -859,13 +1027,14 @@ export default function InvoicingModule({ currentUser }) {
     try {
       const uId = currentUser?.id;
       const role = currentUser?.role;
-      const [statsData, quotesData, proformaData, invsData, paysData, clientsData] = await Promise.all([
+      const [statsData, quotesData, proformaData, invsData, paysData, clientsData, vendorsData] = await Promise.all([
         mockApi.getCFOAnalytics({ forceRefresh: force }).catch(() => null),
         mockApi.getQuotations({ forceRefresh: force }),
         mockApi.getProformaInvoices({ forceRefresh: force }),
         mockApi.getInvoices({ forceRefresh: force }),
         mockApi.getPayments({ forceRefresh: force }),
-        mockApi.getClients({ forceRefresh: force }).catch(() => [])
+        mockApi.getClients({ forceRefresh: force }).catch(() => []),
+        mockApi.getVendors({ forceRefresh: force }).catch(() => [])
       ]);
 
       setStats(statsData?.summary || { totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0 });
@@ -874,6 +1043,7 @@ export default function InvoicingModule({ currentUser }) {
       setInvoices(invsData || []);
       setPayments(paysData || []);
       setClients(clientsData || []);
+      setVendors(vendorsData || []);
     } catch (e) {
       console.error("Failed loading invoicing suite data", e);
     } finally {
@@ -1660,7 +1830,7 @@ export default function InvoicingModule({ currentUser }) {
             {purchasesExpanded && (
               <div className={cn("space-y-0.5 mt-0.5", !sidebarCollapsed ? "ml-2.5 pl-2 border-l border-white/[0.1]" : "")}>
                 {[
-                  { id: 'vendors', label: 'Vendors & Suppliers', count: INITIAL_VENDORS.length, icon: Building2 },
+                  { id: 'vendors', label: 'Vendors & Suppliers', count: displayVendors.length, icon: Building2 },
                   { id: 'purchases', label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, icon: ShoppingBag },
                   { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
                 ].map(sub => {
@@ -1782,7 +1952,7 @@ export default function InvoicingModule({ currentUser }) {
                   </div>
                   <div className="space-y-1">
                     {[
-                      { id: 'vendors', label: 'Vendors & Suppliers', count: INITIAL_VENDORS.length, icon: Building2 },
+                      { id: 'vendors', label: 'Vendors & Suppliers', count: displayVendors.length, icon: Building2 },
                       { id: 'purchases', label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, icon: ShoppingBag },
                       { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
                     ].map(sub => (
@@ -5952,81 +6122,582 @@ export default function InvoicingModule({ currentUser }) {
         </div>
       )}
 
-      {/* ── 5. Vendors & Suppliers Register Shell (PDF Pages 11-13, Full in Batch 6) ─ */}
+      {/* ── 5. Vendors & Suppliers Register (PDF Pages 11-13, Refrens Purchases Suite) ─ */}
       {activeTab === 'vendors' && (
         <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+          
+          {/* Top Toolbar: Search, Filters, Add Vendor Button */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
             <div className="flex items-center gap-2 text-xs text-white/60">
-              <span>Showing <strong className="text-white font-mono font-bold">1 to {INITIAL_VENDORS.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{INITIAL_VENDORS.length}</strong> Vendors &amp; Suppliers</span>
+              <span>Showing <strong className="text-white font-mono font-bold">1 to {filteredVendors.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{displayVendors.length}</strong> Vendors &amp; Suppliers</span>
+              {selectedVendorIds.size > 0 && (
+                <span className="ml-2 px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 font-mono font-bold text-[11px] border border-emerald-400/40">
+                  {selectedVendorIds.size} Selected
+                </span>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Batch 6: Full Vendor Directory Integration</span>
-              </span>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Vendor Search */}
+              <div className="relative min-w-[200px] sm:min-w-[240px]">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search vendor, contact, phone..."
+                  value={vendorSearchTerm}
+                  onChange={(e) => setVendorSearchTerm(e.target.value)}
+                  className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-9 pr-7 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/50"
+                />
+                {vendorSearchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setVendorSearchTerm('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              {/* Status Filter */}
+              <select
+                value={vendorStatusFilter}
+                onChange={(e) => setVendorStatusFilter(e.target.value)}
+                className="bg-[#12141c] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-emerald-400/50 cursor-pointer"
+              >
+                <option value="All">Status: All</option>
+                <option value="Active">Active</option>
+                <option value="Archived">Archived</option>
+              </select>
+
+              {/* Download CSV Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  const toExport = selectedVendorIds.size > 0
+                    ? filteredVendors.filter(v => selectedVendorIds.has(v.id))
+                    : filteredVendors;
+                  const csvRows = [
+                    ['ID', 'Name', 'Industry', 'Phone', 'Email', 'Country', 'Currency', 'Status', 'Trust Score', 'Contact Person', 'GSTIN', 'City', 'State'],
+                    ...toExport.map(v => [
+                      v.id, `"${v.name}"`, `"${v.industry || ''}"`, v.phone || '', v.email || '', v.country || 'IN', v.currency || 'INR', v.status || 'Active', v.trust_score || 96, `"${v.contact_person || ''}"`, v.gstin || '', v.city || '', v.state || ''
+                    ])
+                  ];
+                  const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map(e => e.join(',')).join('\n');
+                  const encodedUri = encodeURI(csvContent);
+                  const link = document.createElement('a');
+                  link.setAttribute('href', encodedUri);
+                  link.setAttribute('download', `vendors_directory_${new Date().toISOString().slice(0, 10)}.csv`);
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  showToast(`Exported ${toExport.length} vendors to CSV.`);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="Download CSV"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Download CSV</span>
+              </button>
+
+              {/* Primary + Add Vendor Button */}
+              <button
+                type="button"
+                onClick={handleOpenAddVendor}
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer ml-auto sm:ml-0"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Add Vendor</span>
+              </button>
             </div>
           </div>
 
+          {/* Bulk Selection Bar */}
+          {selectedVendorIds.size > 0 && (
+            <div className="bg-emerald-400/10 border border-emerald-400/30 rounded-xl px-3 py-2 flex items-center justify-between text-xs text-emerald-200 animate-in fade-in">
+              <div className="flex items-center gap-2">
+                <span className="font-bold">{selectedVendorIds.size} of {filteredVendors.length} vendors selected</span>
+                <button
+                  type="button"
+                  onClick={toggleSelectAllVendors}
+                  className="underline hover:text-white cursor-pointer text-[11px]"
+                >
+                  {selectedVendorIds.size === filteredVendors.length ? 'Deselect All' : 'Select All'}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const toExport = filteredVendors.filter(v => selectedVendorIds.has(v.id));
+                    const csvRows = [
+                      ['ID', 'Name', 'Industry', 'Phone', 'Email', 'Status', 'GSTIN'],
+                      ...toExport.map(v => [v.id, `"${v.name}"`, v.industry, v.phone, v.email, v.status, v.gstin])
+                    ];
+                    const csvContent = 'data:text/csv;charset=utf-8,' + csvRows.map(e => e.join(',')).join('\n');
+                    const link = document.createElement('a');
+                    link.setAttribute('href', encodeURI(csvContent));
+                    link.setAttribute('download', `selected_vendors_${new Date().toISOString().slice(0, 10)}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showToast(`Exported ${selectedVendorIds.size} vendors.`);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-200 border border-emerald-400/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedVendorIds(new Set())}
+                  className="text-gray-400 hover:text-white text-[11px] cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Refrens 10-Column Vendors Table (PDF Page 12) */}
           <div className="overflow-x-auto rounded-2xl border border-white/5">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-3 px-3 w-10 text-center">#</th>
+                  <th className="py-3 px-3 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={selectedVendorIds.size === filteredVendors.length && filteredVendors.length > 0}
+                      onChange={toggleSelectAllVendors}
+                      className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-3 px-2 w-8 text-center">#</th>
                   <th className="py-3 px-3 w-12 text-center">Logo</th>
-                  <th className="py-3 px-4">Vendor Name</th>
+                  <th className="py-3 px-4 min-w-[220px]">Vendor Name</th>
                   <th className="py-3 px-3">Industry</th>
                   <th className="py-3 px-3">Phone</th>
                   <th className="py-3 px-4">Email</th>
-                  <th className="py-3 px-3 text-center">Country</th>
-                  <th className="py-3 px-3 text-center">Vendor Currency</th>
+                  <th className="py-3 px-2 text-center">Country</th>
+                  <th className="py-3 px-2 text-center">Vendor Currency</th>
                   <th className="py-3 px-3 text-center">Status</th>
                   <th className="py-3 px-3 text-center">Last Comm</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
+                  <th className="py-3 px-4 text-center sticky right-0 bg-[#0c0d15] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[200px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
-                {INITIAL_VENDORS.map((v, idx) => (
-                  <tr key={v.id} className="hover:bg-white/[0.02] transition-colors group">
-                    <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                    <td className="py-3 px-3 text-center">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-300 font-bold text-xs mx-auto">
-                        {v.name.charAt(0)}
-                      </div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
-                        {v.name}
-                      </div>
-                      <div className="text-[10px] text-gray-500 font-mono mt-0.5">
-                        ID: {v.id}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-gray-300">{v.industry}</td>
-                    <td className="py-3 px-3 font-mono text-gray-400">{v.phone}</td>
-                    <td className="py-3 px-4 font-mono text-gray-400">{v.email}</td>
-                    <td className="py-3 px-3 text-center font-bold text-gray-300">{v.country}</td>
-                    <td className="py-3 px-3 text-center font-bold text-emerald-400">{v.currency}</td>
-                    <td className="py-3 px-3 text-center">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                        {v.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-center text-gray-400 text-[11px] whitespace-nowrap">{v.lastComm}</td>
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
-                        <button className="px-2 py-1 rounded-lg hover:bg-white/10 text-white font-semibold transition-colors cursor-pointer">
-                          View Vendor
-                        </button>
-                        <button className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 transition-colors cursor-pointer" title="Edit">
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button className="p-1 rounded-lg hover:bg-white/10 text-gray-400 transition-colors cursor-pointer" title="More Options">
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                {filteredVendors.length === 0 ? (
+                  <tr>
+                    <td colSpan="12" className="py-12 text-center text-gray-400">
+                      <Building2 className="w-10 h-10 mx-auto mb-2 text-white/20" />
+                      <p className="text-sm font-semibold text-white/60">No vendors or suppliers found</p>
+                      <p className="text-xs text-white/40 mt-1">Try adjusting your search or filters, or add a new vendor.</p>
+                      <button
+                        type="button"
+                        onClick={handleOpenAddVendor}
+                        className="mt-3 px-3 py-1.5 rounded-xl bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold hover:bg-emerald-400/30 cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add First Vendor</span>
+                      </button>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredVendors.map((v, idx) => {
+                    const isSelected = selectedVendorIds.has(v.id);
+                    const isMenuOpen = activeActionMenuVendorId === v.id;
+
+                    return (
+                      <tr
+                        key={v.id}
+                        className={cn(
+                          "transition-colors group",
+                          isSelected ? "bg-emerald-400/5 hover:bg-emerald-400/10" : "hover:bg-white/[0.02]"
+                        )}
+                      >
+                        {/* Checkbox */}
+                        <td className="py-3 px-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectVendor(v.id)}
+                            className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                          />
+                        </td>
+
+                        {/* # */}
+                        <td className="py-3 px-2 text-center text-gray-500 font-mono text-[11px]">{idx + 1}</td>
+
+                        {/* Logo */}
+                        <td className="py-3 px-3 text-center">
+                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-700/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center font-bold text-xs mx-auto shadow-sm">
+                            {v.name.charAt(0)}
+                          </div>
+                        </td>
+
+                        {/* Vendor Name & Subtitle */}
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenVendorDrawer(v)}
+                            className="text-left font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight block hover:underline cursor-pointer"
+                          >
+                            {v.name}
+                          </button>
+                          <div className="text-[10px] text-gray-400 font-mono mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span className="text-emerald-400/80">{v.id}</span>
+                            <span>·</span>
+                            <span>{v.purchasesCount || 0} Bills</span>
+                            <span>·</span>
+                            <span className="text-emerald-400 font-semibold">{formatINR(v.totalPurchased || 0)} Purchased</span>
+                            {v.city && (
+                              <>
+                                <span>·</span>
+                                <span className="text-gray-400">{v.city}</span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Industry */}
+                        <td className="py-3 px-3 text-gray-300 whitespace-nowrap">{v.industry || 'Manufacturing'}</td>
+
+                        {/* Phone */}
+                        <td className="py-3 px-3 font-mono text-gray-300 whitespace-nowrap">
+                          {v.phone && v.phone !== '-' ? (
+                            <a
+                              href={`tel:${v.phone}`}
+                              className="hover:text-emerald-300 hover:underline flex items-center gap-1"
+                              title="Click to call"
+                            >
+                              <Phone className="w-3 h-3 text-gray-500" />
+                              <span>{v.phone}</span>
+                            </a>
+                          ) : (
+                            <span className="text-gray-600">-</span>
+                          )}
+                        </td>
+
+                        {/* Email */}
+                        <td className="py-3 px-4 font-mono text-gray-400 truncate max-w-[180px]">
+                          {v.email && v.email !== '-' ? (
+                            <span
+                              onClick={() => {
+                                navigator.clipboard.writeText(v.email);
+                                showToast(`Copied email "${v.email}"`);
+                              }}
+                              className="hover:text-white cursor-pointer flex items-center gap-1"
+                              title="Click to copy email"
+                            >
+                              <Mail className="w-3 h-3 text-gray-500 shrink-0" />
+                              <span className="truncate">{v.email}</span>
+                            </span>
+                          ) : (
+                            <span className="text-gray-600">-</span>
+                          )}
+                        </td>
+
+                        {/* Country */}
+                        <td className="py-3 px-2 text-center font-bold text-gray-300 whitespace-nowrap">
+                          <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px]">
+                            {v.country || 'IN'}
+                          </span>
+                        </td>
+
+                        {/* Currency */}
+                        <td className="py-3 px-2 text-center font-bold text-emerald-400 whitespace-nowrap text-[11px]">
+                          {v.currency || 'INR'}
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <span className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            v.status === 'Active'
+                              ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                              : "bg-gray-500/20 text-gray-400 border-gray-500/30"
+                          )}>
+                            {v.status || 'Active'}
+                          </span>
+                        </td>
+
+                        {/* Last Comm */}
+                        <td className="py-3 px-3 text-center text-gray-400 text-[11px] whitespace-nowrap">
+                          {v.lastComm || 'Recent'}
+                        </td>
+
+                        {/* Actions: The 5 Shortcuts (PDF Page 12) + 13-Action Popover (PDF Page 13) */}
+                        <td className="py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors">
+                          <div className="flex items-center justify-center gap-1.5 text-gray-400 relative">
+                            
+                            {/* 1. Eye (View Vendor Profile Drawer) */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenVendorDrawer(v)}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                              title="View Vendor Details"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* 2. ShieldCheck (View Trust Score) */}
+                            <button
+                              type="button"
+                              onClick={() => showToast(`Vendor "${v.name}" Trust Score: ${v.trust_score || 96}% Tier-1 Verified Supplier`)}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-emerald-400 transition-colors cursor-pointer"
+                              title="View Trust Score"
+                            >
+                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                            </button>
+
+                            {/* 3. Edit Pencil (Edit Vendor) */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditVendor(v)}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-400 transition-colors cursor-pointer"
+                              title="Edit Vendor"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* 4. Archive */}
+                            <button
+                              type="button"
+                              onClick={() => handleToggleArchiveVendor(v)}
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-purple-400 transition-colors cursor-pointer"
+                              title={v.status === 'Active' ? 'Archive Vendor' : 'Unarchive Vendor'}
+                            >
+                              <Archive className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* 5. More Actions 3-Dots */}
+                            <button
+                              type="button"
+                              onClick={() => setActiveActionMenuVendorId(isMenuOpen ? null : v.id)}
+                              className={cn(
+                                "p-1.5 rounded-lg transition-colors cursor-pointer",
+                                isMenuOpen ? "bg-emerald-400 text-black font-bold" : "hover:bg-white/10 hover:text-white"
+                              )}
+                              title="More Options"
+                            >
+                              <MoreHorizontal className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* ── 13-Action Popover Menu (PDF Page 13) ─────────────── */}
+                            {isMenuOpen && (
+                              <>
+                                <div
+                                  className="fixed inset-0 z-40"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveActionMenuVendorId(null);
+                                  }}
+                                />
+                                <div
+                                  className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                    <span>Vendor Actions</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setActiveActionMenuVendorId(null)}
+                                      className="text-gray-400 hover:text-white"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+
+                                  <div className="py-1 max-h-[360px] overflow-y-auto scrollbar-thin">
+                                    {/* Action 1: View Vendor */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleOpenVendorDrawer(v);
+                                        setActiveActionMenuVendorId(null);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                    >
+                                      <Eye className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                      <span>View Vendor</span>
+                                    </button>
+
+                                    {/* Action 2: Link Contact */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        showToast(`Contact linked for ${v.name}`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                    >
+                                      <Link2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                      <span>Link Contact</span>
+                                    </button>
+
+                                    {/* Action 3: Edit */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleOpenEditVendor(v);
+                                        setActiveActionMenuVendorId(null);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-amber-300 font-medium transition-colors"
+                                    >
+                                      <Edit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                      <span>Edit</span>
+                                    </button>
+
+                                    {/* Action 4: Archive */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleToggleArchiveVendor(v);
+                                        setActiveActionMenuVendorId(null);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-purple-300 font-medium transition-colors"
+                                    >
+                                      <Archive className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                                      <span>{v.status === 'Active' ? 'Archive' : 'Unarchive'}</span>
+                                    </button>
+
+                                    <div className="my-1 border-t border-white/[0.06]" />
+
+                                    {/* Action 5: Vendor Statement */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        showToast(`Vendor statement exported for ${v.name}.`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-cyan-300 font-medium transition-colors"
+                                    >
+                                      <FileText className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                      <span>Vendor Statement</span>
+                                    </button>
+
+                                    {/* Action 6: Ledger Statement */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        showToast(`Ledger account statement opened for ${v.name}.`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-emerald-300 font-medium transition-colors"
+                                    >
+                                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                      <span>Ledger Statement</span>
+                                    </button>
+
+                                    {/* Action 7: View Party Transaction Report */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        showToast(`Party transaction report generated for ${v.name}.`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-blue-300 font-medium transition-colors"
+                                    >
+                                      <ArrowLeftRight className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                      <span>View Party Transaction Report</span>
+                                    </button>
+
+                                    {/* Action 8: Activity History */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        showToast(`Activity audit log displayed for ${v.name}.`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-amber-300 font-medium transition-colors"
+                                    >
+                                      <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                      <span>Activity History</span>
+                                    </button>
+
+                                    <div className="my-1 border-t border-white/[0.06]" />
+
+                                    {/* Action 9: See All Invoices */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleOpenVendorDrawer(v);
+                                        setVendorDrawerTab('purchases');
+                                        setActiveActionMenuVendorId(null);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                    >
+                                      <Receipt className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                      <span>See All Invoices</span>
+                                    </button>
+
+                                    {/* Action 10: See All Quotations */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        showToast(`Filtered quotations for ${v.name}.`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                    >
+                                      <FileCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                      <span>See All Quotations</span>
+                                    </button>
+
+                                    <div className="my-1 border-t border-white/[0.06]" />
+
+                                    {/* Action 11: Create Expenditure */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        setActiveTab('purchases');
+                                        showToast(`Opening new expenditure entry for ${v.name}`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-semibold transition-colors"
+                                    >
+                                      <PlusCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                      <span>Create Expenditure</span>
+                                    </button>
+
+                                    {/* Action 12: Create Purchase Order */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveActionMenuVendorId(null);
+                                        showToast(`Purchase order workflow initialized for ${v.name}`);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-cyan-300 hover:bg-cyan-500/15 font-semibold transition-colors"
+                                    >
+                                      <ShoppingBag className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                                      <span>Create Purchase Order</span>
+                                    </button>
+
+                                    <div className="my-1 border-t border-rose-500/20" />
+
+                                    {/* Action 13: Remove as Vendor */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleDeleteVendor(v);
+                                        setActiveActionMenuVendorId(null);
+                                      }}
+                                      className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 font-semibold transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                                      <span>Remove as Vendor</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -7888,6 +8559,704 @@ export default function InvoicingModule({ currentUser }) {
                   className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-xs shadow-lg shadow-amber-500/20 active:scale-95 transition-all cursor-pointer"
                 >
                   {editingClient ? 'Update Client' : 'Save Client to CRM'}
+                </button>
+              </div>
+
+            </form>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9.1 View Vendor Slide-Over Drawer (PDF Page 12 - "on clicking view vendor") ─ */}
+      {viewVendorDrawerData && createPortal(
+        <div className="fixed inset-0 z-[99999] flex justify-end">
+          <div
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+            onClick={() => setViewVendorDrawerData(null)}
+          />
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+            className="relative w-full max-w-2xl bg-[#0c0d15] border-l border-white/10 shadow-2xl flex flex-col h-full z-10 overflow-hidden"
+          >
+            {/* Drawer Top Header (PDF Page 12) */}
+            <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#0e1018]">
+              <div>
+                <h2 className="text-lg font-black text-white tracking-tight uppercase">
+                  {viewVendorDrawerData.name}
+                </h2>
+                <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono font-bold text-[10px] border border-emerald-500/30">
+                    Vendor
+                  </span>
+                  <span>·</span>
+                  <span className="font-mono text-emerald-400">{viewVendorDrawerData.id}</span>
+                  <span>·</span>
+                  <span>{viewVendorDrawerData.industry || 'Manufacturing'}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => showToast(`Vendor Statement generated for ${viewVendorDrawerData.name}.`)}
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-200 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>View Statement</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenEditVendor(viewVendorDrawerData)}
+                  className="p-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                  title="Edit Vendor"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setViewVendorDrawerData(null)}
+                  className="p-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Navigation Tabs (Vendor Details | Contacts | Purchases) */}
+            <div className="flex items-center gap-1 px-5 border-b border-white/10 bg-[#0a0b12] text-xs font-bold">
+              {[
+                { id: 'details', label: 'Vendor Details', icon: Building2 },
+                { id: 'contacts', label: 'Contacts', icon: Users },
+                { id: 'purchases', label: 'Purchases', icon: ShoppingBag }
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = vendorDrawerTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setVendorDrawerTab(tab.id)}
+                    className={cn(
+                      "flex items-center gap-2 py-3 px-3 border-b-2 font-bold text-xs transition-colors cursor-pointer",
+                      isActive
+                        ? "border-emerald-400 text-emerald-300 bg-emerald-400/[0.04]"
+                        : "border-transparent text-gray-400 hover:text-white hover:bg-white/[0.02]"
+                    )}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              
+              {/* TAB 1: VENDOR DETAILS (PDF Page 12 - "on clicking view vendor") */}
+              {vendorDrawerTab === 'details' && (
+                <div className="space-y-4">
+                  {/* Avatar Profile Card */}
+                  <div className="p-4 rounded-2xl bg-[#11131e] border border-white/10 flex items-start gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-700/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center font-black text-lg shrink-0">
+                      {viewVendorDrawerData.name?.charAt(0) || 'V'}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-extrabold text-white text-sm truncate uppercase tracking-tight">
+                          {viewVendorDrawerData.name}
+                        </h3>
+                        <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          Vendor
+                        </span>
+                      </div>
+                      <div className="text-xs text-gray-400 flex items-center gap-1.5 mt-1">
+                        <MapPin className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                        <span className="truncate">
+                          {viewVendorDrawerData.address_street || 'Industrial Area'}, {viewVendorDrawerData.city || 'Morbi'}, {viewVendorDrawerData.country || 'IN'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const full = `${viewVendorDrawerData.address_street || ''}, ${viewVendorDrawerData.city || ''}, ${viewVendorDrawerData.state || ''} - ${viewVendorDrawerData.pincode || ''}`;
+                            navigator.clipboard.writeText(full);
+                            showToast('Address copied.');
+                          }}
+                          className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                          title="Copy Address"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 3-Column Quick Metadata Grid */}
+                  <div className="grid grid-cols-3 gap-2.5 p-3 rounded-2xl bg-[#11131e]/60 border border-white/5 text-xs text-center font-mono">
+                    <div className="p-2 rounded-xl bg-black/30 border border-white/5">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase block">Unique Key</span>
+                      <span className="font-bold text-emerald-400 text-xs">{viewVendorDrawerData.id}</span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-black/30 border border-white/5">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase block">Alias</span>
+                      <span className="text-gray-300 text-xs">-</span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-black/30 border border-white/5">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase block">Created On</span>
+                      <span className="text-gray-300 text-xs font-mono">
+                        {formatDate(viewVendorDrawerData.created_at || '2026-02-18')}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Collapsible Accordion 1: Tax Information (PDF Page 12) */}
+                  <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#11131e]/70">
+                    <button
+                      type="button"
+                      onClick={() => setVendorTaxAccordionOpen(!vendorTaxAccordionOpen)}
+                      className="w-full flex items-center justify-between p-3.5 hover:bg-white/[0.02] text-xs font-bold text-white transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Tax Information</span>
+                      </span>
+                      {vendorTaxAccordionOpen ? <ChevronUp className="w-3.5 h-3.5 text-gray-400" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400" />}
+                    </button>
+
+                    {vendorTaxAccordionOpen && (
+                      <div className="p-3.5 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">GSTIN</span>
+                            <span className="text-white font-mono font-bold text-xs">{viewVendorDrawerData.gstin || '24AAJFE6168Q1ZR'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewVendorDrawerData.gstin || '24AAJFE6168Q1ZR');
+                              showToast('GSTIN copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                            title="Copy GSTIN"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">PAN</span>
+                            <span className="text-white font-mono font-bold text-xs">{viewVendorDrawerData.pan || 'AAJFE6168Q'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewVendorDrawerData.pan || 'AAJFE6168Q');
+                              showToast('PAN copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                            title="Copy PAN"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">Client Type</span>
+                            <span className="text-white text-xs font-semibold">{viewVendorDrawerData.client_type || 'REG'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewVendorDrawerData.client_type || 'REG');
+                              showToast('Type copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <div>
+                            <span className="text-gray-500 text-[10px] uppercase font-bold block">GST State</span>
+                            <span className="text-white font-mono text-xs">{viewVendorDrawerData.gst_state || '24 - Gujarat'}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(viewVendorDrawerData.gst_state || '24');
+                              showToast('GST State copied.');
+                            }}
+                            className="p-1 rounded text-gray-500 hover:text-white cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Collapsible Accordion 2: Custom Fields (PDF Page 12) */}
+                  <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#11131e]/70">
+                    <button
+                      type="button"
+                      onClick={() => setVendorCustomAccordionOpen(!vendorCustomAccordionOpen)}
+                      className="w-full flex items-center justify-between p-3.5 hover:bg-white/[0.02] text-xs font-bold text-white transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Tag className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>Custom Fields</span>
+                      </span>
+                      {vendorCustomAccordionOpen ? <ChevronUp className="w-3.5 h-3.5 text-gray-400" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400" />}
+                    </button>
+
+                    {vendorCustomAccordionOpen && (
+                      <div className="p-3.5 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <span className="text-gray-500 text-[10px] uppercase font-bold block">Primary Branch</span>
+                          <span className="text-white text-xs">{viewVendorDrawerData.city || 'Coimbatore'}</span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <span className="text-gray-500 text-[10px] uppercase font-bold block">Supplier Tier</span>
+                          <span className="text-emerald-400 font-bold text-xs">{viewVendorDrawerData.status === 'Active' ? 'Tier-1 Supplier' : 'Legacy'}</span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <span className="text-gray-500 text-[10px] uppercase font-bold block">Trust Score</span>
+                          <span className="text-emerald-300 font-bold text-xs">{viewVendorDrawerData.trust_score || 96}% Tier-1</span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
+                          <span className="text-gray-500 text-[10px] uppercase font-bold block">Payment Terms</span>
+                          <span className="text-white text-xs">30 Days Net</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Collapsible Accordion 3: Address (PDF Page 12) */}
+                  <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#11131e]/70">
+                    <button
+                      type="button"
+                      onClick={() => setVendorAddressAccordionOpen(!vendorAddressAccordionOpen)}
+                      className="w-full flex items-center justify-between p-3.5 hover:bg-white/[0.02] text-xs font-bold text-white transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Address</span>
+                      </span>
+                      {vendorAddressAccordionOpen ? <ChevronUp className="w-3.5 h-3.5 text-gray-400" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400" />}
+                    </button>
+
+                    {vendorAddressAccordionOpen && (
+                      <div className="p-3.5 border-t border-white/5 text-xs text-gray-300 space-y-1">
+                        <p className="font-semibold text-white">{viewVendorDrawerData.name}</p>
+                        <p>{viewVendorDrawerData.address_street || 'Industrial Estate, Main Road'}, {viewVendorDrawerData.city || 'Coimbatore'}, {viewVendorDrawerData.state || 'Tamil Nadu'} - {viewVendorDrawerData.pincode || '641001'}</p>
+                      </div>
+                    )}
+                  </div>
+
+                </div>
+              )}
+
+              {/* TAB 2: CONTACTS */}
+              {vendorDrawerTab === 'contacts' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-[#11131e] border border-white/10 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-bold text-white text-sm">
+                          {viewVendorDrawerData.contact_person || 'Manager / Commercial Head'}
+                        </h4>
+                        <p className="text-[11px] text-gray-400">{viewVendorDrawerData.designation || 'Head of Supply Desk'}</p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        Primary Contact
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1 border-t border-white/5">
+                      <div>
+                        <span className="text-[10px] text-gray-500 block uppercase font-bold">Direct Phone</span>
+                        <span className="font-mono text-gray-200">{viewVendorDrawerData.phone || '+91 98401 23456'}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-gray-500 block uppercase font-bold">Email Address</span>
+                        <span className="font-mono text-gray-200 truncate block">{viewVendorDrawerData.email || 'orders@vendor.in'}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2">
+                      {viewVendorDrawerData.phone && (
+                        <>
+                          <a
+                            href={`tel:${viewVendorDrawerData.phone}`}
+                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors"
+                          >
+                            <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>Call</span>
+                          </a>
+                          <a
+                            href={`https://wa.me/${viewVendorDrawerData.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(viewVendorDrawerData.name)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </a>
+                        </>
+                      )}
+                      {viewVendorDrawerData.email && (
+                        <a
+                          href={`mailto:${viewVendorDrawerData.email}?subject=Murugan%20Enterprises%20Vendor%20Order`}
+                          className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors"
+                        >
+                          <Mail className="w-3.5 h-3.5 text-blue-400" />
+                          <span>Email</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: PURCHASES & VENDOR BILLS */}
+              {vendorDrawerTab === 'purchases' && (
+                <div className="space-y-4">
+                  {/* Financial KPI Cards */}
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="p-3 rounded-2xl bg-[#11131e] border border-white/10 text-center">
+                      <span className="text-[10px] uppercase font-bold text-gray-400 block">Total Purchases</span>
+                      <span className="font-mono font-black text-sm text-white">
+                        {formatINR(viewVendorDrawerData.totalPurchased || 49980)}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-[#11131e] border border-white/10 text-center">
+                      <span className="text-[10px] uppercase font-bold text-gray-400 block">Total Paid</span>
+                      <span className="font-mono font-black text-sm text-emerald-400">
+                        {formatINR(viewVendorDrawerData.totalPaid || 25390)}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-[#11131e] border border-white/10 text-center">
+                      <span className="text-[10px] uppercase font-bold text-gray-400 block">Outstanding</span>
+                      <span className="font-mono font-black text-sm text-rose-400">
+                        {formatINR(viewVendorDrawerData.outstandingBalance || 24590)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Linked Purchase Bills Table */}
+                  <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#11131e]">
+                    <div className="p-3 bg-white/[0.03] border-b border-white/10 text-xs font-bold text-white flex items-center justify-between">
+                      <span>Linked Purchase Bills</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTab('purchases');
+                          setViewVendorDrawerData(null);
+                        }}
+                        className="text-emerald-400 hover:text-emerald-300 text-[11px] cursor-pointer"
+                      >
+                        Open Bills Register →
+                      </button>
+                    </div>
+
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-white/[0.02] text-gray-400 uppercase text-[10px] font-mono">
+                        <tr>
+                          <th className="py-2.5 px-3">Bill #</th>
+                          <th className="py-2.5 px-3">Date</th>
+                          <th className="py-2.5 px-3 text-right">Amount</th>
+                          <th className="py-2.5 px-3 text-center">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5 font-mono text-xs">
+                        <tr className="hover:bg-white/[0.02]">
+                          <td className="py-2 px-3 font-bold text-emerald-400">INV-2026-902</td>
+                          <td className="py-2 px-3 text-gray-400">Nov 02, 2026</td>
+                          <td className="py-2 px-3 text-right text-white font-bold">{formatINR(49980)}</td>
+                          <td className="py-2 px-3 text-center">
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                              Part Paid
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9.2 Add / Edit Vendor Floating Modal (PDF Page 12) ────────────────── */}
+      {vendorModalOpen && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+            onClick={() => setVendorModalOpen(false)}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="relative w-full max-w-xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-400/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-white text-base">
+                    {editingVendor ? 'Edit Vendor Profile' : 'Add New Vendor / Supplier'}
+                  </h3>
+                  <p className="text-[11px] text-gray-400">Refrens Purchases &amp; Expenses Directory</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVendorModalOpen(false)}
+                className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSaveVendor} className="space-y-4">
+              
+              {/* Vendor Name */}
+              <div>
+                <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                  Vendor / Supplier Business Name <span className="text-emerald-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. EBI fashion / ACTIVE FOOT MART"
+                  value={vendorFormData.name}
+                  onChange={(e) => setVendorFormData({ ...vendorFormData, name: e.target.value })}
+                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-semibold uppercase"
+                />
+              </div>
+
+              {/* Industry & Client/Vendor Type */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Industry / Product Category
+                  </label>
+                  <select
+                    value={vendorFormData.industry}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, industry: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
+                  >
+                    <option value="Manufacturing & Textiles">Manufacturing &amp; Textiles</option>
+                    <option value="socks manufacture">Socks Manufacture</option>
+                    <option value="Footwear & Uniforms">Footwear &amp; Uniforms</option>
+                    <option value="Stitching & Tailoring">Stitching &amp; Tailoring</option>
+                    <option value="Accessories & Crests">Accessories &amp; Crests</option>
+                    <option value="Yarn & Raw Materials">Yarn &amp; Raw Materials</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Registration Type
+                  </label>
+                  <select
+                    value={vendorFormData.client_type}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, client_type: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
+                  >
+                    <option value="REG">Regular (REG)</option>
+                    <option value="Composition">Composition</option>
+                    <option value="Unregistered">Unregistered</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Contact Person & Designation */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Contact Person
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Mr. Bhavesh Patel"
+                    value={vendorFormData.contact_person}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, contact_person: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Designation
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Proprietor / Managing Director"
+                    value={vendorFormData.designation}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, designation: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                  />
+                </div>
+              </div>
+
+              {/* Phone & Email */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. +91 91040 43036"
+                    value={vendorFormData.phone}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, phone: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    placeholder="e.g. care@refrens.com"
+                    value={vendorFormData.email}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, email: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* GSTIN & PAN */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    GSTIN
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 24AAJFE6168Q1ZR"
+                    value={vendorFormData.gstin}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, gstin: e.target.value.toUpperCase() })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    PAN
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. AAJFE6168Q"
+                    value={vendorFormData.pan}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, pan: e.target.value.toUpperCase() })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono uppercase"
+                  />
+                </div>
+              </div>
+
+              {/* Street Address & City */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Street Address
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Plot 48, GIDC Phase II, Sanala Road"
+                    value={vendorFormData.address_street}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, address_street: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    City / Town
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Morbi"
+                    value={vendorFormData.city}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, city: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                  />
+                </div>
+              </div>
+
+              {/* State & Pincode */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    State
+                  </label>
+                  <input
+                    type="text"
+                    value={vendorFormData.state}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, state: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Pincode
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 363641"
+                    value={vendorFormData.pincode}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, pincode: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                  Supplier Notes &amp; Terms
+                </label>
+                <textarea
+                  rows={2}
+                  placeholder="Payment terms, delivery schedules, supply categories..."
+                  value={vendorFormData.notes}
+                  onChange={(e) => setVendorFormData({ ...vendorFormData, notes: e.target.value })}
+                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 resize-none"
+                />
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setVendorModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  {editingVendor ? 'Update Vendor' : 'Save Vendor to Directory'}
                 </button>
               </div>
 

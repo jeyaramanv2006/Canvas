@@ -287,6 +287,32 @@ export async function initPgDB() {
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS vendors (
+      id VARCHAR(100) PRIMARY KEY,
+      name TEXT NOT NULL UNIQUE,
+      industry VARCHAR(100) DEFAULT 'Manufacturing & Textiles',
+      phone VARCHAR(100),
+      email VARCHAR(255),
+      country VARCHAR(10) DEFAULT 'IN',
+      currency VARCHAR(10) DEFAULT 'INR',
+      status VARCHAR(50) DEFAULT 'Active',
+      trust_score INT DEFAULT 96,
+      contact_person VARCHAR(255),
+      designation VARCHAR(100),
+      gstin VARCHAR(50),
+      pan VARCHAR(50),
+      gst_state VARCHAR(100) DEFAULT '33 - Tamil Nadu',
+      client_type VARCHAR(50) DEFAULT 'REG',
+      address_street TEXT,
+      city VARCHAR(100),
+      state VARCHAR(100) DEFAULT 'Tamil Nadu',
+      pincode VARCHAR(20),
+      notes TEXT,
+      custom_fields TEXT DEFAULT '{}',
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   try {

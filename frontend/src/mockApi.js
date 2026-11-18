@@ -604,6 +604,37 @@ export const mockApi = {
     return await api.delete(`/clients/${encId}?force=${force}`);
   },
 
+  // ── Batch 6: Vendors & Suppliers (Purchases & Expenses Suite) ─────────
+  async getVendors(options = {}) {
+    const forceRefresh = Boolean(options?.forceRefresh);
+    return cachedGet('vendors', async () => {
+      const res = await api.get('/financials/vendors');
+      return Array.isArray(res) ? res : (res?.vendors || []);
+    }, forceRefresh);
+  },
+
+  async getVendorById(id) {
+    const encId = encodeURIComponent(id);
+    return await api.get(`/financials/vendors/${encId}`);
+  },
+
+  async addVendor(vendorData) {
+    invalidateSessionCache('vendors');
+    return await api.post('/financials/vendors', vendorData);
+  },
+
+  async updateVendor(id, vendorData) {
+    invalidateSessionCache('vendors');
+    const encId = encodeURIComponent(id);
+    return await api.put(`/financials/vendors/${encId}`, vendorData);
+  },
+
+  async deleteVendor(id, force = false) {
+    invalidateSessionCache('vendors');
+    const encId = encodeURIComponent(id);
+    return await api.delete(`/financials/vendors/${encId}?force=${force}`);
+  },
+
   // ── Invoices & Payments ────────────────────────────────────────────────────
   async getInvoices(options = {}) {
     const forceRefresh = Boolean(options?.forceRefresh);

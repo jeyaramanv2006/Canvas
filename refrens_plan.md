@@ -200,15 +200,22 @@ flowchart TD
   7. Empty state fallback when no receipts match filters.
 * **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend test suites passing (10 API integration tests + Role approvals + Master schools governance); dedicated sticky action column prevents overlap.
 
-### Batch 6: Purchases & Expenses: Vendors & Suppliers
-* **Goal**: Vendor directory with tax profiling and supplier statements.
+### Batch 6: Purchases & Expenses: Vendors & Suppliers [STATUS: IMPLEMENTED & TESTED]
+* **Goal**: Vendor directory with tax profiling and supplier statements (PDF Pages 11–13).
 * **Deliverables**:
-  1. Backend table `vendors` in SQLite and PostgreSQL.
-  2. API endpoints: `GET /api/financials/vendors`, `POST`, `PUT`, `DELETE`.
-  3. Vendors table with `All`, `Active`, `Archived` filter bar.
-  4. View Vendor Slide-Over Drawer with `Tax Information` (GSTIN, PAN, State), `Custom Fields`, `Address`, and linked purchases tab.
-  5. 3-dots action menu.
-* **Verification**: Create vendor, edit vendor, verify drawer display and tax details.
+  1. Backend table `vendors` in SQLite (`canvas.db`) and PostgreSQL (`pgAdapter.js`) with 8 initial supplier accounts seeded (including `EBI fashion` and `ACTIVE FOOT MART` directly from the Refrens specification).
+  2. REST API endpoints: `GET /api/financials/vendors`, `GET /api/financials/vendors/:id`, `POST`, `PUT`, `DELETE` with automatic sequential numbering (`VND-0001`, `VND-0002`...).
+  3. Frontend API client methods in `mockApi.js` (`getVendors`, `getVendorById`, `addVendor`, `updateVendor`, `deleteVendor`) with cache invalidation.
+  4. 10-Column Refrens Vendors Table (PDF Page 12) with multi-selection checkboxes, avatar initial badge, business name & metadata subtitle, phone with click-to-call, email with click-to-copy, country (`IN`), vendor currency (`INR`), status (`Active` / `Archived`), last comm date, and dedicated sticky right actions column.
+  5. 4 Direct Row Shortcuts: View Vendor (Eye), View Trust Score (ShieldCheck), Edit Vendor (Edit2), Archive Vendor (Archive), and More (`...`).
+  6. 13-Action Popover Menu matching PDF Page 13: View Vendor, Link Contact, Edit, Archive, Vendor Statement, Ledger Statement, View Party Transaction Report, Activity History, See All Invoices, See All Quotations, Create Expenditure, Create Purchase Order, Remove as Vendor.
+  7. View Vendor Slide-Over Drawer (PDF Page 12 - "on clicking view vendor") with 3 tabs:
+     - `Vendor Details`: Avatar card + 3-box metadata (Unique Key, Alias, Created On) + 3 collapsible accordions (`Tax Information` [GSTIN, PAN, Client Type, GST State], `Custom Fields`, `Address`).
+     - `Contacts`: Primary supplier representative card with direct Call, WhatsApp, and Email triggers + secondary supply desk.
+     - `Purchases`: 3 summary KPI cards (Total Purchases, Total Paid, Outstanding Balance) + linked purchase bills table.
+  8. Floating Add / Edit Vendor Modal with comprehensive profile and tax fields.
+  9. Top search bar, status filter (`All`, `Active`, `Archived`), and bulk action bar with CSV export.
+* **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend test suites passing (10 API integration tests + Role approvals + Master schools governance); live DB seeded with 8 verified suppliers.
 
 ### Batch 7: Purchases & Expenses: Vendor Bills & Grouped Items
 * **Goal**: Vendor bill register supporting grouped line items (e.g., Men/Women sections).

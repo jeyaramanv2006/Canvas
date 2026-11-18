@@ -178,6 +178,17 @@
   5. Include Payment Receipts in the bottom floating bulk action bar with bulk CSV export and acknowledgement dispatch.
 - **Rationale**: Eliminates CSS collision bugs on horizontal scrolling, guarantees zero overlap between row actions and table data, and brings Inward Payment Receipts into full 1:1 visual parity with Refrens.
 
+### DEC-017: Vendors & Suppliers Directory Architecture & Purchases Integration (Batch 6)
+- **Status**: CONFIRMED
+- **Context**: The Purchases & Expenses module requires a persistent supplier master database (PDF Pages 11–13) capable of storing institutional uniform suppliers, fabric mills, and hosiery vendors (e.g. `EBI fashion`, `ACTIVE FOOT MART`) with comprehensive tax profiles (GSTIN, PAN, REG/Composition, GST State) and tracking linked vendor bills and payouts.
+- **Decision**:
+  1. Add persistent `vendors` table in SQLite (`canvas.db`) and PostgreSQL (`pgAdapter.js`) with automatic sequential numbering (`VND-0001`, `VND-0002`...).
+  2. Implement full RESTful endpoints (`/api/financials/vendors`) supporting creation, live search, updates, and soft archiving.
+  3. Implement 10-Column Refrens Vendors Table with 4 direct row shortcuts (Eye, ShieldCheck, Edit2, Archive) and 13-action popover menu matching PDF Page 13.
+  4. Implement View Vendor Slide-Over Drawer with 3 tabs: Vendor Details (with collapsible Tax Information, Custom Fields, Address), Contacts (with direct Call/WhatsApp/Email triggers), and Linked Purchases history.
+  5. Provide Add/Edit Vendor modal and bulk export capabilities.
+- **Rationale**: Replaces hardcoded mock supplier lists with persistent database records, providing complete supplier tax profiling and purchasing linkage identical to Refrens.
+
 ---
 
 ## Decisions Required / Unresolved Questions
