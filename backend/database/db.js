@@ -361,6 +361,40 @@ export async function initDB() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 11. Purchase Bills & Expenses Table (Batch 7 Refrens Purchases Suite)
+    CREATE TABLE IF NOT EXISTS purchase_bills (
+      id TEXT PRIMARY KEY,
+      invoice_number TEXT,
+      vendor_id TEXT,
+      vendor_name TEXT NOT NULL,
+      expense_date DATE NOT NULL,
+      due_date DATE,
+      payment_date DATE,
+      amount REAL NOT NULL,
+      amount_paid REAL DEFAULT 0,
+      due_amount REAL DEFAULT 0,
+      subtotal REAL DEFAULT 0,
+      tax_total REAL DEFAULT 0,
+      tax_name TEXT DEFAULT 'GST',
+      status TEXT DEFAULT 'Part Paid',
+      expenditure_type TEXT DEFAULT 'Regular',
+      petty_expenditure TEXT DEFAULT 'No',
+      acceptance_status TEXT DEFAULT '-',
+      email_status TEXT DEFAULT 'Not Sent',
+      reverse_charge TEXT DEFAULT 'No',
+      acknowledged TEXT DEFAULT 'Yes',
+      workflow_name TEXT DEFAULT '-',
+      current_assignee TEXT DEFAULT '-',
+      current_stage TEXT DEFAULT '-',
+      current_status TEXT DEFAULT 'Pending',
+      scanned_documents TEXT DEFAULT '-',
+      tags TEXT DEFAULT '[]',
+      groups TEXT DEFAULT '[]',
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables
@@ -457,6 +491,13 @@ export async function initDB() {
     await seedVendorsData(db);
   } catch (vendorSeedErr) {
     console.error('Error seeding CRM vendors:', vendorSeedErr);
+  }
+
+  // ── Seed Initial Purchase Bills & Expenses (Batch 7 Refrens Purchases Suite) ─
+  try {
+    await seedPurchaseBillsData(db);
+  } catch (purchaseSeedErr) {
+    console.error('Error seeding purchase bills:', purchaseSeedErr);
   }
 }
 
@@ -818,6 +859,196 @@ async function seedVendorsData(db) {
     console.log(`[VendorsSeeder] Initialized ${initialVendors.length} vendors & suppliers in Purchases Suite`);
   } catch (err) {
     console.error('[VendorsSeeder] Error initializing vendors:', err.message);
+  }
+}
+
+async function seedPurchaseBillsData(db) {
+  try {
+    const countRow = await db.prepare('SELECT COUNT(*) as count FROM purchase_bills').get();
+    if (Number(countRow ? countRow.count : 0) > 0) return;
+
+    const initialBills = [
+      {
+        id: 'A00001',
+        invoice_number: 'INV-2026-902',
+        vendor_id: 'VND-0001',
+        vendor_name: 'ACTIVE FOOT MART',
+        expense_date: '2026-11-02',
+        due_date: '2026-11-17',
+        payment_date: '2026-11-16',
+        amount: 49980.00,
+        amount_paid: 25390.00,
+        due_amount: 24590.00,
+        subtotal: 47600.00,
+        tax_total: 2380.00,
+        tax_name: 'GST',
+        status: 'Part Paid',
+        expenditure_type: 'Regular',
+        petty_expenditure: 'No',
+        acceptance_status: '-',
+        email_status: 'Not Sent',
+        reverse_charge: 'No',
+        acknowledged: 'Yes',
+        workflow_name: '-',
+        current_assignee: '-',
+        current_stage: '-',
+        current_status: 'Pending',
+        scanned_documents: '-',
+        tags: JSON.stringify(['Footwear', 'Inventory']),
+        notes: 'Refrens recreation sample bill with WOMENS and MENS shoes breakdown',
+        groups: JSON.stringify([
+          {
+            name: 'WOMENS',
+            items: [
+              { description: 'WOMENS SHOE', hsn: '6404', size: '5', gstRate: 5, quantity: 20, unit: 'PRS', rate: 280, amount: 5600.00, igst: 280.00, total: 5880.00 },
+              { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280, amount: 6720.00, igst: 336.00, total: 7056.00 },
+              { description: 'WOMENS SHOE', hsn: '6404', size: '7', gstRate: 5, quantity: 32, unit: 'PRS', rate: 280, amount: 8960.00, igst: 448.00, total: 9408.00 },
+              { description: 'WOMENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 30, unit: 'PRS', rate: 280, amount: 8400.00, igst: 420.00, total: 8820.00 }
+            ]
+          },
+          {
+            name: 'MENS',
+            items: [
+              { description: 'MENS SHOE', hsn: '6404', size: '7', gstRate: 5, quantity: 4, unit: 'PRS', rate: 280, amount: 1120.00, igst: 56.00, total: 1176.00 },
+              { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280, amount: 2520.00, igst: 126.00, total: 2646.00 },
+              { description: 'MENS SHOE', hsn: '6404', size: '9', gstRate: 5, quantity: 19, unit: 'PRS', rate: 280, amount: 5320.00, igst: 266.00, total: 5586.00 },
+              { description: 'MENS SHOE', hsn: '6404', size: '10', gstRate: 5, quantity: 23, unit: 'PRS', rate: 280, amount: 6440.00, igst: 322.00, total: 6762.00 },
+              { description: 'MENS SHOE', hsn: '6404', size: '11', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280, amount: 2520.00, igst: 126.00, total: 2646.00 }
+            ]
+          }
+        ])
+      },
+      {
+        id: 'A00002',
+        invoice_number: 'EBI-2026-441',
+        vendor_id: 'VND-0002',
+        vendor_name: 'EBI fashion',
+        expense_date: '2026-02-18',
+        due_date: '2026-03-05',
+        payment_date: '2026-02-24',
+        amount: 85004.72,
+        amount_paid: 85004.72,
+        due_amount: 0.00,
+        subtotal: 72037.90,
+        tax_total: 12966.82,
+        tax_name: 'GST',
+        status: 'Paid',
+        expenditure_type: 'Regular',
+        petty_expenditure: 'No',
+        acceptance_status: 'Accepted',
+        email_status: 'Sent',
+        reverse_charge: 'No',
+        acknowledged: 'Yes',
+        workflow_name: '-',
+        current_assignee: '-',
+        current_stage: '-',
+        current_status: 'Approved',
+        scanned_documents: 'INV_EBI_441.pdf',
+        tags: JSON.stringify(['School Uniforms', 'Textiles']),
+        notes: 'Complete standard uniform consignment for academic season',
+        groups: JSON.stringify([
+          {
+            name: 'PRIMARY UNIFORMS',
+            items: [
+              { description: 'Checked Cotton Shirts', hsn: '6205', size: '28', gstRate: 18, quantity: 150, unit: 'PCS', rate: 210, amount: 31500.00, igst: 5670.00, total: 37170.00 },
+              { description: 'Navy Blue Skirts/Shorts', hsn: '6204', size: '26', gstRate: 18, quantity: 150, unit: 'PCS', rate: 190, amount: 28500.00, igst: 5130.00, total: 33630.00 }
+            ]
+          },
+          {
+            name: 'ACCESSORIES',
+            items: [
+              { description: 'Custom School Ties', hsn: '6215', size: 'Standard', gstRate: 18, quantity: 150, unit: 'PCS', rate: 45, amount: 6750.00, igst: 1215.00, total: 7965.00 },
+              { description: 'Embroidered School Belt', hsn: '6217', size: '30', gstRate: 18, quantity: 150, unit: 'PCS', rate: 35.25, amount: 5287.90, igst: 951.82, total: 6239.72 }
+            ]
+          }
+        ])
+      },
+      {
+        id: 'A00003',
+        invoice_number: 'AML-26-880',
+        vendor_id: 'VND-0003',
+        vendor_name: 'Arvind Mills Ltd',
+        expense_date: '2026-10-25',
+        due_date: '2026-11-20',
+        payment_date: '2026-11-10',
+        amount: 124500.00,
+        amount_paid: 95000.00,
+        due_amount: 29500.00,
+        subtotal: 118571.43,
+        tax_total: 5928.57,
+        tax_name: 'GST',
+        status: 'Part Paid',
+        expenditure_type: 'Regular',
+        petty_expenditure: 'No',
+        acceptance_status: 'Accepted',
+        email_status: 'Sent',
+        reverse_charge: 'No',
+        acknowledged: 'Yes',
+        workflow_name: '-',
+        current_assignee: '-',
+        current_stage: '-',
+        current_status: 'Pending',
+        scanned_documents: '-',
+        tags: JSON.stringify(['Raw Material', 'Fabric']),
+        notes: 'Bulk fabric material roll delivery for tailoring division',
+        groups: JSON.stringify([
+          {
+            name: 'FABRICS',
+            items: [
+              { description: 'Poly-Cotton Shirting Fabric', hsn: '5208', size: 'MTR', gstRate: 5, quantity: 600, unit: 'MTR', rate: 115, amount: 69000.00, igst: 3450.00, total: 72450.00 },
+              { description: 'Heavy Suiting Fabric Navy Blue', hsn: '5515', size: 'MTR', gstRate: 5, quantity: 300, unit: 'MTR', rate: 165.24, amount: 49571.43, igst: 2478.57, total: 52050.00 }
+            ]
+          }
+        ])
+      }
+    ];
+
+    const insertBill = db.prepare(`
+      INSERT INTO purchase_bills (
+        id, invoice_number, vendor_id, vendor_name, expense_date, due_date, payment_date,
+        amount, amount_paid, due_amount, subtotal, tax_total, tax_name, status,
+        expenditure_type, petty_expenditure, acceptance_status, email_status,
+        reverse_charge, acknowledged, workflow_name, current_assignee, current_stage,
+        current_status, scanned_documents, tags, groups, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    for (const b of initialBills) {
+      await insertBill.run(
+        b.id,
+        b.invoice_number,
+        b.vendor_id,
+        b.vendor_name,
+        b.expense_date,
+        b.due_date,
+        b.payment_date,
+        b.amount,
+        b.amount_paid,
+        b.due_amount,
+        b.subtotal,
+        b.tax_total,
+        b.tax_name,
+        b.status,
+        b.expenditure_type,
+        b.petty_expenditure,
+        b.acceptance_status,
+        b.email_status,
+        b.reverse_charge,
+        b.acknowledged,
+        b.workflow_name,
+        b.current_assignee,
+        b.current_stage,
+        b.current_status,
+        b.scanned_documents,
+        b.tags,
+        b.groups,
+        b.notes
+      );
+    }
+
+    console.log(`[PurchasesSeeder] Initialized ${initialBills.length} purchase bills in Purchases & Expenses Suite`);
+  } catch (err) {
+    console.error('[PurchasesSeeder] Error initializing purchase bills:', err.message);
   }
 }
 

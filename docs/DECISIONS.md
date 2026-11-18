@@ -189,6 +189,17 @@
   5. Provide Add/Edit Vendor modal and bulk export capabilities.
 - **Rationale**: Replaces hardcoded mock supplier lists with persistent database records, providing complete supplier tax profiling and purchasing linkage identical to Refrens.
 
+### DEC-018: Purchases & Expenses Vendor Bills & Grouped Items Engine (Batch 7)
+- **Status**: CONFIRMED
+- **Context**: The Purchases & Expenses register (PDF Pages 13–16) requires managing incoming vendor bills with multi-level categorization, specifically **Item Grouping** (e.g. `WOMENS` and `MENS` footwear/apparel sections as depicted on PDF Page 14), with individual sizes, quantities, rates, IGST calculations, section subtotal rows, and grand financial summaries (Total, Amount Paid, Due Amount). It also requires a 26-column enterprise table with status, due dates, workflow assignees, acceptance tracking, direct row shortcuts, a 15-action popover menu, and a slide-over Quick Preview drawer matching PDF Page 14.
+- **Decision**:
+  1. Create persistent `purchase_bills` table in SQLite (`canvas.db`) and PostgreSQL (`pgAdapter.js`) with 28 columns supporting JSON-serialized line-item `groups`, workflow tracking, document tags, and payment progression.
+  2. Seed exact historical vendor bills from the Refrens reference specification: `A00001` (ACTIVE FOOT MART, ₹49,980 with WOMENS & MENS shoe groups matching PDF Page 14 down to the exact rupee and payment status: ₹25,390 paid, ₹24,590 due), `A00002` (EBI fashion, ₹85,004.72 matching PDF Pages 15–16), and `A00003` (Arvind Mills Ltd, ₹124,500).
+  3. Implement RESTful endpoints (`/api/financials/purchases`) with automatic `#A00001` sequential numbering and full CRUD capabilities.
+  4. Build an interactive **Item Grouping Engine** in both the frontend viewer (`InvoicingModule.jsx`) and Add/Edit modal, rendering grouped line items with section subtotal rows, IGST computation, and financial totals breakdown.
+  5. Implement 26-column Refrens table with dedicated sticky right Actions column (`w-[170px] min-w-[170px] z-20`), 4 direct row shortcuts (Eye, ExternalLink, Edit2, Clock), 15-action popover menu matching PDF Page 15, and Quick Preview slide-over drawer matching PDF Page 14.
+- **Rationale**: Delivers 100% visual and functional fidelity with the Refrens Purchases & Expenses specification and sets up clean data links for outward Payout Receipts in Batch 8.
+
 ---
 
 ## Decisions Required / Unresolved Questions

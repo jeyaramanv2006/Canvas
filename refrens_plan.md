@@ -217,15 +217,22 @@ flowchart TD
   9. Top search bar, status filter (`All`, `Active`, `Archived`), and bulk action bar with CSV export.
 * **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend test suites passing (10 API integration tests + Role approvals + Master schools governance); live DB seeded with 8 verified suppliers.
 
-### Batch 7: Purchases & Expenses: Vendor Bills & Grouped Items
-* **Goal**: Vendor bill register supporting grouped line items (e.g., Men/Women sections).
+### Batch 7: Purchases & Expenses: Vendor Bills & Grouped Items [STATUS: IMPLEMENTED & TESTED]
+* **Goal**: Vendor bill register supporting grouped line items (e.g., Men/Women sections) matching Refrens PDF Pages 13–15 & Page 16.
 * **Deliverables**:
-  1. Backend table `purchase_bills` in SQLite and PostgreSQL.
-  2. API endpoints: `GET /api/financials/purchases`, `POST`, `PUT`, `DELETE`.
-  3. Comprehensive table with sub-tabs and filter bar (PDF page 16).
-  4. **Item Grouping Engine**: Support categorized item sections (e.g., `WOMENS`, `MENS`) with individual sizes, quantities, rates, and section subtotals in both the expanded drawer and Quick Preview slide-over.
-  5. 3-dots action menu.
-* **Verification**: Add bill with grouped line items (Men/Women), verify subtotal calculations and preview drawer.
+  1. Backend table `purchase_bills` in SQLite (`canvas.db`) and PostgreSQL (`pgAdapter.js`) with 28 columns (`id`, `invoice_number`, `vendor_id`, `vendor_name`, `expense_date`, `due_date`, `payment_date`, `amount`, `amount_paid`, `due_amount`, `subtotal`, `tax_total`, `tax_name`, `status`, `expenditure_type`, `petty_expenditure`, `acceptance_status`, `email_status`, `reverse_charge`, `acknowledged`, `workflow_name`, `current_assignee`, `current_stage`, `current_status`, `scanned_documents`, `tags`, `groups`, `notes`).
+  2. Automatic sequential bill generator (`#A00001`, `#A00002`...) and seeded historical records (`A00001` ACTIVE FOOT MART ₹49,980 with WOMENS & MENS shoe groups matching PDF Page 14 down to the exact rupee; `A00002` EBI fashion ₹85,004.72 matching PDF Pages 15–16; `A00003` Arvind Mills Ltd ₹124,500).
+  3. REST API endpoints: `GET /api/financials/purchases`, `GET /api/financials/purchases/:id`, `POST /api/financials/purchases`, `PUT /api/financials/purchases/:id`, `DELETE /api/financials/purchases/:id` (with soft delete to status `Deleted` and `force=true` hard delete).
+  4. Frontend API client methods in `mockApi.js` (`getPurchases`, `getPurchaseById`, `addPurchase`, `updatePurchase`, `deletePurchase`) with multi-layer session cache invalidation.
+  5. Top sub-tab bar and filters bar (PDF Page 16): `Status: All`, `Vendor: All`, `Contact: All`, `Date Range: All`, `Expenditure Type: All` (`Regular`, `Petty`, `Recurring`), `Acknowledgement Status: All` (`Acknowledged`, `Pending`).
+  6. 26-column Refrens table (PDF Pages 13 & 16) with multi-selection checkboxes, `#`, `Expense Date`, `+ Expand Line Items`, `Invoice #`, `Vendor`, `Amount`, `Status` (with `Due on <date>` underneath), `Payment Date`, `Expenditure ID` (`#A00001` + `Created on...`), `Created At`, `Acknowledged`, `Petty Expenditure`, `Acceptance Status`, `Email Vendor`, `Reverse Charge`, `Sub Total`, `Expenditure Amount in INR`, `Tags`, `Scanned Documents`, `Workflow Name`, `Current Assignee`, `Current Stage`, `Current Status`, `Tax Name`, and dedicated sticky right `Actions` column (`w-[170px] min-w-[170px] z-20`) with shadow elevation.
+  7. **Item Grouping Engine** (PDF Page 14): Expandable row drawer (`colSpan={26}`) rendering categorized item sections (`WOMENS`, `MENS`) with individual sizes, quantities, rates, amounts, IGST%, individual section subtotals row, and grand summary bar.
+  8. 4 Direct Row Shortcuts: Quick Preview (Eye), Open Full View (ExternalLink), Edit (Edit2), Payment/History (Clock).
+  9. 15-Action Popover Menu matching PDF Page 15: Quick Preview, Open, Edit, Mark Paid, Duplicate, Send for Approval, Copy Link, Download, Send Email, Send Whatsapp, Send Payment Receipt, Remove Payment, Delete, Cancel, Convert to New Document.
+  10. Quick Preview Slide-Over Drawer (PDF Page 14) with status badge, purchase header, side-by-side purple cards (`Billed By: ACTIVE FOOT MART`, `Billed To: MURUGAN ENTERPRISES`), supply location lines, full grouped items breakdown table with section subtotals, and right-aligned financial totals box (Amount ₹47,600.00, IGST ₹2,380.00, Total ₹49,980.00, Paid [₹25,390.00], Due ₹24,590.00).
+  11. Floating Add / Edit Expense Modal with interactive Item Grouping Engine Builder.
+  12. Floating bulk selection bar with CSV export and batch action support.
+* **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend test suites pass 100%; database seeded with exact PDF Page 14 bill `A00001` and PDF Page 15 `A00002`; quick preview drawer and inline line-item drawer render grouped calculations perfectly.
 
 ### Batch 8: Payout Receipts & Final Integration
 * **Goal**: Complete outward payment register and end-to-end reconciliation.

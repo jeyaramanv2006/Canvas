@@ -635,6 +635,40 @@ export const mockApi = {
     return await api.delete(`/financials/vendors/${encId}?force=${force}`);
   },
 
+  // ── Batch 7: Purchases & Expenses (Purchases Suite) ───────────────────────
+  async getPurchases(options = {}) {
+    const forceRefresh = Boolean(options?.forceRefresh);
+    return cachedGet('purchases', async () => {
+      const res = await api.get('/financials/purchases');
+      return Array.isArray(res) ? res : (res?.purchases || []);
+    }, forceRefresh);
+  },
+
+  async getPurchaseById(id) {
+    const encId = encodeURIComponent(id);
+    return await api.get(`/financials/purchases/${encId}`);
+  },
+
+  async addPurchase(purchaseData) {
+    invalidateSessionCache('purchases');
+    invalidateSessionCache('vendors');
+    return await api.post('/financials/purchases', purchaseData);
+  },
+
+  async updatePurchase(id, purchaseData) {
+    invalidateSessionCache('purchases');
+    invalidateSessionCache('vendors');
+    const encId = encodeURIComponent(id);
+    return await api.put(`/financials/purchases/${encId}`, purchaseData);
+  },
+
+  async deletePurchase(id, force = false) {
+    invalidateSessionCache('purchases');
+    invalidateSessionCache('vendors');
+    const encId = encodeURIComponent(id);
+    return await api.delete(`/financials/purchases/${encId}?force=${force}`);
+  },
+
   // ── Invoices & Payments ────────────────────────────────────────────────────
   async getInvoices(options = {}) {
     const forceRefresh = Boolean(options?.forceRefresh);

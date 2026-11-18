@@ -140,6 +140,13 @@ app.post(['/api/financials/vendors', '/api/vendors'], authenticateToken, financi
 app.put(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.updateVendor);
 app.delete(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.deleteVendor);
 
+// Purchases & Expenses Register & Grouped Items (Batch 7 Refrens Purchases Suite)
+app.get(['/api/financials/purchases', '/api/purchases'], authenticateToken, financialsController.getPurchases);
+app.get(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.getPurchaseById);
+app.post(['/api/financials/purchases', '/api/purchases'], authenticateToken, financialsController.createPurchase);
+app.put(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.updatePurchase);
+app.delete(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.deletePurchase);
+
 // ── AI Assistant (Gemini Streaming & Text-to-SQL) ───────────────────────────
 app.post('/api/assistant/chat-stream', authenticateToken, assistantController.streamChat);
 

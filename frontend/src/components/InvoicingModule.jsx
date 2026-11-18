@@ -174,7 +174,142 @@ const INITIAL_VENDORS = [
 ];
 
 const INITIAL_PURCHASE_BILLS = [
-  { id: 'A00001', vendorName: 'ACTIVE FOOT MART', invoiceNumber: 'INV-2026-902', expenseDate: 'Nov 02, 2026', dueDate: 'Nov 17, 2026', paymentDate: 'Nov 16, 2026', amount: 49980, amountPaid: 25390, dueAmount: 24590, status: 'Part Paid', expenditureType: 'Regular', reverseCharge: 'No', groups: ['WOMENS', 'MENS'] }
+  {
+    id: 'A00001',
+    invoiceNumber: 'INV-2026-902',
+    vendorId: 'VND-0001',
+    vendorName: 'ACTIVE FOOT MART',
+    expenseDate: 'Nov 02, 2026',
+    dueDate: 'Nov 17, 2026',
+    paymentDate: 'Nov 16, 2026',
+    amount: 49980.00,
+    amountPaid: 25390.00,
+    dueAmount: 24590.00,
+    subtotal: 47600.00,
+    taxTotal: 2380.00,
+    taxName: 'GST',
+    status: 'Part Paid',
+    isOverdue: true,
+    expenditureType: 'Regular',
+    pettyExpenditure: 'No',
+    acceptanceStatus: '-',
+    emailStatus: 'Not Sent',
+    reverseCharge: 'No',
+    acknowledged: 'Yes',
+    workflowName: '-',
+    currentAssignee: '-',
+    currentStage: '-',
+    currentStatus: 'Pending',
+    scannedDocuments: '-',
+    tags: ['Footwear', 'Inventory'],
+    notes: 'Refrens recreation sample bill with WOMENS and MENS shoes breakdown',
+    groups: [
+      {
+        name: 'WOMENS',
+        items: [
+          { description: 'WOMENS SHOE', hsn: '6404', size: '5', gstRate: 5, quantity: 20, unit: 'PRS', rate: 280, amount: 5600.00, igst: 280.00, total: 5880.00 },
+          { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280, amount: 6720.00, igst: 336.00, total: 7056.00 },
+          { description: 'WOMENS SHOE', hsn: '6404', size: '7', gstRate: 5, quantity: 32, unit: 'PRS', rate: 280, amount: 8960.00, igst: 448.00, total: 9408.00 },
+          { description: 'WOMENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 30, unit: 'PRS', rate: 280, amount: 8400.00, igst: 420.00, total: 8820.00 }
+        ]
+      },
+      {
+        name: 'MENS',
+        items: [
+          { description: 'MENS SHOE', hsn: '6404', size: '7', gstRate: 5, quantity: 4, unit: 'PRS', rate: 280, amount: 1120.00, igst: 56.00, total: 1176.00 },
+          { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280, amount: 2520.00, igst: 126.00, total: 2646.00 },
+          { description: 'MENS SHOE', hsn: '6404', size: '9', gstRate: 5, quantity: 19, unit: 'PRS', rate: 280, amount: 5320.00, igst: 266.00, total: 5586.00 },
+          { description: 'MENS SHOE', hsn: '6404', size: '10', gstRate: 5, quantity: 23, unit: 'PRS', rate: 280, amount: 6440.00, igst: 322.00, total: 6762.00 },
+          { description: 'MENS SHOE', hsn: '6404', size: '11', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280, amount: 2520.00, igst: 126.00, total: 2646.00 }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'A00002',
+    invoiceNumber: 'EBI-2026-441',
+    vendorId: 'VND-0002',
+    vendorName: 'EBI fashion',
+    expenseDate: 'Feb 18, 2026',
+    dueDate: 'Mar 05, 2026',
+    paymentDate: 'Feb 24, 2026',
+    amount: 85004.72,
+    amountPaid: 85004.72,
+    dueAmount: 0.00,
+    subtotal: 72037.90,
+    taxTotal: 12966.82,
+    taxName: 'GST',
+    status: 'Paid',
+    isOverdue: false,
+    expenditureType: 'Regular',
+    pettyExpenditure: 'No',
+    acceptanceStatus: 'Accepted',
+    emailStatus: 'Sent',
+    reverseCharge: 'No',
+    acknowledged: 'Yes',
+    workflowName: '-',
+    currentAssignee: '-',
+    currentStage: '-',
+    currentStatus: 'Approved',
+    scannedDocuments: 'INV_EBI_441.pdf',
+    tags: ['School Uniforms', 'Textiles'],
+    notes: 'Complete standard uniform consignment for academic season',
+    groups: [
+      {
+        name: 'PRIMARY UNIFORMS',
+        items: [
+          { description: 'Checked Cotton Shirts', hsn: '6205', size: '28', gstRate: 18, quantity: 150, unit: 'PCS', rate: 210, amount: 31500.00, igst: 5670.00, total: 37170.00 },
+          { description: 'Navy Blue Skirts/Shorts', hsn: '6204', size: '26', gstRate: 18, quantity: 150, unit: 'PCS', rate: 190, amount: 28500.00, igst: 5130.00, total: 33630.00 }
+        ]
+      },
+      {
+        name: 'ACCESSORIES',
+        items: [
+          { description: 'Custom School Ties', hsn: '6215', size: 'Standard', gstRate: 18, quantity: 150, unit: 'PCS', rate: 45, amount: 6750.00, igst: 1215.00, total: 7965.00 },
+          { description: 'Embroidered School Belt', hsn: '6217', size: '30', gstRate: 18, quantity: 150, unit: 'PCS', rate: 35.25, amount: 5287.90, igst: 951.82, total: 6239.72 }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'A00003',
+    invoiceNumber: 'AML-26-880',
+    vendorId: 'VND-0003',
+    vendorName: 'Arvind Mills Ltd',
+    expenseDate: 'Oct 25, 2026',
+    dueDate: 'Nov 20, 2026',
+    paymentDate: 'Nov 10, 2026',
+    amount: 124500.00,
+    amountPaid: 95000.00,
+    dueAmount: 29500.00,
+    subtotal: 118571.43,
+    taxTotal: 5928.57,
+    taxName: 'GST',
+    status: 'Part Paid',
+    isOverdue: false,
+    expenditureType: 'Regular',
+    pettyExpenditure: 'No',
+    acceptanceStatus: 'Accepted',
+    emailStatus: 'Sent',
+    reverseCharge: 'No',
+    acknowledged: 'Yes',
+    workflowName: '-',
+    currentAssignee: '-',
+    currentStage: '-',
+    currentStatus: 'Pending',
+    scannedDocuments: '-',
+    tags: ['Raw Material', 'Fabric'],
+    notes: 'Bulk fabric material roll delivery for tailoring division',
+    groups: [
+      {
+        name: 'FABRICS',
+        items: [
+          { description: 'Poly-Cotton Shirting Fabric', hsn: '5208', size: 'MTR', gstRate: 5, quantity: 600, unit: 'MTR', rate: 115, amount: 69000.00, igst: 3450.00, total: 72450.00 },
+          { description: 'Heavy Suiting Fabric Navy Blue', hsn: '5515', size: 'MTR', gstRate: 5, quantity: 300, unit: 'MTR', rate: 165.24, amount: 49571.43, igst: 2478.57, total: 52050.00 }
+        ]
+      }
+    ]
+  }
 ];
 
 const INITIAL_PAYOUTS = [
@@ -750,6 +885,335 @@ export default function InvoicingModule({ currentUser }) {
     });
   }, [displayVendors, activeSubTab, vendorStatusFilter, vendorSearchTerm]);
 
+  // ── Computed Purchases Directory & Grouped Items (Batch 7 Purchases Suite) ─
+  const displayPurchases = useMemo(() => {
+    if (purchases && purchases.length > 0) {
+      return purchases.map(b => {
+        let groups = [];
+        try {
+          groups = typeof b.groups === 'string' ? JSON.parse(b.groups || '[]') : (b.groups || []);
+        } catch (e) {
+          groups = [];
+        }
+        let tags = [];
+        try {
+          tags = typeof b.tags === 'string' ? JSON.parse(b.tags || '[]') : (b.tags || []);
+        } catch (e) {
+          tags = [];
+        }
+
+        const amt = Number(b.amount || 0);
+        const paid = Number(b.amount_paid ?? b.amountPaid ?? 0);
+        const due = b.due_amount !== undefined ? Number(b.due_amount) : Math.max(0, amt - paid);
+
+        return {
+          id: b.id,
+          invoiceNumber: b.invoice_number || b.invoiceNumber || '-',
+          vendorId: b.vendor_id || b.vendorId || '',
+          vendorName: b.vendor_name || b.vendorName || 'Supplier',
+          expenseDate: b.expense_date || b.expenseDate || '-',
+          dueDate: b.due_date || b.dueDate || '-',
+          paymentDate: b.payment_date || b.paymentDate || '-',
+          amount: amt,
+          amountPaid: paid,
+          dueAmount: due,
+          subtotal: Number(b.subtotal || amt),
+          taxTotal: Number(b.tax_total ?? b.taxTotal ?? 0),
+          taxName: b.tax_name || b.taxName || 'GST',
+          status: b.status || (due === 0 ? 'Paid' : paid > 0 ? 'Part Paid' : 'Pending'),
+          isOverdue: Boolean(b.isOverdue || (b.status === 'Overdue') || (b.status === 'Part Paid' && b.due_date && new Date(b.due_date) < new Date())),
+          expenditureType: b.expenditure_type || b.expenditureType || 'Regular',
+          pettyExpenditure: b.petty_expenditure || b.pettyExpenditure || 'No',
+          acceptanceStatus: b.acceptance_status || b.acceptanceStatus || '-',
+          emailStatus: b.email_status || b.emailStatus || 'Not Sent',
+          reverseCharge: b.reverse_charge || b.reverseCharge || 'No',
+          acknowledged: b.acknowledged || 'Yes',
+          workflowName: b.workflow_name || b.workflowName || '-',
+          currentAssignee: b.current_assignee || b.currentAssignee || '-',
+          currentStage: b.current_stage || b.currentStage || '-',
+          currentStatus: b.current_status || b.currentStatus || 'Pending',
+          scannedDocuments: b.scanned_documents || b.scannedDocuments || '-',
+          tags,
+          groups,
+          notes: b.notes || ''
+        };
+      });
+    }
+    return INITIAL_PURCHASE_BILLS;
+  }, [purchases]);
+
+  const filteredPurchases = useMemo(() => {
+    return displayPurchases.filter(pb => {
+      // Sub-tabs filtering (Overview, Suggested, Manage Vendors, Scanned Documents, Active, Recurring, Deleted, Vendor Report, Tag-wise Report, Project-wise P&L)
+      if (activeSubTab === 'active' && (pb.status === 'Deleted' || pb.status === 'Archived')) return false;
+      if (activeSubTab === 'deleted' && pb.status !== 'Deleted') return false;
+      if (activeSubTab === 'scanned_documents' && (!pb.scannedDocuments || pb.scannedDocuments === '-')) return false;
+      if (activeSubTab === 'recurring' && pb.expenditureType !== 'Recurring') return false;
+
+      // Status dropdown filter
+      if (statusFilter !== 'All') {
+        if (statusFilter === 'Overdue') {
+          if (!pb.isOverdue && pb.status !== 'Overdue') return false;
+        } else if (pb.status !== statusFilter) {
+          return false;
+        }
+      }
+
+      // Vendor filter
+      if (filterClientVendor !== 'All' && pb.vendorName !== filterClientVendor) {
+        return false;
+      }
+
+      // Expenditure Type filter
+      if (purchaseExpenditureTypeFilter !== 'All' && pb.expenditureType !== purchaseExpenditureTypeFilter) {
+        return false;
+      }
+
+      // Acknowledgement Status filter
+      if (purchaseAcknowledgementFilter !== 'All' && pb.acknowledged !== purchaseAcknowledgementFilter) {
+        return false;
+      }
+
+      // Search term
+      if (searchTerm.trim()) {
+        const term = searchTerm.toLowerCase();
+        const id = (pb.id || '').toLowerCase();
+        const vendor = (pb.vendorName || '').toLowerCase();
+        const invNum = (pb.invoiceNumber || '').toLowerCase();
+        const tags = Array.isArray(pb.tags) ? pb.tags.join(' ').toLowerCase() : '';
+        if (!id.includes(term) && !vendor.includes(term) && !invNum.includes(term) && !tags.includes(term)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [displayPurchases, activeSubTab, statusFilter, filterClientVendor, purchaseExpenditureTypeFilter, purchaseAcknowledgementFilter, searchTerm]);
+
+  const purchaseMetrics = useMemo(() => {
+    const totalAmount = displayPurchases.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+    const totalPaid = displayPurchases.reduce((acc, p) => acc + (Number(p.amountPaid) || 0), 0);
+    const totalDue = displayPurchases.reduce((acc, p) => acc + (Number(p.dueAmount) || 0), 0);
+    const totalOverdue = displayPurchases.filter(p => p.isOverdue || p.status === 'Overdue').reduce((acc, p) => acc + (Number(p.dueAmount || p.amount) || 0), 0);
+
+    return {
+      totalAmount,
+      totalPaid,
+      totalDue,
+      totalOverdue,
+      count: displayPurchases.length
+    };
+  }, [displayPurchases]);
+
+  const toggleSelectAllPurchases = () => {
+    if (selectedPurchaseIds.size === filteredPurchases.length) {
+      setSelectedPurchaseIds(new Set());
+    } else {
+      setSelectedPurchaseIds(new Set(filteredPurchases.map(p => p.id)));
+    }
+  };
+
+  const toggleExpandAllPurchases = () => {
+    if (expandedPurchaseIds.size === filteredPurchases.length) {
+      setExpandedPurchaseIds(new Set());
+    } else {
+      setExpandedPurchaseIds(new Set(filteredPurchases.map(p => p.id)));
+    }
+  };
+
+  const handleOpenAddPurchase = () => {
+    setEditingPurchase(null);
+    setPurchaseFormData({
+      vendor_name: displayVendors[0]?.name || 'ACTIVE FOOT MART',
+      vendor_id: displayVendors[0]?.id || 'VND-0001',
+      invoice_number: `INV-2026-${Math.floor(100 + Math.random() * 900)}`,
+      expense_date: new Date().toISOString().split('T')[0],
+      due_date: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],
+      payment_date: '',
+      status: 'Part Paid',
+      expenditure_type: 'Regular',
+      petty_expenditure: 'No',
+      reverse_charge: 'No',
+      acknowledged: 'Yes',
+      notes: '',
+      tags: ['Footwear', 'Inventory'],
+      amount_paid: 0,
+      groups: [
+        {
+          name: 'WOMENS',
+          items: [
+            { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280 }
+          ]
+        },
+        {
+          name: 'MENS',
+          items: [
+            { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280 }
+          ]
+        }
+      ]
+    });
+    setPurchaseModalOpen(true);
+  };
+
+  const handleOpenEditPurchase = (pb) => {
+    setEditingPurchase(pb);
+    setPurchaseFormData({
+      vendor_name: pb.vendorName || pb.vendor_name || '',
+      vendor_id: pb.vendorId || pb.vendor_id || '',
+      invoice_number: pb.invoiceNumber || pb.invoice_number || '',
+      expense_date: pb.expenseDate || pb.expense_date || '',
+      due_date: pb.dueDate || pb.due_date || '',
+      payment_date: pb.paymentDate || pb.payment_date || '',
+      status: pb.status || 'Part Paid',
+      expenditure_type: pb.expenditureType || pb.expenditure_type || 'Regular',
+      petty_expenditure: pb.pettyExpenditure || pb.petty_expenditure || 'No',
+      reverse_charge: pb.reverseCharge || pb.reverse_charge || 'No',
+      acknowledged: pb.acknowledged || 'Yes',
+      notes: pb.notes || '',
+      tags: Array.isArray(pb.tags) ? pb.tags : [],
+      amount_paid: pb.amountPaid ?? pb.amount_paid ?? 0,
+      groups: Array.isArray(pb.groups) && pb.groups.length > 0 ? pb.groups : [
+        {
+          name: 'ITEMS',
+          items: [
+            { description: 'Supplies Item', hsn: '6404', size: 'Standard', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+          ]
+        }
+      ]
+    });
+    setPurchaseModalOpen(true);
+  };
+
+  const handleSavePurchase = async (e) => {
+    e.preventDefault();
+    try {
+      let subtotal = 0;
+      let taxTotal = 0;
+      (purchaseFormData.groups || []).forEach(g => {
+        (g.items || []).forEach(it => {
+          const qty = Number(it.quantity) || 0;
+          const rate = Number(it.rate) || 0;
+          const gst = Number(it.gstRate) || 0;
+          const itemAmount = qty * rate;
+          const itemTax = itemAmount * (gst / 100);
+          subtotal += itemAmount;
+          taxTotal += itemTax;
+        });
+      });
+      const grandTotal = subtotal + taxTotal;
+      const paid = Number(purchaseFormData.amount_paid) || 0;
+      const due = Math.max(0, grandTotal - paid);
+      const computedStatus = due === 0 ? 'Paid' : paid > 0 ? 'Part Paid' : 'Pending';
+
+      const payload = {
+        ...purchaseFormData,
+        amount: grandTotal,
+        amount_paid: paid,
+        due_amount: due,
+        subtotal,
+        tax_total: taxTotal,
+        status: purchaseFormData.status || computedStatus
+      };
+
+      if (editingPurchase) {
+        const updated = await mockApi.updatePurchase(editingPurchase.id, payload);
+        setPurchases(prev => prev.map(p => p.id === editingPurchase.id ? { ...p, ...updated } : p));
+        showToast(`Purchase bill #${editingPurchase.id} updated successfully.`);
+      } else {
+        const created = await mockApi.addPurchase(payload);
+        setPurchases(prev => [created, ...prev]);
+        showToast(`New purchase bill #${created.id} recorded successfully.`);
+      }
+      setPurchaseModalOpen(false);
+    } catch (err) {
+      showToast(err.message || 'Failed to save purchase bill');
+    }
+  };
+
+  const handleMarkPaidPurchase = async (pb) => {
+    try {
+      const payload = {
+        amount_paid: pb.amount,
+        due_amount: 0,
+        status: 'Paid',
+        payment_date: new Date().toISOString().split('T')[0]
+      };
+      await mockApi.updatePurchase(pb.id, payload);
+      setPurchases(prev => prev.map(p => p.id === pb.id ? { ...p, ...payload } : p));
+      showToast(`Purchase bill #${pb.id} marked as fully Paid.`);
+    } catch (err) {
+      showToast(err.message || 'Failed to update payment status');
+    }
+  };
+
+  const handleDeletePurchase = async (pb) => {
+    try {
+      await mockApi.deletePurchase(pb.id, false);
+      setPurchases(prev => prev.map(p => p.id === pb.id ? { ...p, status: 'Deleted' } : p));
+      showToast(`Purchase bill #${pb.id} marked as deleted.`);
+      if (quickPreviewPurchase?.id === pb.id) setQuickPreviewPurchase(null);
+    } catch (err) {
+      showToast(err.message || 'Failed to delete purchase bill');
+    }
+  };
+
+  const handleDuplicatePurchase = async (pb) => {
+    try {
+      const payload = {
+        ...pb,
+        id: undefined,
+        invoice_number: `${pb.invoiceNumber || 'INV'}-COPY`,
+        expense_date: new Date().toISOString().split('T')[0],
+        status: 'Part Paid',
+        amount_paid: 0,
+        due_amount: pb.amount
+      };
+      const created = await mockApi.addPurchase(payload);
+      setPurchases(prev => [created, ...prev]);
+      showToast(`Duplicated purchase bill created as #${created.id}.`);
+    } catch (err) {
+      showToast(err.message || 'Failed to duplicate purchase bill');
+    }
+  };
+
+  const handleExportPurchasesCSV = () => {
+    const targets = selectedPurchaseIds.size > 0
+      ? filteredPurchases.filter(p => selectedPurchaseIds.has(p.id))
+      : filteredPurchases;
+
+    if (targets.length === 0) {
+      showToast('No purchase bills to export.');
+      return;
+    }
+
+    const headers = ['ID', 'Expense Date', 'Invoice #', 'Vendor', 'Amount (INR)', 'Paid (INR)', 'Due (INR)', 'Status', 'Payment Date', 'Expenditure Type', 'Reverse Charge', 'Groups'];
+    const rows = targets.map(p => [
+      p.id,
+      p.expenseDate,
+      `"${p.invoiceNumber}"`,
+      `"${p.vendorName}"`,
+      p.amount,
+      p.amountPaid,
+      p.dueAmount,
+      p.status,
+      p.paymentDate,
+      p.expenditureType,
+      p.reverseCharge,
+      `"${p.groups.map(g => g.name).join(', ')}"`
+    ]);
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `Purchases_Refrens_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast(`Exported ${targets.length} purchase bills to CSV.`);
+  };
+
   const toggleSelectVendor = (id) => {
     setSelectedVendorIds(prev => {
       const next = new Set(prev);
@@ -922,6 +1386,67 @@ export default function InvoicingModule({ currentUser }) {
     });
   };
 
+  // ── Batch 7: Purchases & Expenses Register & Grouped Items State (PDF Pages 13-16) ──
+  const [purchases, setPurchases] = useState([]);
+  const [selectedPurchaseIds, setSelectedPurchaseIds] = useState(new Set());
+  const [expandedPurchaseIds, setExpandedPurchaseIds] = useState(new Set());
+  const [activeActionMenuPurchaseId, setActiveActionMenuPurchaseId] = useState(null);
+  const [quickPreviewPurchase, setQuickPreviewPurchase] = useState(null);
+  const [showPurchaseSummary, setShowPurchaseSummary] = useState(true);
+  const [showPurchaseGraph, setShowPurchaseGraph] = useState(false);
+  const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
+  const [editingPurchase, setEditingPurchase] = useState(null);
+  const [purchaseExpenditureTypeFilter, setPurchaseExpenditureTypeFilter] = useState('All');
+  const [purchaseAcknowledgementFilter, setPurchaseAcknowledgementFilter] = useState('All');
+  const [purchaseFormData, setPurchaseFormData] = useState({
+    vendor_name: '',
+    vendor_id: '',
+    invoice_number: '',
+    expense_date: new Date().toISOString().split('T')[0],
+    due_date: '',
+    payment_date: '',
+    status: 'Part Paid',
+    expenditure_type: 'Regular',
+    petty_expenditure: 'No',
+    reverse_charge: 'No',
+    acknowledged: 'Yes',
+    notes: '',
+    tags: ['Footwear', 'Inventory'],
+    amount_paid: 0,
+    groups: [
+      {
+        name: 'WOMENS',
+        items: [
+          { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280 }
+        ]
+      },
+      {
+        name: 'MENS',
+        items: [
+          { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280 }
+        ]
+      }
+    ]
+  });
+
+  const toggleSelectPurchase = (id) => {
+    setSelectedPurchaseIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleExpandPurchase = (id) => {
+    setExpandedPurchaseIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   // Collapsible cards for all sections
   const [showQuoteGraph, setShowQuoteGraph] = useState(true);
   const [showProformaSummary, setShowProformaSummary] = useState(true);
@@ -1027,14 +1552,15 @@ export default function InvoicingModule({ currentUser }) {
     try {
       const uId = currentUser?.id;
       const role = currentUser?.role;
-      const [statsData, quotesData, proformaData, invsData, paysData, clientsData, vendorsData] = await Promise.all([
+      const [statsData, quotesData, proformaData, invsData, paysData, clientsData, vendorsData, purchasesData] = await Promise.all([
         mockApi.getCFOAnalytics({ forceRefresh: force }).catch(() => null),
         mockApi.getQuotations({ forceRefresh: force }),
         mockApi.getProformaInvoices({ forceRefresh: force }),
         mockApi.getInvoices({ forceRefresh: force }),
         mockApi.getPayments({ forceRefresh: force }),
         mockApi.getClients({ forceRefresh: force }).catch(() => []),
-        mockApi.getVendors({ forceRefresh: force }).catch(() => [])
+        mockApi.getVendors({ forceRefresh: force }).catch(() => []),
+        mockApi.getPurchases({ forceRefresh: force }).catch(() => [])
       ]);
 
       setStats(statsData?.summary || { totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0 });
@@ -1044,6 +1570,7 @@ export default function InvoicingModule({ currentUser }) {
       setPayments(paysData || []);
       setClients(clientsData || []);
       setVendors(vendorsData || []);
+      setPurchases(purchasesData || []);
     } catch (e) {
       console.error("Failed loading invoicing suite data", e);
     } finally {
@@ -1662,15 +2189,15 @@ export default function InvoicingModule({ currentUser }) {
       case 'payments':
         return { label: 'Payment Receipts', count: payments.length, group: 'Sales & Invoices' };
       case 'vendors':
-        return { label: 'Vendors & Suppliers', count: INITIAL_VENDORS.length, group: 'Purchases & Expenses' };
+        return { label: 'Vendors & Suppliers', count: displayVendors.length, group: 'Purchases & Expenses' };
       case 'purchases':
-        return { label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, group: 'Purchases & Expenses' };
+        return { label: 'Purchases & Expenses', count: displayPurchases.length, group: 'Purchases & Expenses' };
       case 'payouts':
         return { label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, group: 'Purchases & Expenses' };
       default:
         return { label: 'Financials', count: 0, group: 'Sales & Invoices' };
     }
-  }, [activeTab, displayClients, quotations, proformaInvoices, invoices, payments]);
+  }, [activeTab, displayClients, displayVendors, displayPurchases, quotations, proformaInvoices, invoices, payments]);
 
   const activeSubTabsList = SUB_TABS_CONFIG[activeTab] || [];
 
@@ -1678,14 +2205,14 @@ export default function InvoicingModule({ currentUser }) {
     if (['vendors', 'purchases', 'payouts'].includes(activeTab)) {
       return [
         { value: 'All', label: 'Vendor: All' },
-        ...INITIAL_VENDORS.map(v => ({ value: v.name, label: v.name }))
+        ...displayVendors.map(v => ({ value: v.name, label: v.name }))
       ];
     }
     return [
       { value: 'All', label: 'Client: All' },
       ...displayClients.map(c => ({ value: c.name, label: c.name }))
     ];
-  }, [activeTab, displayClients]);
+  }, [activeTab, displayVendors, displayClients]);
 
   const contactOptions = useMemo(() => {
     const contactsSet = new Set();
@@ -1831,7 +2358,7 @@ export default function InvoicingModule({ currentUser }) {
               <div className={cn("space-y-0.5 mt-0.5", !sidebarCollapsed ? "ml-2.5 pl-2 border-l border-white/[0.1]" : "")}>
                 {[
                   { id: 'vendors', label: 'Vendors & Suppliers', count: displayVendors.length, icon: Building2 },
-                  { id: 'purchases', label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, icon: ShoppingBag },
+                  { id: 'purchases', label: 'Purchases & Expenses', count: displayPurchases.length, icon: ShoppingBag },
                   { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
                 ].map(sub => {
                   const Icon = sub.icon;
@@ -1953,7 +2480,7 @@ export default function InvoicingModule({ currentUser }) {
                   <div className="space-y-1">
                     {[
                       { id: 'vendors', label: 'Vendors & Suppliers', count: displayVendors.length, icon: Building2 },
-                      { id: 'purchases', label: 'Purchases & Expenses', count: INITIAL_PURCHASE_BILLS.length, icon: ShoppingBag },
+                      { id: 'purchases', label: 'Purchases & Expenses', count: displayPurchases.length, icon: ShoppingBag },
                       { id: 'payouts', label: 'Payout Receipts', count: INITIAL_PAYOUTS.length, icon: CreditCard }
                     ].map(sub => (
                       <button
@@ -2037,6 +2564,10 @@ export default function InvoicingModule({ currentUser }) {
                       handleOpenPayModal(null);
                     } else if (activeTab === 'clients') {
                       handleOpenAddClient();
+                    } else if (activeTab === 'vendors') {
+                      handleOpenAddVendor();
+                    } else if (activeTab === 'purchases') {
+                      handleOpenAddPurchase();
                     } else if (activeTab === 'quotes') {
                       handleCreateDocument('quote');
                     } else if (activeTab === 'proforma') {
@@ -2184,6 +2715,47 @@ export default function InvoicingModule({ currentUser }) {
                         <div className="text-[10px] text-white/40 font-normal">Record receipt against an invoice</div>
                       </div>
                     </button>
+                    <div className="my-1 border-t border-white/10" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleOpenAddVendor();
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'vendors' ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "text-white/80 hover:text-emerald-300 hover:bg-emerald-500/15"
+                      )}
+                    >
+                      <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <div>
+                        <div className="text-emerald-300 font-black flex items-center gap-1.5">
+                          <span>Vendor / Supplier</span>
+                          {activeTab === 'vendors' && <span className="text-[9px] bg-emerald-500/30 text-emerald-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Add raw material or goods supplier</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateMenuOpen(false);
+                        handleOpenAddPurchase();
+                      }}
+                      className={cn(
+                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
+                        activeTab === 'purchases' ? "bg-teal-500/20 text-teal-300 border border-teal-500/30" : "text-white/80 hover:text-teal-300 hover:bg-teal-500/15"
+                      )}
+                    >
+                      <ShoppingBag className="w-4 h-4 text-teal-400 shrink-0" />
+                      <div>
+                        <div className="text-teal-300 font-black flex items-center gap-1.5">
+                          <span>Purchase / Expense Bill</span>
+                          {activeTab === 'purchases' && <span className="text-[9px] bg-teal-500/30 text-teal-200 px-1 rounded font-normal">Active</span>}
+                        </div>
+                        <div className="text-[10px] text-white/40 font-normal">Record bill with Men/Women grouped items</div>
+                      </div>
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -2250,8 +2822,41 @@ export default function InvoicingModule({ currentUser }) {
               />
             </div>
 
+            {/* Batch 7: Purchases Specific Filters (PDF Page 16) */}
+            {activeTab === 'purchases' && (
+              <>
+                <div className="w-40">
+                  <AestheticSelect
+                    value={purchaseExpenditureTypeFilter}
+                    onChange={setPurchaseExpenditureTypeFilter}
+                    options={[
+                      { value: 'All', label: 'Expenditure Type: All' },
+                      { value: 'Regular', label: 'Regular' },
+                      { value: 'Petty', label: 'Petty Expenditure' },
+                      { value: 'Recurring', label: 'Recurring' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
+                  />
+                </div>
+                <div className="w-48">
+                  <AestheticSelect
+                    value={purchaseAcknowledgementFilter}
+                    onChange={setPurchaseAcknowledgementFilter}
+                    options={[
+                      { value: 'All', label: 'Acknowledgement Status: All' },
+                      { value: 'Yes', label: 'Acknowledged' },
+                      { value: 'No', label: 'Pending Acknowledgement' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
+                  />
+                </div>
+              </>
+            )}
+
             {/* Reset Button */}
-            {(statusFilter !== 'All' || filterClientVendor !== 'All' || filterContact !== 'All' || filterDateRange !== 'All' || searchTerm) && (
+            {(statusFilter !== 'All' || filterClientVendor !== 'All' || filterContact !== 'All' || filterDateRange !== 'All' || purchaseExpenditureTypeFilter !== 'All' || purchaseAcknowledgementFilter !== 'All' || searchTerm) && (
               <button
                 type="button"
                 onClick={() => {
@@ -2259,6 +2864,8 @@ export default function InvoicingModule({ currentUser }) {
                   setFilterClientVendor('All');
                   setFilterContact('All');
                   setFilterDateRange('All');
+                  setPurchaseExpenditureTypeFilter('All');
+                  setPurchaseAcknowledgementFilter('All');
                   setSearchTerm('');
                 }}
                 className="px-2.5 py-1.5 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 font-bold flex items-center gap-1 cursor-pointer transition-colors"
@@ -6704,78 +7311,915 @@ export default function InvoicingModule({ currentUser }) {
         </div>
       )}
 
-      {/* ── 6. Purchases & Expenses Register Shell (PDF Pages 13-15, Full in Batch 7) ─ */}
+      {/* ── 6. Purchases & Expenses Register (PDF Pages 13-16, Refrens Suite Batch 7) ─ */}
       {activeTab === 'purchases' && (
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
-            <div className="flex items-center gap-2 text-xs text-white/60">
-              <span>Showing <strong className="text-white font-mono font-bold">1 to {INITIAL_PURCHASE_BILLS.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{INITIAL_PURCHASE_BILLS.length}</strong> Purchase Bills</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-emerald-400/80 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Batch 7: Grouped Items Engine (Men/Women)</span>
-              </span>
-            </div>
+        <div className="space-y-4">
+
+          {/* ── 6.1 Collapsible Purchases and Expenses Summary Accordion (PDF Page 14) ── */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl backdrop-blur-2xl">
+            <button
+              type="button"
+              onClick={() => setShowPurchaseSummary(prev => !prev)}
+              className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-2">
+                <ChevronDown className={cn("w-4 h-4 text-emerald-400 transition-transform duration-200", !showPurchaseSummary && "-rotate-90 text-gray-500")} />
+                <span className="text-xs font-black uppercase tracking-wider text-white">Purchases and Expenses Summary</span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                  {purchaseMetrics.count} Bills
+                </span>
+              </div>
+              <div className="flex items-center gap-4 text-xs font-mono">
+                <span className="text-gray-400">Total: <strong className="text-white">{formatINR(purchaseMetrics.totalAmount)}</strong></span>
+                <span className="text-gray-400 hidden sm:inline">Due: <strong className="text-amber-400">{formatINR(purchaseMetrics.totalDue)}</strong></span>
+              </div>
+            </button>
+
+            {showPurchaseSummary && (
+              <div className="p-4 pt-1 border-t border-white/[0.06] grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
+                  <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Total Expenses</div>
+                  <div className="text-base sm:text-lg font-mono font-black text-white mt-1">{formatINR(purchaseMetrics.totalAmount)}</div>
+                  <div className="text-[10px] text-emerald-400 mt-0.5">All vendor consignments</div>
+                </div>
+                <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
+                  <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Total Paid</div>
+                  <div className="text-base sm:text-lg font-mono font-black text-emerald-400 mt-1">{formatINR(purchaseMetrics.totalPaid)}</div>
+                  <div className="text-[10px] text-gray-400 mt-0.5">Disbursed to suppliers</div>
+                </div>
+                <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
+                  <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Outstanding Due</div>
+                  <div className="text-base sm:text-lg font-mono font-black text-amber-400 mt-1">{formatINR(purchaseMetrics.totalDue)}</div>
+                  <div className="text-[10px] text-amber-400/80 mt-0.5">Remaining payable balance</div>
+                </div>
+                <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
+                  <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Overdue Bills</div>
+                  <div className="text-base sm:text-lg font-mono font-black text-rose-400 mt-1">{formatINR(purchaseMetrics.totalOverdue)}</div>
+                  <div className="text-[10px] text-rose-400/80 mt-0.5">Pending past payment terms</div>
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-white/5">
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-3 px-3 w-10 text-center">#</th>
-                  <th className="py-3 px-3">Expense Date</th>
-                  <th className="py-3 px-3">Invoice #</th>
-                  <th className="py-3 px-4">Vendor</th>
-                  <th className="py-3 px-3 text-right">Amount</th>
-                  <th className="py-3 px-3 text-center">Status</th>
-                  <th className="py-3 px-3">Due Date</th>
-                  <th className="py-3 px-3 text-center">Item Groups</th>
-                  <th className="py-3 px-3 text-center">Reverse Charge</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.04]">
-                {INITIAL_PURCHASE_BILLS.map((pb, idx) => (
-                  <tr key={pb.id} className="hover:bg-white/[0.02] transition-colors group">
-                    <td className="py-3 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
-                    <td className="py-3 px-3 text-gray-300 font-medium whitespace-nowrap">{pb.expenseDate}</td>
-                    <td className="py-3 px-3 font-mono font-bold text-emerald-400">{pb.invoiceNumber}</td>
-                    <td className="py-3 px-4 font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
-                      {pb.vendorName}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono font-black text-white">{formatINR(pb.amount)}</td>
-                    <td className="py-3 px-3 text-center">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                        {pb.status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-gray-400 whitespace-nowrap">{pb.dueDate}</td>
-                    <td className="py-3 px-3 text-center">
-                      <div className="flex items-center justify-center gap-1">
-                        {pb.groups.map(g => (
-                          <span key={g} className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                            {g}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-center text-gray-400">{pb.reverseCharge}</td>
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-1.5 text-xs text-gray-400">
-                        <button className="px-2 py-1 rounded-lg hover:bg-white/10 text-white font-semibold transition-colors cursor-pointer">
-                          Quick Preview
-                        </button>
-                        <button className="p-1 rounded-lg hover:bg-white/10 text-emerald-400 transition-colors cursor-pointer" title="Edit">
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* ── 6.2 Collapsible Purchases and Expenses Graph Accordion (PDF Page 14) ── */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl backdrop-blur-2xl">
+            <button
+              type="button"
+              onClick={() => setShowPurchaseGraph(prev => !prev)}
+              className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-2">
+                <ChevronDown className={cn("w-4 h-4 text-emerald-400 transition-transform duration-200", !showPurchaseGraph && "-rotate-90 text-gray-500")} />
+                <span className="text-xs font-black uppercase tracking-wider text-white">Purchases and Expenses Graph</span>
+              </div>
+              <span className="text-[10px] text-gray-400 font-mono">Monthly Outward Volume &amp; Vendor Analytics</span>
+            </button>
+
+            {showPurchaseGraph && (
+              <div className="p-4 pt-1 border-t border-white/[0.06]">
+                <RefrensFinancialGraph
+                  title="Purchases &amp; Expenses Outflow"
+                  invoices={displayPurchases.map(p => ({
+                    invoice_date: p.expenseDate,
+                    created_at: p.expenseDate,
+                    grand_total: p.amount,
+                    paid_amount: p.amountPaid,
+                    status: p.status
+                  }))}
+                />
+              </div>
+            )}
           </div>
+
+          {/* ── 6.3 Refrens Eagle Banner (PDF Page 14 & 15) ────────────────────────── */}
+          <div className="bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-blue-950/20 border border-purple-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-8 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 font-bold shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="font-bold text-white tracking-tight">Refrens Eagle: </span>
+                <span className="text-purple-200/90 font-medium">Automatically Capture Bills from WhatsApp &amp; Email - Just review &amp; save. No manual typing or uploading!</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => showToast('Refrens Eagle WhatsApp forwarding gateway is active for murugan@enterprises.in')}
+              className="px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 font-bold text-[11px] whitespace-nowrap transition-colors cursor-pointer"
+            >
+              Configure WhatsApp &amp; Email
+            </button>
+          </div>
+
+          {/* ── 6.4 Purchases & Expenses Register Table Container ──────────────────── */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
+            
+            {/* Top Stats Bar & Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+              <div className="flex items-center gap-2 text-xs text-white/60">
+                <span>
+                  Showing <strong className="text-white font-mono font-bold">1 to {filteredPurchases.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{displayPurchases.length}</strong> Purchase and Expense
+                </span>
+                {selectedPurchaseIds.size > 0 && (
+                  <span className="ml-2 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[11px] border border-emerald-500/40">
+                    {selectedPurchaseIds.size} Selected
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportPurchasesCSV}
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Download As</span>
+                  <ChevronDown className="w-3 h-3 text-white/40" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleExpandAllPurchases}
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Expand / collapse all line item drawers"
+                >
+                  {expandedPurchaseIds.size === filteredPurchases.length ? (
+                    <>
+                      <Minus className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Collapse All Items</span>
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Expand All Items</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenAddPurchase}
+                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Add Expense</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 26-Column Refrens Purchases Table (PDF Page 13) */}
+            <div className="overflow-x-auto rounded-2xl border border-white/5 relative">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px] whitespace-nowrap">
+                    <th className="py-3 px-3 w-10 text-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedPurchaseIds.size > 0 && selectedPurchaseIds.size === filteredPurchases.length}
+                        onChange={toggleSelectAllPurchases}
+                        className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/20 cursor-pointer"
+                      />
+                    </th>
+                    <th className="py-3 px-2 text-center w-8">#</th>
+                    <th className="py-3 px-3">Expense Date ↑ ∇</th>
+                    <th className="py-3 px-3 text-center">+ Expand Line Items</th>
+                    <th className="py-3 px-3">Invoice # ↑ ∇</th>
+                    <th className="py-3 px-4">Vendor ∇</th>
+                    <th className="py-3 px-3 text-right">Amount ↑ ∇</th>
+                    <th className="py-3 px-3 text-center">Status ∇</th>
+                    <th className="py-3 px-3">Payment Date ↑ ∇</th>
+                    <th className="py-3 px-3">Expenditure ID ∇</th>
+                    <th className="py-3 px-3">Created At ↓ ∇</th>
+                    <th className="py-3 px-3 text-center">Acknowledged ∇</th>
+                    <th className="py-3 px-3 text-center">Petty Expenditure ∇</th>
+                    <th className="py-3 px-3 text-center">Acceptance Status ∇</th>
+                    <th className="py-3 px-3 text-center">Email Vendor</th>
+                    <th className="py-3 px-3 text-center">Reverse Charge ∇</th>
+                    <th className="py-3 px-3 text-right">Sub Total ↑ ∇</th>
+                    <th className="py-3 px-3 text-right">Expenditure Amount in INR</th>
+                    <th className="py-3 px-3">Tags ∇</th>
+                    <th className="py-3 px-3 text-center">Scanned Documents</th>
+                    <th className="py-3 px-3 text-center">Workflow Name</th>
+                    <th className="py-3 px-3 text-center">Current Assignee</th>
+                    <th className="py-3 px-3 text-center">Current Stage</th>
+                    <th className="py-3 px-3 text-center">Current Status</th>
+                    <th className="py-3 px-3 text-center">Tax Name</th>
+                    <th className="py-3 px-3 text-center sticky right-0 bg-[#0c0d15] z-20 shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px]">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.04]">
+                  {filteredPurchases.length === 0 ? (
+                    <tr>
+                      <td colSpan={26} className="py-12 text-center text-gray-500">
+                        <ShoppingBag className="w-10 h-10 mx-auto text-gray-600 mb-2 opacity-50" />
+                        <div className="text-sm font-semibold text-gray-400">No purchases or expense bills found</div>
+                        <div className="text-xs text-gray-600 mt-1">Try adjusting your filters or record a new expense bill.</div>
+                        <button
+                          type="button"
+                          onClick={handleOpenAddPurchase}
+                          className="mt-3 px-3.5 py-1.5 rounded-xl bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold hover:bg-emerald-400/30 cursor-pointer inline-flex items-center gap-1.5"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Record First Expense</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredPurchases.map((pb, idx) => {
+                      const isExpanded = expandedPurchaseIds.has(pb.id);
+                      const isSelected = selectedPurchaseIds.has(pb.id);
+
+                      return (
+                        <React.Fragment key={pb.id}>
+                          <tr className={cn(
+                            "hover:bg-white/[0.02] transition-colors group",
+                            isSelected && "bg-emerald-500/[0.06]"
+                          )}>
+                            {/* Checkbox */}
+                            <td className="py-3.5 px-3 text-center">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectPurchase(pb.id)}
+                                className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/20 cursor-pointer"
+                              />
+                            </td>
+
+                            {/* # Index */}
+                            <td className="py-3.5 px-2 text-center text-gray-500 font-mono font-medium">{idx + 1}</td>
+
+                            {/* Expense Date */}
+                            <td className="py-3.5 px-3 text-gray-300 font-medium whitespace-nowrap">{pb.expenseDate}</td>
+
+                            {/* + Expand Toggle */}
+                            <td className="py-3.5 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() => toggleExpandPurchase(pb.id)}
+                                className={cn(
+                                  "w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs transition-colors cursor-pointer mx-auto",
+                                  isExpanded ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-white/[0.04] text-gray-400 hover:text-white hover:bg-white/10"
+                                )}
+                                title={isExpanded ? "Collapse items breakdown" : "Expand items breakdown (Men/Women sections)"}
+                              >
+                                {isExpanded ? <Minus className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                              </button>
+                            </td>
+
+                            {/* Invoice # */}
+                            <td className="py-3.5 px-3 font-mono font-bold text-emerald-400 whitespace-nowrap">
+                              {pb.invoiceNumber}
+                            </td>
+
+                            {/* Vendor */}
+                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const vMatch = displayVendors.find(v => v.name.toLowerCase() === pb.vendorName.toLowerCase() || v.id === pb.vendorId);
+                                  if (vMatch) handleOpenVendorDrawer(vMatch);
+                                  else showToast(`Vendor profile for ${pb.vendorName}`);
+                                }}
+                                className="hover:underline text-left cursor-pointer"
+                              >
+                                {pb.vendorName}
+                              </button>
+                            </td>
+
+                            {/* Amount */}
+                            <td className="py-3.5 px-3 text-right font-mono font-black text-white whitespace-nowrap">
+                              {formatINR(pb.amount)}
+                            </td>
+
+                            {/* Status (with Due Date Underneath per PDF Page 13) */}
+                            <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                              <div className="flex flex-col items-center gap-0.5">
+                                <div className="flex items-center gap-1">
+                                  <span className={cn(
+                                    "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                                    pb.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
+                                    pb.isOverdue || pb.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
+                                    pb.status === 'Part Paid' ? "bg-blue-500/20 text-blue-300 border-blue-500/30" :
+                                    "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                                  )}>
+                                    {pb.status}
+                                  </span>
+                                  {pb.isOverdue && (
+                                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-600/30 text-rose-200 border border-rose-500/40">
+                                      Overdue
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[10px] text-gray-400 font-normal">
+                                  Due on {pb.dueDate}
+                                </span>
+                              </div>
+                            </td>
+
+                            {/* Payment Date */}
+                            <td className="py-3.5 px-3 text-gray-300 font-medium whitespace-nowrap">{pb.paymentDate || '-'}</td>
+
+                            {/* Expenditure ID */}
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <div className="font-mono font-bold text-white text-xs">#{pb.id}</div>
+                              <div className="text-[10px] text-gray-500">Created on {pb.expenseDate}</div>
+                            </td>
+
+                            {/* Created At */}
+                            <td className="py-3.5 px-3 text-gray-400 whitespace-nowrap">{pb.expenseDate}</td>
+
+                            {/* Acknowledged */}
+                            <td className="py-3.5 px-3 text-center">
+                              <span className="inline-flex items-center justify-center p-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" title="Acknowledged">
+                                <FileCheck className="w-3.5 h-3.5" />
+                              </span>
+                            </td>
+
+                            {/* Petty Expenditure */}
+                            <td className="py-3.5 px-3 text-center text-gray-400">{pb.pettyExpenditure || 'No'}</td>
+
+                            {/* Acceptance Status */}
+                            <td className="py-3.5 px-3 text-center text-gray-400">{pb.acceptanceStatus || '-'}</td>
+
+                            {/* Email Vendor */}
+                            <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                              {pb.emailStatus === 'Sent' ? (
+                                <span className="text-emerald-400 font-medium flex items-center justify-center gap-1">
+                                  <Check className="w-3 h-3" />
+                                  <span>Sent</span>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    showToast(`Expense statement dispatched to ${pb.vendorName}`);
+                                  }}
+                                  className="text-gray-400 hover:text-emerald-300 font-medium cursor-pointer"
+                                >
+                                  Not Sent <span className="text-emerald-400 underline">(Send)</span>
+                                </button>
+                              )}
+                            </td>
+
+                            {/* Reverse Charge */}
+                            <td className="py-3.5 px-3 text-center text-gray-400">{pb.reverseCharge || 'No'}</td>
+
+                            {/* Sub Total */}
+                            <td className="py-3.5 px-3 text-right font-mono text-gray-300 whitespace-nowrap">
+                              {formatINR(pb.subtotal || pb.amount)}
+                            </td>
+
+                            {/* Expenditure Amount in INR */}
+                            <td className="py-3.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
+                              {formatINR(pb.amount)}
+                            </td>
+
+                            {/* Tags */}
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <div className="flex items-center gap-1">
+                                {(pb.tags || []).map(t => (
+                                  <span key={t} className="px-1.5 py-0.5 rounded text-[10px] bg-white/5 border border-white/10 text-gray-300">
+                                    {t}
+                                  </span>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => showToast(`Add tags to purchase bill #${pb.id}`)}
+                                  className="text-[10px] text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
+                                >
+                                  + Add Tags
+                                </button>
+                              </div>
+                            </td>
+
+                            {/* Scanned Documents */}
+                            <td className="py-3.5 px-3 text-center text-gray-400 whitespace-nowrap">
+                              {pb.scannedDocuments && pb.scannedDocuments !== '-' ? (
+                                <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono">
+                                  {pb.scannedDocuments}
+                                </span>
+                              ) : '-'}
+                            </td>
+
+                            {/* Workflow Name */}
+                            <td className="py-3.5 px-3 text-center text-gray-500">{pb.workflowName || '-'}</td>
+
+                            {/* Current Assignee */}
+                            <td className="py-3.5 px-3 text-center text-gray-500">{pb.currentAssignee || '-'}</td>
+
+                            {/* Current Stage */}
+                            <td className="py-3.5 px-3 text-center text-gray-500">{pb.currentStage || '-'}</td>
+
+                            {/* Current Status */}
+                            <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                              <span className={cn(
+                                "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                                pb.currentStatus === 'Approved' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-amber-500/20 text-amber-300 border-amber-500/30"
+                              )}>
+                                {pb.currentStatus || 'Pending'}
+                              </span>
+                            </td>
+
+                            {/* Tax Name */}
+                            <td className="py-3.5 px-3 text-center font-mono text-gray-400">{pb.taxName || 'GST'}</td>
+
+                            {/* ── Sticky Right Action Column (Zero Overlap) ─────────── */}
+                            <td className="py-3.5 px-3 text-center sticky right-0 bg-[#0c0d15] group-hover:bg-[#141522] transition-colors z-20 shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px] whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1 text-gray-400 relative">
+                                
+                                {/* Quick Preview shortcut */}
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickPreviewPurchase(pb)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-white hover:text-emerald-300 transition-colors cursor-pointer"
+                                  title="Quick Preview (PDF Page 14)"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* Open Full View shortcut */}
+                                <button
+                                  type="button"
+                                  onClick={() => setQuickPreviewPurchase(pb)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                                  title="Open Full Statement"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* Edit shortcut */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditPurchase(pb)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+                                  title="Edit Expense Bill"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* History / Payout shortcut */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkPaidPurchase(pb)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+                                  title="Record Payment / Mark Paid"
+                                >
+                                  <Clock className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* 15-Action Popover Menu Trigger (PDF Page 15) */}
+                                <div className="relative">
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveActionMenuPurchaseId(prev => prev === pb.id ? null : pb.id)}
+                                    className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                                    title="More Options"
+                                  >
+                                    <MoreHorizontal className="w-3.5 h-3.5" />
+                                  </button>
+
+                                  {/* 15-Action Popover Menu on ... (PDF Page 15) */}
+                                  <AnimatePresence>
+                                    {activeActionMenuPurchaseId === pb.id && (
+                                      <motion.div
+                                        initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                                        exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                                        transition={{ duration: 0.15 }}
+                                        className="absolute right-0 top-full mt-1.5 w-64 bg-[#141522] border border-white/15 rounded-2xl shadow-2xl p-1.5 z-50 text-left backdrop-blur-3xl"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2.5 py-1 border-b border-white/10 flex items-center justify-between">
+                                          <span>Bill #{pb.id}</span>
+                                          <span className="text-emerald-400 font-mono">{formatINR(pb.amount)}</span>
+                                        </div>
+
+                                        <div className="py-1 space-y-0.5">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              setQuickPreviewPurchase(pb);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Eye className="w-3.5 h-3.5 text-blue-400" />
+                                            <span>Quick Preview</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              setQuickPreviewPurchase(pb);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                                            <span>Open</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              handleOpenEditPurchase(pb);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Edit2 className="w-3.5 h-3.5 text-amber-400" />
+                                            <span>Edit</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              handleMarkPaidPurchase(pb);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-emerald-400 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                                            <span>Mark Paid</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              handleDuplicatePurchase(pb);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Copy className="w-3.5 h-3.5 text-teal-400" />
+                                            <span>Duplicate</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              showToast(`Bill #${pb.id} submitted for managerial approval`);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Plus className="w-3.5 h-3.5 text-indigo-400" />
+                                            <span>Send for Approval</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              navigator.clipboard?.writeText?.(window.location.href);
+                                              showToast('Purchases and Expenses link copied to clipboard.');
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Link2 className="w-3.5 h-3.5 text-blue-400" />
+                                            <span>Copy Purchases and Expenses link</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              handleExportPurchasesCSV();
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Download className="w-3.5 h-3.5 text-emerald-400" />
+                                            <span>Download</span>
+                                          </button>
+
+                                          <div className="my-1 border-t border-white/10" />
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              showToast(`Dispatched bill #${pb.id} via Email to ${pb.vendorName}`);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Mail className="w-3.5 h-3.5 text-cyan-400" />
+                                            <span>Send Email</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              showToast(`Dispatched bill #${pb.id} via WhatsApp to supplier desk`);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-emerald-400 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
+                                            <span>Send Whatsapp</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              showToast(`Payment receipt generated and dispatched for #${pb.id}`);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Receipt className="w-3.5 h-3.5 text-amber-400" />
+                                            <span>Send Payment Receipt</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              showToast(`Recorded payment removed from bill #${pb.id}`);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-amber-300 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
+                                            <span>Remove Payment</span>
+                                          </button>
+
+                                          <div className="my-1 border-t border-white/10" />
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              handleDeletePurchase(pb);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-rose-500/20 text-rose-400 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                                            <span>Delete</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              showToast(`Purchase bill #${pb.id} marked as cancelled`);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-gray-400 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <XCircle className="w-3.5 h-3.5 text-gray-400" />
+                                            <span>Cancel</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              showToast(`Convert bill #${pb.id} to new document`);
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-amber-400/20 text-amber-300 font-bold text-xs flex items-center justify-between cursor-pointer transition-colors"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              <FilePlus className="w-3.5 h-3.5 text-amber-400" />
+                                              <span>Convert to New Document</span>
+                                            </div>
+                                            <Sparkles className="w-3 h-3 text-amber-400" />
+                                          </button>
+                                        </div>
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* ── 6.5 Expandable Line Items Drawer (Item Grouping Engine) ──── */}
+                          {isExpanded && (
+                            <tr className="bg-black/40 border-b border-white/10">
+                              <td colSpan={26} className="p-4 sm:p-5">
+                                <div className="space-y-4">
+                                  
+                                  {/* Drawer Header with Item Count & Groups */}
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-white/10">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                                        <Layers className="w-3.5 h-3.5" />
+                                        <span>Grouped Line Items Breakdown</span>
+                                      </span>
+                                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-mono font-bold border border-purple-500/30">
+                                        {pb.groups.length} Item Groups
+                                      </span>
+                                    </div>
+                                    <div className="text-xs font-mono text-gray-400">
+                                      Supplier: <strong className="text-white">{pb.vendorName}</strong> | Invoice: <strong className="text-emerald-400">{pb.invoiceNumber}</strong>
+                                    </div>
+                                  </div>
+
+                                  {/* Render Each Group (WOMENS, MENS, etc.) */}
+                                  {pb.groups && pb.groups.length > 0 ? (
+                                    <div className="space-y-5">
+                                      {pb.groups.map((group, gIdx) => {
+                                        // Compute group subtotals
+                                        const groupQty = (group.items || []).reduce((acc, it) => acc + (Number(it.quantity) || 0), 0);
+                                        const groupAmount = (group.items || []).reduce((acc, it) => acc + (Number(it.amount) || ((Number(it.quantity) || 0) * (Number(it.rate) || 0))), 0);
+                                        const groupTotal = (group.items || []).reduce((acc, it) => acc + (Number(it.total) || (Number(it.amount) || 0) * 1.05), 0);
+
+                                        return (
+                                          <div key={group.name || gIdx} className="bg-white/[0.02] border border-white/10 rounded-2xl overflow-hidden shadow-sm">
+                                            
+                                            {/* Group Title Bar */}
+                                            <div className="bg-gradient-to-r from-purple-900/40 via-purple-950/30 to-transparent px-4 py-2 border-b border-white/10 flex items-center justify-between">
+                                              <span className="text-xs font-black uppercase tracking-widest text-purple-200">
+                                                {group.name}
+                                              </span>
+                                              <span className="text-[10px] text-purple-300/80 font-mono">
+                                                {(group.items || []).length} items in section
+                                              </span>
+                                            </div>
+
+                                            {/* Group Items Table */}
+                                            <table className="w-full text-left text-xs border-collapse">
+                                              <thead>
+                                                <tr className="bg-white/[0.01] border-b border-white/5 text-gray-400 text-[10px] font-bold uppercase tracking-wider">
+                                                  <th className="py-2.5 px-3 w-8 text-center">#</th>
+                                                  <th className="py-2.5 px-3">Item Description</th>
+                                                  <th className="py-2.5 px-3">HSN/SAC</th>
+                                                  <th className="py-2.5 px-3 text-center">Size</th>
+                                                  <th className="py-2.5 px-3 text-center">GST Rate</th>
+                                                  <th className="py-2.5 px-3 text-right">Quantity</th>
+                                                  <th className="py-2.5 px-3 text-center">Unit</th>
+                                                  <th className="py-2.5 px-3 text-right">Rate</th>
+                                                  <th className="py-2.5 px-3 text-right">Amount</th>
+                                                  <th className="py-2.5 px-3 text-right">IGST</th>
+                                                  <th className="py-2.5 px-3 text-right font-bold text-white">Total</th>
+                                                </tr>
+                                              </thead>
+                                              <tbody className="divide-y divide-white/[0.03]">
+                                                {(group.items || []).map((item, iIdx) => {
+                                                  const itQty = Number(item.quantity) || 0;
+                                                  const itRate = Number(item.rate) || 0;
+                                                  const itAmt = Number(item.amount) || (itQty * itRate);
+                                                  const itGstRate = Number(item.gstRate ?? item.gst_rate ?? 5);
+                                                  const itIgst = Number(item.igst ?? (itAmt * (itGstRate / 100)));
+                                                  const itTot = Number(item.total ?? (itAmt + itIgst));
+
+                                                  return (
+                                                    <tr key={iIdx} className="hover:bg-white/[0.02] text-gray-300">
+                                                      <td className="py-2 px-3 text-center text-gray-500 font-mono">{iIdx + 1}.</td>
+                                                      <td className="py-2 px-3 font-semibold text-white">
+                                                        {item.description}
+                                                      </td>
+                                                      <td className="py-2 px-3 font-mono text-gray-400">{item.hsn || '6404'}</td>
+                                                      <td className="py-2 px-3 text-center font-mono font-bold text-amber-300">{item.size}</td>
+                                                      <td className="py-2 px-3 text-center font-mono">{itGstRate}%</td>
+                                                      <td className="py-2 px-3 text-right font-mono font-bold text-white">{itQty}</td>
+                                                      <td className="py-2 px-3 text-center text-gray-400">{item.unit || 'PRS'}</td>
+                                                      <td className="py-2 px-3 text-right font-mono">{formatINR(itRate)}</td>
+                                                      <td className="py-2 px-3 text-right font-mono">{formatINR(itAmt)}</td>
+                                                      <td className="py-2 px-3 text-right font-mono text-purple-300">{formatINR(itIgst)}</td>
+                                                      <td className="py-2 px-3 text-right font-mono font-bold text-white">{formatINR(itTot)}</td>
+                                                    </tr>
+                                                  );
+                                                })}
+
+                                                {/* Group Subtotal Row (PDF Page 14) */}
+                                                <tr className="bg-purple-950/20 border-t border-purple-500/20 font-black text-xs text-purple-200">
+                                                  <td colSpan={5} className="py-2.5 px-3 text-right uppercase tracking-wider font-extrabold text-[11px]">
+                                                    Sub total
+                                                  </td>
+                                                  <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
+                                                    {groupQty}
+                                                  </td>
+                                                  <td className="py-2.5 px-3 text-center text-gray-400">PRS</td>
+                                                  <td className="py-2.5 px-3"></td>
+                                                  <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
+                                                    {formatINR(groupAmount)}
+                                                  </td>
+                                                  <td className="py-2.5 px-3"></td>
+                                                  <td className="py-2.5 px-3 text-right font-mono font-extrabold text-purple-300">
+                                                    {formatINR(groupTotal)}
+                                                  </td>
+                                                </tr>
+                                              </tbody>
+                                            </table>
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <div className="py-6 text-center text-gray-500 text-xs">
+                                      No grouped items recorded for this bill.
+                                    </div>
+                                  )}
+
+                                  {/* Grand Totals Block (PDF Page 14) */}
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/10 bg-white/[0.02] p-3 rounded-2xl">
+                                    <div className="text-xs text-gray-400">
+                                      <span>Payment Status: </span>
+                                      <strong className={cn(
+                                        "font-bold",
+                                        pb.status === 'Paid' ? "text-emerald-400" : "text-amber-400"
+                                      )}>{pb.status}</strong>
+                                      {pb.notes && <div className="text-[11px] text-gray-500 mt-0.5">{pb.notes}</div>}
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+                                      <div>
+                                        <span className="text-gray-400">Amount: </span>
+                                        <strong className="text-white">{formatINR(pb.subtotal || pb.amount)}</strong>
+                                      </div>
+                                      <div>
+                                        <span className="text-gray-400">IGST: </span>
+                                        <strong className="text-purple-300">{formatINR(pb.taxTotal || 0)}</strong>
+                                      </div>
+                                      <div className="border-l border-white/10 pl-4">
+                                        <span className="text-gray-400">Total (INR): </span>
+                                        <strong className="text-base text-white font-black">{formatINR(pb.amount)}</strong>
+                                      </div>
+                                      <div>
+                                        <span className="text-gray-400">Paid: </span>
+                                        <strong className="text-emerald-400 font-bold">({formatINR(pb.amountPaid || 0)})</strong>
+                                      </div>
+                                      <div>
+                                        <span className="text-gray-400">Due Amount: </span>
+                                        <strong className="text-amber-400 font-extrabold">{formatINR(pb.dueAmount || 0)}</strong>
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Bottom Pagination & Total Counter */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs text-gray-400 border-t border-white/[0.06]">
+              <div>
+                Showing <strong className="text-white font-mono font-bold">1 to {filteredPurchases.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{displayPurchases.length}</strong> Purchase and Expense
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-white font-medium text-xs transition-colors cursor-pointer"
+                >
+                  Back to Top ↑
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Floating Bulk Selection Action Bar for Purchases */}
+          {selectedPurchaseIds.size > 0 && (
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#141522] border border-emerald-500/40 px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-2xl flex items-center gap-4 text-xs animate-in fade-in slide-in-from-bottom-4">
+              <span className="font-bold text-white flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>{selectedPurchaseIds.size} Purchase Bills Selected</span>
+              </span>
+
+              <div className="h-4 w-px bg-white/20" />
+
+              <button
+                type="button"
+                onClick={handleExportPurchasesCSV}
+                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Export CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  selectedPurchaseIds.forEach(id => {
+                    const pb = displayPurchases.find(p => p.id === id);
+                    if (pb) handleMarkPaidPurchase(pb);
+                  });
+                  setSelectedPurchaseIds(new Set());
+                }}
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold border border-emerald-500/30 flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Mark Paid</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedPurchaseIds(new Set())}
+                className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
         </div>
       )}
 
@@ -8568,6 +10012,732 @@ export default function InvoicingModule({ currentUser }) {
         document.body
       )}
 
+      {/* ── 9.3 Quick Preview Slide-Over Drawer for Purchases (PDF Page 14) ───── */}
+      {quickPreviewPurchase && createPortal(
+        <div className="fixed inset-0 z-[99999] flex justify-end">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            onClick={() => setQuickPreviewPurchase(null)}
+          />
+
+          {/* Slide-over panel */}
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 26, stiffness: 220 }}
+            className="relative w-full max-w-4xl bg-[#0e1018] border-l border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden"
+          >
+            {/* Top Bar with ID and Action Icons (PDF Page 14) */}
+            <div className="px-6 py-4 bg-[#141522] border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-base text-white">#{quickPreviewPurchase.id}</span>
+                <span className={cn(
+                  "px-2.5 py-0.5 rounded-full text-xs font-bold border",
+                  quickPreviewPurchase.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
+                  quickPreviewPurchase.isOverdue || quickPreviewPurchase.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
+                  "bg-blue-500/20 text-blue-300 border-blue-500/30"
+                )}>
+                  {quickPreviewPurchase.status}
+                </span>
+              </div>
+
+              {/* Action Buttons: Open, Email/WhatsApp, Duplicate, Download, Edit, Close */}
+              <div className="flex items-center gap-1.5 text-xs text-gray-300">
+                <button
+                  type="button"
+                  onClick={() => {
+                    showToast(`Opening document view for #${quickPreviewPurchase.id}`);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Open full view"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Open</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    showToast(`Dispatched invoice #${quickPreviewPurchase.id} via Email & WhatsApp`);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Share document"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Email / WhatsApp</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDuplicatePurchase(quickPreviewPurchase);
+                    setQuickPreviewPurchase(null);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Duplicate bill"
+                >
+                  <Copy className="w-3.5 h-3.5 text-teal-400" />
+                  <span>Duplicate</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportPurchasesCSV();
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Download CSV"
+                >
+                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Download</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const p = quickPreviewPurchase;
+                    setQuickPreviewPurchase(null);
+                    handleOpenEditPurchase(p);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Edit bill"
+                >
+                  <Edit2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Edit</span>
+                </button>
+
+                <div className="h-4 w-px bg-white/20 mx-1" />
+
+                <button
+                  type="button"
+                  onClick={() => setQuickPreviewPurchase(null)}
+                  className="p-1.5 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                  title="Close preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Document Body matching PDF Page 14 */}
+            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 bg-[#0c0d15] text-white">
+              
+              {/* Top Banner: Purchase Header + Metadata Table */}
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-white/10">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-black tracking-tight text-white">Purchase</h2>
+                    <span className={cn(
+                      "px-2.5 py-0.5 rounded-full text-xs font-bold border",
+                      quickPreviewPurchase.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
+                      quickPreviewPurchase.isOverdue || quickPreviewPurchase.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
+                      "bg-blue-500/20 text-blue-300 border-blue-500/30"
+                    )}>
+                      {quickPreviewPurchase.status}
+                    </span>
+                  </div>
+                  <div className="text-xs text-gray-400 mt-1">
+                    Expenditure Reference &amp; Vendor Invoice Statement
+                  </div>
+                </div>
+
+                {/* Key Details Table (Purchase No, Purchase Date, Due Date) */}
+                <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-3.5 text-xs font-mono space-y-1.5 min-w-[240px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Purchase No:</span>
+                    <strong className="text-white font-bold">{quickPreviewPurchase.id}</strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Purchase Date:</span>
+                    <strong className="text-gray-200">{quickPreviewPurchase.expenseDate}</strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Due Date:</span>
+                    <strong className="text-amber-400">{quickPreviewPurchase.dueDate}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Side-by-Side Purple Cards: Billed By vs Billed To (PDF Page 14) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                {/* Billed By (Supplier) */}
+                <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                    Billed By
+                  </div>
+                  <div className="text-sm font-bold text-white uppercase tracking-tight">
+                    {quickPreviewPurchase.vendorName}
+                  </div>
+                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                    28/349 A Bindaganj Near Gudri Mansoor Khan<br />
+                    Agra, Uttar Pradesh - 282003,<br />
+                    Uttar Pradesh, India - 282003
+                  </div>
+                  <div className="text-[11px] font-mono text-purple-300 pt-1">
+                    Vendor ID: {quickPreviewPurchase.vendorId || 'VND-0001'} | Invoice: {quickPreviewPurchase.invoiceNumber}
+                  </div>
+                </div>
+
+                {/* Billed To (Recipient - Murugan Enterprises) */}
+                <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                    Billed To
+                  </div>
+                  <div className="text-sm font-bold text-white tracking-tight">
+                    MURUGAN ENTERPRISES
+                  </div>
+                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                    36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI,<br />
+                    Tamil Nadu, India - 627412
+                  </div>
+                  <div className="text-[11px] font-mono text-purple-300/90 pt-1 space-y-0.5">
+                    <div>GSTIN: 33KRQPS6169P1ZE</div>
+                    <div>PAN: KRQPS6169P</div>
+                    <div>Phone: +91 90252 68869</div>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Place of Supply Line */}
+              <div className="flex flex-wrap items-center justify-between text-xs font-mono text-gray-400 bg-white/[0.02] border border-white/5 px-4 py-2 rounded-xl">
+                <div>Country of Supply: <strong className="text-white">India</strong></div>
+                <div>Place of Supply: <strong className="text-white">Tamil Nadu (33)</strong></div>
+              </div>
+
+              {/* ── Grouped Line Items Table (PDF Page 14) ── */}
+              <div className="space-y-4">
+                <div className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Itemized Consignment Breakdown</span>
+                </div>
+
+                {quickPreviewPurchase.groups && quickPreviewPurchase.groups.length > 0 ? (
+                  <div className="space-y-6">
+                    {quickPreviewPurchase.groups.map((group, gIdx) => {
+                      const groupQty = (group.items || []).reduce((acc, it) => acc + (Number(it.quantity) || 0), 0);
+                      const groupAmount = (group.items || []).reduce((acc, it) => acc + (Number(it.amount) || ((Number(it.quantity) || 0) * (Number(it.rate) || 0))), 0);
+                      const groupTotal = (group.items || []).reduce((acc, it) => acc + (Number(it.total) || (Number(it.amount) || 0) * 1.05), 0);
+
+                      return (
+                        <div key={group.name || gIdx} className="border border-white/10 rounded-2xl overflow-hidden shadow-sm">
+                          
+                          {/* Section Header (WOMENS / MENS) */}
+                          <div className="bg-purple-950/40 px-4 py-2 border-b border-purple-500/30 flex items-center justify-between">
+                            <span className="text-xs font-black uppercase tracking-widest text-purple-200">
+                              {group.name}
+                            </span>
+                            <span className="text-[11px] font-mono text-purple-300">
+                              {groupQty} PRS
+                            </span>
+                          </div>
+
+                          {/* Items Table */}
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                              <tr className="bg-white/[0.02] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                                <th className="py-2.5 px-3 w-8 text-center">#</th>
+                                <th className="py-2.5 px-3">Item Description</th>
+                                <th className="py-2.5 px-3 text-center">Size</th>
+                                <th className="py-2.5 px-3 text-center">GST Rate</th>
+                                <th className="py-2.5 px-3 text-right">Quantity</th>
+                                <th className="py-2.5 px-3 text-center">Unit</th>
+                                <th className="py-2.5 px-3 text-right">Rate</th>
+                                <th className="py-2.5 px-3 text-right">Amount</th>
+                                <th className="py-2.5 px-3 text-right">IGST</th>
+                                <th className="py-2.5 px-3 text-right font-bold text-white">Total</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.04]">
+                              {(group.items || []).map((item, iIdx) => {
+                                const itQty = Number(item.quantity) || 0;
+                                const itRate = Number(item.rate) || 0;
+                                const itAmt = Number(item.amount) || (itQty * itRate);
+                                const itGstRate = Number(item.gstRate ?? item.gst_rate ?? 5);
+                                const itIgst = Number(item.igst ?? (itAmt * (itGstRate / 100)));
+                                const itTot = Number(item.total ?? (itAmt + itIgst));
+
+                                return (
+                                  <tr key={iIdx} className="hover:bg-white/[0.02] text-gray-300 font-sans">
+                                    <td className="py-2 px-3 text-center text-gray-500 font-mono">{iIdx + 1}.</td>
+                                    <td className="py-2 px-3 font-semibold text-white">
+                                      <div>{item.description}</div>
+                                      <div className="text-[10px] text-gray-500 font-mono">HSN/SAC: {item.hsn || '6404'}</div>
+                                    </td>
+                                    <td className="py-2 px-3 text-center font-mono font-bold text-amber-300">{item.size}</td>
+                                    <td className="py-2 px-3 text-center font-mono">{itGstRate}%</td>
+                                    <td className="py-2 px-3 text-right font-mono font-bold text-white">{itQty}</td>
+                                    <td className="py-2 px-3 text-center text-gray-400">{item.unit || 'PRS'}</td>
+                                    <td className="py-2 px-3 text-right font-mono">{formatINR(itRate)}</td>
+                                    <td className="py-2 px-3 text-right font-mono">{formatINR(itAmt)}</td>
+                                    <td className="py-2 px-3 text-right font-mono text-purple-300">{formatINR(itIgst)}</td>
+                                    <td className="py-2 px-3 text-right font-mono font-bold text-white">{formatINR(itTot)}</td>
+                                  </tr>
+                                );
+                              })}
+
+                              {/* Section Subtotal Row matching PDF Page 14 */}
+                              <tr className="bg-purple-950/20 border-t border-purple-500/20 font-black text-xs text-purple-200">
+                                <td colSpan={4} className="py-2.5 px-3 text-right uppercase tracking-wider font-extrabold text-[11px]">
+                                  Sub total
+                                </td>
+                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
+                                  {groupQty}
+                                </td>
+                                <td className="py-2.5 px-3 text-center text-gray-400">PRS</td>
+                                <td className="py-2.5 px-3"></td>
+                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
+                                  {formatINR(groupAmount)}
+                                </td>
+                                <td className="py-2.5 px-3"></td>
+                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-purple-300">
+                                  {formatINR(groupTotal)}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {/* Overall Financial Totals Card matching PDF Page 14 */}
+                <div className="flex justify-end pt-4">
+                  <div className="w-full sm:w-80 bg-white/[0.03] border border-white/10 rounded-2xl p-4 space-y-2 text-xs font-mono">
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-400">Amount:</span>
+                      <strong className="text-white font-bold">{formatINR(quickPreviewPurchase.subtotal || quickPreviewPurchase.amount)}</strong>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-400">IGST:</span>
+                      <strong className="text-purple-300 font-bold">{formatINR(quickPreviewPurchase.taxTotal || 0)}</strong>
+                    </div>
+                    <div className="h-px bg-white/10 my-1" />
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-white font-bold">Total (INR):</span>
+                      <strong className="text-base text-white font-black">{formatINR(quickPreviewPurchase.amount)}</strong>
+                    </div>
+                    <div className="flex items-center justify-between text-gray-400">
+                      <span>Amount Paid:</span>
+                      <strong className="text-emerald-400 font-bold">({formatINR(quickPreviewPurchase.amountPaid || 0)})</strong>
+                    </div>
+                    <div className="flex items-center justify-between text-sm pt-1 border-t border-white/10">
+                      <span className="text-amber-400 font-bold">Due Amount:</span>
+                      <strong className="text-amber-400 font-black">{formatINR(quickPreviewPurchase.dueAmount || 0)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9.4 Add / Edit Expense Floating Modal (with Grouped Items Engine) ── */}
+      {purchaseModalOpen && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+            onClick={() => setPurchaseModalOpen(false)}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="relative w-full max-w-3xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-black font-extrabold">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-white text-base">
+                    {editingPurchase ? `Edit Expense Bill #${editingPurchase.id}` : 'Record Purchase / Expense Bill'}
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    Supports categorized item groups (e.g. WOMENS &amp; MENS sections with individual sizes and rates)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPurchaseModalOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Form */}
+            <form onSubmit={handleSavePurchase} className="space-y-4">
+              
+              {/* Row 1: Vendor & Invoice Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Vendor / Supplier <span className="text-rose-400">*</span>
+                  </label>
+                  <select
+                    value={purchaseFormData.vendor_name}
+                    onChange={(e) => {
+                      const vName = e.target.value;
+                      const match = displayVendors.find(v => v.name === vName);
+                      setPurchaseFormData(prev => ({
+                        ...prev,
+                        vendor_name: vName,
+                        vendor_id: match ? match.id : ''
+                      }));
+                    }}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    {displayVendors.map(v => (
+                      <option key={v.id} value={v.name} className="bg-black text-white">
+                        {v.name} ({v.city})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Invoice # <span className="text-rose-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={purchaseFormData.invoice_number}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, invoice_number: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                    placeholder="e.g. INV-2026-902"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Expense Date, Due Date, Payment Date */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Expense Date <span className="text-rose-400">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={purchaseFormData.expense_date}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expense_date: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Due Date
+                  </label>
+                  <input
+                    type="date"
+                    value={purchaseFormData.due_date}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, due_date: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Payment Date (if paid)
+                  </label>
+                  <input
+                    type="date"
+                    value={purchaseFormData.payment_date}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, payment_date: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+              </div>
+
+              {/* Row 3: Expenditure Type, Status, Reverse Charge */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Expenditure Type
+                  </label>
+                  <select
+                    value={purchaseFormData.expenditure_type}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expenditure_type: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="Regular" className="bg-black">Regular</option>
+                    <option value="Petty" className="bg-black">Petty Expenditure</option>
+                    <option value="Recurring" className="bg-black">Recurring</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Bill Status
+                  </label>
+                  <select
+                    value={purchaseFormData.status}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, status: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="Part Paid" className="bg-black">Part Paid</option>
+                    <option value="Paid" className="bg-black">Paid</option>
+                    <option value="Overdue" className="bg-black">Overdue</option>
+                    <option value="Draft" className="bg-black">Draft</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Reverse Charge
+                  </label>
+                  <select
+                    value={purchaseFormData.reverse_charge}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, reverse_charge: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="No" className="bg-black">No</option>
+                    <option value="Yes" className="bg-black">Yes</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* ── Item Grouping Engine Builder (PDF Page 14) ── */}
+              <div className="space-y-4 pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                      Grouped Line Items
+                    </span>
+                    <span className="text-[10px] text-gray-400 font-mono">
+                      ({purchaseFormData.groups.length} Groups)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const groupName = prompt('Enter new group name (e.g. WOMENS, MENS, ACCESSORIES):');
+                      if (groupName && groupName.trim()) {
+                        setPurchaseFormData(prev => ({
+                          ...prev,
+                          groups: [
+                            ...prev.groups,
+                            {
+                              name: groupName.trim().toUpperCase(),
+                              items: [
+                                { description: `${groupName.trim().toUpperCase()} ITEM`, hsn: '6404', size: 'Standard', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+                              ]
+                            }
+                          ]
+                        }));
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Item Group</span>
+                  </button>
+                </div>
+
+                {purchaseFormData.groups.map((group, gIdx) => (
+                  <div key={gIdx} className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-black uppercase tracking-widest text-purple-300">
+                          {group.name}
+                        </span>
+                        <span className="text-[10px] text-gray-500 font-mono">Section {gIdx + 1}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPurchaseFormData(prev => {
+                              const nextGroups = [...prev.groups];
+                              nextGroups[gIdx] = {
+                                ...nextGroups[gIdx],
+                                items: [
+                                  ...nextGroups[gIdx].items,
+                                  { description: `${group.name} ITEM`, hsn: '6404', size: '8', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+                                ]
+                              };
+                              return { ...prev, groups: nextGroups };
+                            });
+                          }}
+                          className="px-2 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold cursor-pointer"
+                        >
+                          + Add Item Row
+                        </button>
+                        {purchaseFormData.groups.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPurchaseFormData(prev => ({
+                                ...prev,
+                                groups: prev.groups.filter((_, idx) => idx !== gIdx)
+                              }));
+                            }}
+                            className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 transition-colors cursor-pointer"
+                            title="Delete Group"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Group Items Input Grid */}
+                    <div className="space-y-2">
+                      {group.items.map((item, iIdx) => (
+                        <div key={iIdx} className="grid grid-cols-12 gap-2 items-center bg-white/[0.01] p-2 rounded-xl border border-white/5">
+                          <div className="col-span-4">
+                            <input
+                              type="text"
+                              value={item.description}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].description = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white"
+                              placeholder="Item description"
+                            />
+                          </div>
+                          <div className="col-span-2">
+                            <input
+                              type="text"
+                              value={item.size}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].size = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 font-mono text-center"
+                              placeholder="Size"
+                            />
+                          </div>
+                          <div className="col-span-2">
+                            <input
+                              type="number"
+                              min="1"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].quantity = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
+                              placeholder="Qty"
+                            />
+                          </div>
+                          <div className="col-span-3">
+                            <input
+                              type="number"
+                              step="any"
+                              value={item.rate}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].rate = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
+                              placeholder="Rate (₹)"
+                            />
+                          </div>
+                          <div className="col-span-1 text-center">
+                            {group.items.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPurchaseFormData(prev => {
+                                    const nextGroups = [...prev.groups];
+                                    nextGroups[gIdx].items = nextGroups[gIdx].items.filter((_, idx) => idx !== iIdx);
+                                    return { ...prev, groups: nextGroups };
+                                  });
+                                }}
+                                className="text-gray-500 hover:text-rose-400 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                  </div>
+                ))}
+              </div>
+
+              {/* Amount Paid input */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Amount Paid So Far (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={purchaseFormData.amount_paid}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, amount_paid: Number(e.target.value) }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Notes / Remarks
+                  </label>
+                  <input
+                    type="text"
+                    value={purchaseFormData.notes}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, notes: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    placeholder="Consignment delivery details..."
+                  />
+                </div>
+              </div>
+
+              {/* Modal Buttons */}
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setPurchaseModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  {editingPurchase ? 'Update Expense Bill' : 'Record Expense Bill'}
+                </button>
+              </div>
+
+            </form>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
       {/* ── 9.1 View Vendor Slide-Over Drawer (PDF Page 12 - "on clicking view vendor") ─ */}
       {viewVendorDrawerData && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
@@ -9257,6 +11427,732 @@ export default function InvoicingModule({ currentUser }) {
                   className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
                 >
                   {editingVendor ? 'Update Vendor' : 'Save Vendor to Directory'}
+                </button>
+              </div>
+
+            </form>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9.3 Quick Preview Slide-Over Drawer for Purchases (PDF Page 14) ───── */}
+      {quickPreviewPurchase && createPortal(
+        <div className="fixed inset-0 z-[99999] flex justify-end">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            onClick={() => setQuickPreviewPurchase(null)}
+          />
+
+          {/* Slide-over panel */}
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 26, stiffness: 220 }}
+            className="relative w-full max-w-4xl bg-[#0e1018] border-l border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden"
+          >
+            {/* Top Bar with ID and Action Icons (PDF Page 14) */}
+            <div className="px-6 py-4 bg-[#141522] border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-base text-white">#{quickPreviewPurchase.id}</span>
+                <span className={cn(
+                  "px-2.5 py-0.5 rounded-full text-xs font-bold border",
+                  quickPreviewPurchase.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
+                  quickPreviewPurchase.isOverdue || quickPreviewPurchase.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
+                  "bg-blue-500/20 text-blue-300 border-blue-500/30"
+                )}>
+                  {quickPreviewPurchase.status}
+                </span>
+              </div>
+
+              {/* Action Buttons: Open, Email/WhatsApp, Duplicate, Download, Edit, Close */}
+              <div className="flex items-center gap-1.5 text-xs text-gray-300">
+                <button
+                  type="button"
+                  onClick={() => {
+                    showToast(`Opening document view for #${quickPreviewPurchase.id}`);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Open full view"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Open</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    showToast(`Dispatched invoice #${quickPreviewPurchase.id} via Email & WhatsApp`);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Share document"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Email / WhatsApp</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDuplicatePurchase(quickPreviewPurchase);
+                    setQuickPreviewPurchase(null);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Duplicate bill"
+                >
+                  <Copy className="w-3.5 h-3.5 text-teal-400" />
+                  <span>Duplicate</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportPurchasesCSV();
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Download CSV"
+                >
+                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Download</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const p = quickPreviewPurchase;
+                    setQuickPreviewPurchase(null);
+                    handleOpenEditPurchase(p);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
+                  title="Edit bill"
+                >
+                  <Edit2 className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Edit</span>
+                </button>
+
+                <div className="h-4 w-px bg-white/20 mx-1" />
+
+                <button
+                  type="button"
+                  onClick={() => setQuickPreviewPurchase(null)}
+                  className="p-1.5 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
+                  title="Close preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Document Body matching PDF Page 14 */}
+            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 bg-[#0c0d15] text-white">
+              
+              {/* Top Banner: Purchase Header + Metadata Table */}
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-white/10">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-black tracking-tight text-white">Purchase</h2>
+                    <span className={cn(
+                      "px-2.5 py-0.5 rounded-full text-xs font-bold border",
+                      quickPreviewPurchase.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
+                      quickPreviewPurchase.isOverdue || quickPreviewPurchase.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
+                      "bg-blue-500/20 text-blue-300 border-blue-500/30"
+                    )}>
+                      {quickPreviewPurchase.status}
+                    </span>
+                  </div>
+                  <div className="text-xs text-gray-400 mt-1">
+                    Expenditure Reference &amp; Vendor Invoice Statement
+                  </div>
+                </div>
+
+                {/* Key Details Table (Purchase No, Purchase Date, Due Date) */}
+                <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-3.5 text-xs font-mono space-y-1.5 min-w-[240px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Purchase No:</span>
+                    <strong className="text-white font-bold">{quickPreviewPurchase.id}</strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Purchase Date:</span>
+                    <strong className="text-gray-200">{quickPreviewPurchase.expenseDate}</strong>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-400">Due Date:</span>
+                    <strong className="text-amber-400">{quickPreviewPurchase.dueDate}</strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Side-by-Side Purple Cards: Billed By vs Billed To (PDF Page 14) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                {/* Billed By (Supplier) */}
+                <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                    Billed By
+                  </div>
+                  <div className="text-sm font-bold text-white uppercase tracking-tight">
+                    {quickPreviewPurchase.vendorName}
+                  </div>
+                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                    28/349 A Bindaganj Near Gudri Mansoor Khan<br />
+                    Agra, Uttar Pradesh - 282003,<br />
+                    Uttar Pradesh, India - 282003
+                  </div>
+                  <div className="text-[11px] font-mono text-purple-300 pt-1">
+                    Vendor ID: {quickPreviewPurchase.vendorId || 'VND-0001'} | Invoice: {quickPreviewPurchase.invoiceNumber}
+                  </div>
+                </div>
+
+                {/* Billed To (Recipient - Murugan Enterprises) */}
+                <div className="bg-purple-950/20 border border-purple-500/30 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                    Billed To
+                  </div>
+                  <div className="text-sm font-bold text-white tracking-tight">
+                    MURUGAN ENTERPRISES
+                  </div>
+                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                    36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI,<br />
+                    Tamil Nadu, India - 627412
+                  </div>
+                  <div className="text-[11px] font-mono text-purple-300/90 pt-1 space-y-0.5">
+                    <div>GSTIN: 33KRQPS6169P1ZE</div>
+                    <div>PAN: KRQPS6169P</div>
+                    <div>Phone: +91 90252 68869</div>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Place of Supply Line */}
+              <div className="flex flex-wrap items-center justify-between text-xs font-mono text-gray-400 bg-white/[0.02] border border-white/5 px-4 py-2 rounded-xl">
+                <div>Country of Supply: <strong className="text-white">India</strong></div>
+                <div>Place of Supply: <strong className="text-white">Tamil Nadu (33)</strong></div>
+              </div>
+
+              {/* ── Grouped Line Items Table (PDF Page 14) ── */}
+              <div className="space-y-4">
+                <div className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Itemized Consignment Breakdown</span>
+                </div>
+
+                {quickPreviewPurchase.groups && quickPreviewPurchase.groups.length > 0 ? (
+                  <div className="space-y-6">
+                    {quickPreviewPurchase.groups.map((group, gIdx) => {
+                      const groupQty = (group.items || []).reduce((acc, it) => acc + (Number(it.quantity) || 0), 0);
+                      const groupAmount = (group.items || []).reduce((acc, it) => acc + (Number(it.amount) || ((Number(it.quantity) || 0) * (Number(it.rate) || 0))), 0);
+                      const groupTotal = (group.items || []).reduce((acc, it) => acc + (Number(it.total) || (Number(it.amount) || 0) * 1.05), 0);
+
+                      return (
+                        <div key={group.name || gIdx} className="border border-white/10 rounded-2xl overflow-hidden shadow-sm">
+                          
+                          {/* Section Header (WOMENS / MENS) */}
+                          <div className="bg-purple-950/40 px-4 py-2 border-b border-purple-500/30 flex items-center justify-between">
+                            <span className="text-xs font-black uppercase tracking-widest text-purple-200">
+                              {group.name}
+                            </span>
+                            <span className="text-[11px] font-mono text-purple-300">
+                              {groupQty} PRS
+                            </span>
+                          </div>
+
+                          {/* Items Table */}
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                              <tr className="bg-white/[0.02] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
+                                <th className="py-2.5 px-3 w-8 text-center">#</th>
+                                <th className="py-2.5 px-3">Item Description</th>
+                                <th className="py-2.5 px-3 text-center">Size</th>
+                                <th className="py-2.5 px-3 text-center">GST Rate</th>
+                                <th className="py-2.5 px-3 text-right">Quantity</th>
+                                <th className="py-2.5 px-3 text-center">Unit</th>
+                                <th className="py-2.5 px-3 text-right">Rate</th>
+                                <th className="py-2.5 px-3 text-right">Amount</th>
+                                <th className="py-2.5 px-3 text-right">IGST</th>
+                                <th className="py-2.5 px-3 text-right font-bold text-white">Total</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.04]">
+                              {(group.items || []).map((item, iIdx) => {
+                                const itQty = Number(item.quantity) || 0;
+                                const itRate = Number(item.rate) || 0;
+                                const itAmt = Number(item.amount) || (itQty * itRate);
+                                const itGstRate = Number(item.gstRate ?? item.gst_rate ?? 5);
+                                const itIgst = Number(item.igst ?? (itAmt * (itGstRate / 100)));
+                                const itTot = Number(item.total ?? (itAmt + itIgst));
+
+                                return (
+                                  <tr key={iIdx} className="hover:bg-white/[0.02] text-gray-300 font-sans">
+                                    <td className="py-2 px-3 text-center text-gray-500 font-mono">{iIdx + 1}.</td>
+                                    <td className="py-2 px-3 font-semibold text-white">
+                                      <div>{item.description}</div>
+                                      <div className="text-[10px] text-gray-500 font-mono">HSN/SAC: {item.hsn || '6404'}</div>
+                                    </td>
+                                    <td className="py-2 px-3 text-center font-mono font-bold text-amber-300">{item.size}</td>
+                                    <td className="py-2 px-3 text-center font-mono">{itGstRate}%</td>
+                                    <td className="py-2 px-3 text-right font-mono font-bold text-white">{itQty}</td>
+                                    <td className="py-2 px-3 text-center text-gray-400">{item.unit || 'PRS'}</td>
+                                    <td className="py-2 px-3 text-right font-mono">{formatINR(itRate)}</td>
+                                    <td className="py-2 px-3 text-right font-mono">{formatINR(itAmt)}</td>
+                                    <td className="py-2 px-3 text-right font-mono text-purple-300">{formatINR(itIgst)}</td>
+                                    <td className="py-2 px-3 text-right font-mono font-bold text-white">{formatINR(itTot)}</td>
+                                  </tr>
+                                );
+                              })}
+
+                              {/* Section Subtotal Row matching PDF Page 14 */}
+                              <tr className="bg-purple-950/20 border-t border-purple-500/20 font-black text-xs text-purple-200">
+                                <td colSpan={4} className="py-2.5 px-3 text-right uppercase tracking-wider font-extrabold text-[11px]">
+                                  Sub total
+                                </td>
+                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
+                                  {groupQty}
+                                </td>
+                                <td className="py-2.5 px-3 text-center text-gray-400">PRS</td>
+                                <td className="py-2.5 px-3"></td>
+                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-white">
+                                  {formatINR(groupAmount)}
+                                </td>
+                                <td className="py-2.5 px-3"></td>
+                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-purple-300">
+                                  {formatINR(groupTotal)}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {/* Overall Financial Totals Card matching PDF Page 14 */}
+                <div className="flex justify-end pt-4">
+                  <div className="w-full sm:w-80 bg-white/[0.03] border border-white/10 rounded-2xl p-4 space-y-2 text-xs font-mono">
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-400">Amount:</span>
+                      <strong className="text-white font-bold">{formatINR(quickPreviewPurchase.subtotal || quickPreviewPurchase.amount)}</strong>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-400">IGST:</span>
+                      <strong className="text-purple-300 font-bold">{formatINR(quickPreviewPurchase.taxTotal || 0)}</strong>
+                    </div>
+                    <div className="h-px bg-white/10 my-1" />
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-white font-bold">Total (INR):</span>
+                      <strong className="text-base text-white font-black">{formatINR(quickPreviewPurchase.amount)}</strong>
+                    </div>
+                    <div className="flex items-center justify-between text-gray-400">
+                      <span>Amount Paid:</span>
+                      <strong className="text-emerald-400 font-bold">({formatINR(quickPreviewPurchase.amountPaid || 0)})</strong>
+                    </div>
+                    <div className="flex items-center justify-between text-sm pt-1 border-t border-white/10">
+                      <span className="text-amber-400 font-bold">Due Amount:</span>
+                      <strong className="text-amber-400 font-black">{formatINR(quickPreviewPurchase.dueAmount || 0)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9.4 Add / Edit Expense Floating Modal (with Grouped Items Engine) ── */}
+      {purchaseModalOpen && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+            onClick={() => setPurchaseModalOpen(false)}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="relative w-full max-w-3xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-black font-extrabold">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-white text-base">
+                    {editingPurchase ? `Edit Expense Bill #${editingPurchase.id}` : 'Record Purchase / Expense Bill'}
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    Supports categorized item groups (e.g. WOMENS &amp; MENS sections with individual sizes and rates)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPurchaseModalOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Form */}
+            <form onSubmit={handleSavePurchase} className="space-y-4">
+              
+              {/* Row 1: Vendor & Invoice Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Vendor / Supplier <span className="text-rose-400">*</span>
+                  </label>
+                  <select
+                    value={purchaseFormData.vendor_name}
+                    onChange={(e) => {
+                      const vName = e.target.value;
+                      const match = displayVendors.find(v => v.name === vName);
+                      setPurchaseFormData(prev => ({
+                        ...prev,
+                        vendor_name: vName,
+                        vendor_id: match ? match.id : ''
+                      }));
+                    }}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    {displayVendors.map(v => (
+                      <option key={v.id} value={v.name} className="bg-black text-white">
+                        {v.name} ({v.city})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Invoice # <span className="text-rose-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={purchaseFormData.invoice_number}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, invoice_number: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                    placeholder="e.g. INV-2026-902"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Expense Date, Due Date, Payment Date */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Expense Date <span className="text-rose-400">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={purchaseFormData.expense_date}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expense_date: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Due Date
+                  </label>
+                  <input
+                    type="date"
+                    value={purchaseFormData.due_date}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, due_date: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Payment Date (if paid)
+                  </label>
+                  <input
+                    type="date"
+                    value={purchaseFormData.payment_date}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, payment_date: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+              </div>
+
+              {/* Row 3: Expenditure Type, Status, Reverse Charge */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Expenditure Type
+                  </label>
+                  <select
+                    value={purchaseFormData.expenditure_type}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expenditure_type: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="Regular" className="bg-black">Regular</option>
+                    <option value="Petty" className="bg-black">Petty Expenditure</option>
+                    <option value="Recurring" className="bg-black">Recurring</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Bill Status
+                  </label>
+                  <select
+                    value={purchaseFormData.status}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, status: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="Part Paid" className="bg-black">Part Paid</option>
+                    <option value="Paid" className="bg-black">Paid</option>
+                    <option value="Overdue" className="bg-black">Overdue</option>
+                    <option value="Draft" className="bg-black">Draft</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Reverse Charge
+                  </label>
+                  <select
+                    value={purchaseFormData.reverse_charge}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, reverse_charge: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="No" className="bg-black">No</option>
+                    <option value="Yes" className="bg-black">Yes</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* ── Item Grouping Engine Builder (PDF Page 14) ── */}
+              <div className="space-y-4 pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                      Grouped Line Items
+                    </span>
+                    <span className="text-[10px] text-gray-400 font-mono">
+                      ({purchaseFormData.groups.length} Groups)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const groupName = prompt('Enter new group name (e.g. WOMENS, MENS, ACCESSORIES):');
+                      if (groupName && groupName.trim()) {
+                        setPurchaseFormData(prev => ({
+                          ...prev,
+                          groups: [
+                            ...prev.groups,
+                            {
+                              name: groupName.trim().toUpperCase(),
+                              items: [
+                                { description: `${groupName.trim().toUpperCase()} ITEM`, hsn: '6404', size: 'Standard', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+                              ]
+                            }
+                          ]
+                        }));
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Item Group</span>
+                  </button>
+                </div>
+
+                {purchaseFormData.groups.map((group, gIdx) => (
+                  <div key={gIdx} className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-black uppercase tracking-widest text-purple-300">
+                          {group.name}
+                        </span>
+                        <span className="text-[10px] text-gray-500 font-mono">Section {gIdx + 1}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPurchaseFormData(prev => {
+                              const nextGroups = [...prev.groups];
+                              nextGroups[gIdx] = {
+                                ...nextGroups[gIdx],
+                                items: [
+                                  ...nextGroups[gIdx].items,
+                                  { description: `${group.name} ITEM`, hsn: '6404', size: '8', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+                                ]
+                              };
+                              return { ...prev, groups: nextGroups };
+                            });
+                          }}
+                          className="px-2 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold cursor-pointer"
+                        >
+                          + Add Item Row
+                        </button>
+                        {purchaseFormData.groups.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPurchaseFormData(prev => ({
+                                ...prev,
+                                groups: prev.groups.filter((_, idx) => idx !== gIdx)
+                              }));
+                            }}
+                            className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 transition-colors cursor-pointer"
+                            title="Delete Group"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Group Items Input Grid */}
+                    <div className="space-y-2">
+                      {group.items.map((item, iIdx) => (
+                        <div key={iIdx} className="grid grid-cols-12 gap-2 items-center bg-white/[0.01] p-2 rounded-xl border border-white/5">
+                          <div className="col-span-4">
+                            <input
+                              type="text"
+                              value={item.description}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].description = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white"
+                              placeholder="Item description"
+                            />
+                          </div>
+                          <div className="col-span-2">
+                            <input
+                              type="text"
+                              value={item.size}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].size = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 font-mono text-center"
+                              placeholder="Size"
+                            />
+                          </div>
+                          <div className="col-span-2">
+                            <input
+                              type="number"
+                              min="1"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].quantity = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
+                              placeholder="Qty"
+                            />
+                          </div>
+                          <div className="col-span-3">
+                            <input
+                              type="number"
+                              step="any"
+                              value={item.rate}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items[iIdx].rate = val;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
+                              placeholder="Rate (₹)"
+                            />
+                          </div>
+                          <div className="col-span-1 text-center">
+                            {group.items.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPurchaseFormData(prev => {
+                                    const nextGroups = [...prev.groups];
+                                    nextGroups[gIdx].items = nextGroups[gIdx].items.filter((_, idx) => idx !== iIdx);
+                                    return { ...prev, groups: nextGroups };
+                                  });
+                                }}
+                                className="text-gray-500 hover:text-rose-400 cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                  </div>
+                ))}
+              </div>
+
+              {/* Amount Paid input */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Amount Paid So Far (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={purchaseFormData.amount_paid}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, amount_paid: Number(e.target.value) }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Notes / Remarks
+                  </label>
+                  <input
+                    type="text"
+                    value={purchaseFormData.notes}
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, notes: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    placeholder="Consignment delivery details..."
+                  />
+                </div>
+              </div>
+
+              {/* Modal Buttons */}
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setPurchaseModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                >
+                  {editingPurchase ? 'Update Expense Bill' : 'Record Expense Bill'}
                 </button>
               </div>
 

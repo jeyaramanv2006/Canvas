@@ -1239,44 +1239,55 @@ export async function deleteClient(req, res) {
 export async function getVendors(req, res) {
   try {
     const vendors = await db.prepare('SELECT * FROM vendors ORDER BY name ASC').all() || [];
+    let allBills = [];
+    try {
+      allBills = await db.prepare('SELECT * FROM purchase_bills').all() || [];
+    } catch (e) {
+      allBills = [];
+    }
 
     const enhancedVendors = vendors.map(v => {
-      // Mock / Seeded purchases for active vendors
-      let purchasesCount = 0;
-      let totalPurchased = 0;
-      let totalPaid = 0;
+      const vendorBills = allBills.filter(b => b.vendor_id === v.id || (b.vendor_name && b.vendor_name.toLowerCase() === v.name.toLowerCase()));
+      let purchasesCount = vendorBills.length;
+      let totalPurchased = vendorBills.reduce((acc, b) => acc + (Number(b.amount) || 0), 0);
+      let totalPaid = vendorBills.reduce((acc, b) => acc + (Number(b.amount_paid) || 0), 0);
       let lastComm = 'Nov 16, 2026';
 
-      if (v.name.includes('ACTIVE FOOT')) {
-        purchasesCount = 1;
-        totalPurchased = 49980;
-        totalPaid = 25390;
-        lastComm = 'Nov 16, 2026';
-      } else if (v.name.includes('EBI')) {
-        purchasesCount = 1;
-        totalPurchased = 85004.72;
-        totalPaid = 85004.72;
-        lastComm = 'Feb 24, 2026';
-      } else if (v.name.includes('Arvind')) {
-        purchasesCount = 2;
-        totalPurchased = 124500;
-        totalPaid = 95000;
-        lastComm = 'Nov 10, 2026';
-      } else if (v.name.includes('Madura')) {
-        purchasesCount = 1;
-        totalPurchased = 68400;
-        totalPaid = 68400;
-        lastComm = 'Nov 05, 2026';
-      } else if (v.name.includes('Coimbatore')) {
-        purchasesCount = 1;
-        totalPurchased = 38200;
-        totalPaid = 20000;
-        lastComm = 'Oct 28, 2026';
-      } else if (v.name.includes('Lakshmi')) {
-        purchasesCount = 1;
-        totalPurchased = 24600;
-        totalPaid = 24600;
-        lastComm = 'Nov 12, 2026';
+      if (vendorBills.length > 0) {
+        const sorted = [...vendorBills].sort((a, b) => new Date(b.expense_date) - new Date(a.expense_date));
+        lastComm = sorted[0].expense_date || 'Nov 16, 2026';
+      } else {
+        if (v.name.includes('ACTIVE FOOT')) {
+          purchasesCount = 1;
+          totalPurchased = 49980;
+          totalPaid = 25390;
+          lastComm = 'Nov 16, 2026';
+        } else if (v.name.includes('EBI')) {
+          purchasesCount = 1;
+          totalPurchased = 85004.72;
+          totalPaid = 85004.72;
+          lastComm = 'Feb 24, 2026';
+        } else if (v.name.includes('Arvind')) {
+          purchasesCount = 1;
+          totalPurchased = 124500;
+          totalPaid = 95000;
+          lastComm = 'Nov 10, 2026';
+        } else if (v.name.includes('Madura')) {
+          purchasesCount = 1;
+          totalPurchased = 68400;
+          totalPaid = 68400;
+          lastComm = 'Nov 05, 2026';
+        } else if (v.name.includes('Coimbatore')) {
+          purchasesCount = 1;
+          totalPurchased = 38200;
+          totalPaid = 20000;
+          lastComm = 'Oct 28, 2026';
+        } else if (v.name.includes('Lakshmi')) {
+          purchasesCount = 1;
+          totalPurchased = 24600;
+          totalPaid = 24600;
+          lastComm = 'Nov 12, 2026';
+        }
       }
 
       const outstandingBalance = Math.max(0, totalPurchased - totalPaid);
@@ -1307,34 +1318,48 @@ export async function getVendorById(req, res) {
       return res.status(404).json({ error: 'Vendor not found' });
     }
 
-    // Linked purchases & payments
-    const purchases = [];
-    if (vendor.name.includes('ACTIVE FOOT')) {
-      purchases.push({
-        id: 'A00001',
-        invoice_number: 'INV-2026-902',
-        date: '2026-11-02',
-        due_date: '2026-11-17',
-        payment_date: '2026-11-16',
-        amount: 49980,
-        amount_paid: 25390,
-        due_amount: 24590,
-        status: 'Part Paid',
-        reverse_charge: 'No'
-      });
-    } else if (vendor.name.includes('EBI')) {
-      purchases.push({
-        id: 'A00002',
-        invoice_number: 'EBI-2026-441',
-        date: '2026-02-18',
-        due_date: '2026-03-05',
-        payment_date: '2026-02-24',
-        amount: 85004.72,
-        amount_paid: 85004.72,
-        due_amount: 0,
-        status: 'Paid',
-        reverse_charge: 'No'
-      });
+    // Linked purchases & payments from purchase_bills
+    let purchases = [];
+    try {
+      const rawPurchases = await db.prepare('SELECT * FROM purchase_bills WHERE vendor_id = ? OR vendor_name = ? ORDER BY expense_date DESC').all(vendor.id, vendor.name) || [];
+      purchases = rawPurchases.map(b => ({
+        ...b,
+        date: b.expense_date,
+        groups: typeof b.groups === 'string' ? JSON.parse(b.groups || '[]') : b.groups,
+        tags: typeof b.tags === 'string' ? JSON.parse(b.tags || '[]') : b.tags
+      }));
+    } catch (e) {
+      purchases = [];
+    }
+
+    if (purchases.length === 0) {
+      if (vendor.name.includes('ACTIVE FOOT')) {
+        purchases.push({
+          id: 'A00001',
+          invoice_number: 'INV-2026-902',
+          date: '2026-11-02',
+          due_date: '2026-11-17',
+          payment_date: '2026-11-16',
+          amount: 49980,
+          amount_paid: 25390,
+          due_amount: 24590,
+          status: 'Part Paid',
+          reverse_charge: 'No'
+        });
+      } else if (vendor.name.includes('EBI')) {
+        purchases.push({
+          id: 'A00002',
+          invoice_number: 'EBI-2026-441',
+          date: '2026-02-18',
+          due_date: '2026-03-05',
+          payment_date: '2026-02-24',
+          amount: 85004.72,
+          amount_paid: 85004.72,
+          due_amount: 0,
+          status: 'Paid',
+          reverse_charge: 'No'
+        });
+      }
     }
 
     return res.json({
@@ -1523,6 +1548,255 @@ export async function deleteVendor(req, res) {
     } else {
       await db.prepare("UPDATE vendors SET status = 'Archived', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
       return res.json({ success: true, message: `Vendor ${id} archived successfully.` });
+    }
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+// ── Batch 7: Purchases & Expenses Register & Grouped Items ──────────────────
+export async function getPurchases(req, res) {
+  try {
+    const rawBills = await db.prepare('SELECT * FROM purchase_bills ORDER BY expense_date DESC').all() || [];
+    const bills = rawBills.map(b => ({
+      ...b,
+      groups: typeof b.groups === 'string' ? JSON.parse(b.groups || '[]') : (b.groups || []),
+      tags: typeof b.tags === 'string' ? JSON.parse(b.tags || '[]') : (b.tags || [])
+    }));
+    return res.json(bills);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function getPurchaseById(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+
+    const bill = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
+    if (!bill) {
+      return res.status(404).json({ error: 'Purchase bill not found' });
+    }
+
+    return res.json({
+      ...bill,
+      groups: typeof bill.groups === 'string' ? JSON.parse(bill.groups || '[]') : (bill.groups || []),
+      tags: typeof bill.tags === 'string' ? JSON.parse(bill.tags || '[]') : (bill.tags || [])
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function createPurchase(req, res) {
+  try {
+    const {
+      vendor_name,
+      vendor_id = '',
+      invoice_number = '',
+      expense_date = new Date().toISOString().split('T')[0],
+      due_date = null,
+      payment_date = null,
+      amount,
+      amount_paid = 0,
+      subtotal = 0,
+      tax_total = 0,
+      tax_name = 'GST',
+      status = 'Part Paid',
+      expenditure_type = 'Regular',
+      petty_expenditure = 'No',
+      acceptance_status = '-',
+      email_status = 'Not Sent',
+      reverse_charge = 'No',
+      acknowledged = 'Yes',
+      workflow_name = '-',
+      current_assignee = '-',
+      current_stage = '-',
+      current_status = 'Pending',
+      scanned_documents = '-',
+      tags = [],
+      groups = [],
+      notes = ''
+    } = req.body;
+
+    if (!vendor_name || amount === undefined) {
+      return res.status(400).json({ error: 'Vendor name and total amount are required.' });
+    }
+
+    // Generate sequential ID #A00001
+    const maxBill = await db.prepare("SELECT id FROM purchase_bills WHERE id LIKE 'A%' ORDER BY id DESC LIMIT 1").get();
+    let nextNum = 1;
+    if (maxBill && maxBill.id) {
+      const match = maxBill.id.match(/A(\d+)/);
+      if (match) {
+        nextNum = parseInt(match[1], 10) + 1;
+      }
+    }
+    const newId = req.body.id || `A${String(nextNum).padStart(5, '0')}`;
+
+    const numAmount = Number(amount) || 0;
+    const numPaid = Number(amount_paid) || 0;
+    const dueAmount = Math.max(0, numAmount - numPaid);
+
+    await db.prepare(`
+      INSERT INTO purchase_bills (
+        id, invoice_number, vendor_id, vendor_name, expense_date, due_date, payment_date,
+        amount, amount_paid, due_amount, subtotal, tax_total, tax_name, status,
+        expenditure_type, petty_expenditure, acceptance_status, email_status,
+        reverse_charge, acknowledged, workflow_name, current_assignee, current_stage,
+        current_status, scanned_documents, tags, groups, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      newId,
+      invoice_number,
+      vendor_id,
+      vendor_name.trim(),
+      expense_date,
+      due_date,
+      payment_date,
+      numAmount,
+      numPaid,
+      dueAmount,
+      Number(subtotal) || numAmount,
+      Number(tax_total) || 0,
+      tax_name,
+      status,
+      expenditure_type,
+      petty_expenditure,
+      acceptance_status,
+      email_status,
+      reverse_charge,
+      acknowledged,
+      workflow_name,
+      current_assignee,
+      current_stage,
+      current_status,
+      scanned_documents,
+      JSON.stringify(tags || []),
+      JSON.stringify(groups || []),
+      notes
+    );
+
+    const created = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(newId);
+    return res.status(201).json({
+      ...created,
+      groups: typeof created.groups === 'string' ? JSON.parse(created.groups || '[]') : (created.groups || []),
+      tags: typeof created.tags === 'string' ? JSON.parse(created.tags || '[]') : (created.tags || [])
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function updatePurchase(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+
+    const existing = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Purchase bill not found' });
+    }
+
+    const {
+      vendor_name,
+      vendor_id,
+      invoice_number,
+      expense_date,
+      due_date,
+      payment_date,
+      amount,
+      amount_paid,
+      subtotal,
+      tax_total,
+      tax_name,
+      status,
+      expenditure_type,
+      petty_expenditure,
+      acceptance_status,
+      email_status,
+      reverse_charge,
+      acknowledged,
+      workflow_name,
+      current_assignee,
+      current_stage,
+      current_status,
+      scanned_documents,
+      tags,
+      groups,
+      notes
+    } = req.body;
+
+    const fields = [];
+    const values = [];
+
+    if (vendor_name !== undefined) { fields.push('vendor_name = ?'); values.push(vendor_name.trim()); }
+    if (vendor_id !== undefined) { fields.push('vendor_id = ?'); values.push(vendor_id); }
+    if (invoice_number !== undefined) { fields.push('invoice_number = ?'); values.push(invoice_number); }
+    if (expense_date !== undefined) { fields.push('expense_date = ?'); values.push(expense_date); }
+    if (due_date !== undefined) { fields.push('due_date = ?'); values.push(due_date); }
+    if (payment_date !== undefined) { fields.push('payment_date = ?'); values.push(payment_date); }
+    if (tax_name !== undefined) { fields.push('tax_name = ?'); values.push(tax_name); }
+    if (status !== undefined) { fields.push('status = ?'); values.push(status); }
+    if (expenditure_type !== undefined) { fields.push('expenditure_type = ?'); values.push(expenditure_type); }
+    if (petty_expenditure !== undefined) { fields.push('petty_expenditure = ?'); values.push(petty_expenditure); }
+    if (acceptance_status !== undefined) { fields.push('acceptance_status = ?'); values.push(acceptance_status); }
+    if (email_status !== undefined) { fields.push('email_status = ?'); values.push(email_status); }
+    if (reverse_charge !== undefined) { fields.push('reverse_charge = ?'); values.push(reverse_charge); }
+    if (acknowledged !== undefined) { fields.push('acknowledged = ?'); values.push(acknowledged); }
+    if (workflow_name !== undefined) { fields.push('workflow_name = ?'); values.push(workflow_name); }
+    if (current_assignee !== undefined) { fields.push('current_assignee = ?'); values.push(current_assignee); }
+    if (current_stage !== undefined) { fields.push('current_stage = ?'); values.push(current_stage); }
+    if (current_status !== undefined) { fields.push('current_status = ?'); values.push(current_status); }
+    if (scanned_documents !== undefined) { fields.push('scanned_documents = ?'); values.push(scanned_documents); }
+    if (tags !== undefined) { fields.push('tags = ?'); values.push(JSON.stringify(tags)); }
+    if (groups !== undefined) { fields.push('groups = ?'); values.push(JSON.stringify(groups)); }
+    if (notes !== undefined) { fields.push('notes = ?'); values.push(notes); }
+
+    const numAmount = amount !== undefined ? Number(amount) : Number(existing.amount);
+    const numPaid = amount_paid !== undefined ? Number(amount_paid) : Number(existing.amount_paid);
+    const dueAmount = Math.max(0, numAmount - numPaid);
+
+    if (amount !== undefined) { fields.push('amount = ?'); values.push(numAmount); }
+    if (amount_paid !== undefined) { fields.push('amount_paid = ?'); values.push(numPaid); }
+    fields.push('due_amount = ?'); values.push(dueAmount);
+    if (subtotal !== undefined) { fields.push('subtotal = ?'); values.push(Number(subtotal)); }
+    if (tax_total !== undefined) { fields.push('tax_total = ?'); values.push(Number(tax_total)); }
+
+    fields.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(id);
+
+    const updateQuery = `UPDATE purchase_bills SET ${fields.join(', ')} WHERE id = ?`;
+    await db.prepare(updateQuery).run(...values);
+
+    const updated = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
+    return res.json({
+      ...updated,
+      groups: typeof updated.groups === 'string' ? JSON.parse(updated.groups || '[]') : (updated.groups || []),
+      tags: typeof updated.tags === 'string' ? JSON.parse(updated.tags || '[]') : (updated.tags || [])
+    });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function deletePurchase(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Purchase bill not found' });
+    }
+
+    const force = req.query?.force === 'true';
+    if (force) {
+      await db.prepare('DELETE FROM purchase_bills WHERE id = ?').run(id);
+      return res.json({ success: true, message: `Purchase bill ${id} permanently removed.` });
+    } else {
+      await db.prepare("UPDATE purchase_bills SET status = 'Deleted', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
+      return res.json({ success: true, message: `Purchase bill ${id} marked as deleted.` });
     }
   } catch (error) {
     return res.status(500).json({ error: error.message });

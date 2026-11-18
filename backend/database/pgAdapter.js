@@ -313,6 +313,39 @@ export async function initPgDB() {
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS purchase_bills (
+      id VARCHAR(100) PRIMARY KEY,
+      invoice_number VARCHAR(100),
+      vendor_id VARCHAR(100),
+      vendor_name TEXT NOT NULL,
+      expense_date DATE NOT NULL,
+      due_date DATE,
+      payment_date DATE,
+      amount NUMERIC(15, 2) NOT NULL,
+      amount_paid NUMERIC(15, 2) DEFAULT 0,
+      due_amount NUMERIC(15, 2) DEFAULT 0,
+      subtotal NUMERIC(15, 2) DEFAULT 0,
+      tax_total NUMERIC(15, 2) DEFAULT 0,
+      tax_name VARCHAR(50) DEFAULT 'GST',
+      status VARCHAR(50) DEFAULT 'Part Paid',
+      expenditure_type VARCHAR(100) DEFAULT 'Regular',
+      petty_expenditure VARCHAR(10) DEFAULT 'No',
+      acceptance_status VARCHAR(100) DEFAULT '-',
+      email_status VARCHAR(100) DEFAULT 'Not Sent',
+      reverse_charge VARCHAR(10) DEFAULT 'No',
+      acknowledged VARCHAR(10) DEFAULT 'Yes',
+      workflow_name VARCHAR(100) DEFAULT '-',
+      current_assignee VARCHAR(100) DEFAULT '-',
+      current_stage VARCHAR(100) DEFAULT '-',
+      current_status VARCHAR(100) DEFAULT 'Pending',
+      scanned_documents VARCHAR(255) DEFAULT '-',
+      tags TEXT DEFAULT '[]',
+      groups TEXT DEFAULT '[]',
+      notes TEXT,
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   try {
