@@ -151,3 +151,49 @@
 - 8-Tier Monthly Commission Slab structure (2.00% to 5.50%), Volume Bonus Tiers, and 1st-of-month settlement cycle.
 - Immutable visit audit trail with diff logging.
 - Removal of Marketing Hub from active workflows.
+
+## External Integration Requirements (Third-Party Inputs Needed)
+
+The following financial automation capabilities function with localized application defaults and require specific external credentials, API configurations, and infrastructure inputs for end-to-end automated live execution:
+
+### 1. Direct SMTP Email Dispatch (`Send Email`)
+- **Current Behavior**: Launches local email client via `mailto:` with pre-populated recipient, subject lines, itemized totals, and billing bodies.
+- **External Inputs Needed for Automated Background Sending**:
+  - External SMTP relay provider credentials (e.g., AWS SES, SendGrid, Resend, or Google Workspace SMTP relay).
+  - Environment variables in `backend/.env`:
+    - `SMTP_HOST`: Mail server hostname (e.g., `smtp.sendgrid.net`, `email-smtp.us-east-1.amazonaws.com`).
+    - `SMTP_PORT`: Mail server port (`587` or `465`).
+    - `SMTP_USER`: SMTP username or API key identifier.
+    - `SMTP_PASS`: SMTP secret password or API key token.
+    - `EMAIL_FROM`: Verified corporate sender address (e.g., `billing@muruganenterprises.in`).
+
+### 2. WhatsApp Automation (`Send WhatsApp`)
+- **Current Behavior**: Opens `https://wa.me/{phone}?text={encoded_message}` in a new browser tab with pre-formatted document details.
+- **External Inputs Needed for Direct Cloud Sending**:
+  - Meta WhatsApp Business Cloud API developer account and verified phone number.
+  - Approved WhatsApp Message Templates for Quotations, Invoices, Payment Receipts, and Reminders.
+  - Environment variables in `backend/.env`:
+    - `WHATSAPP_PHONE_NUMBER_ID`: Registered WhatsApp Business Phone Number ID.
+    - `WHATSAPP_BUSINESS_ACCOUNT_ID`: Meta WABA account ID.
+    - `WHATSAPP_ACCESS_TOKEN`: Permanent System User Access Token.
+
+### 3. Government E-Invoice IRN & E-Way Bill Generation
+- **Current Behavior**: Records internal invoice status, provides manual input for IRN/Ack No/E-Way Bill No, and tracks generation status within the UI.
+- **External Inputs Needed for Live Generation**:
+  - Direct integration with the NIC GST E-Invoice API or an authorized GST Suvidha Provider (GSP).
+  - Production/Sandbox GSP developer credentials:
+    - Active corporate GSTIN.
+    - GSP Client ID & Client Secret.
+    - E-Invoice Portal API Username & Password.
+    - Digital Signature Certificate (DSC) / Auth Token for signed QR code validation.
+
+### 4. Instant Bank Disbursal (`API Banking Payouts`)
+- **Current Behavior**: Records internal payout vouchers, marks bill status, and reconciles linked purchase invoices and vendor balances.
+- **External Inputs Needed for Direct Bank Transfer**:
+  - API Banking corporate account (e.g., RazorpayX, Cashfree Payouts, or ICICI CIB Corporate Banking API).
+  - Environment variables in `backend/.env`:
+    - `BANK_API_KEY`: API Key / Client ID.
+    - `BANK_API_SECRET`: Secret Key for signature generation.
+    - `BANK_ACCOUNT_NUMBER`: Disbursal debit account number.
+    - `BANK_WEBHOOK_SECRET`: Secret for validating incoming transfer status webhooks (Success / Reversed / Failed).
+

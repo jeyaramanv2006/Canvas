@@ -4,11 +4,30 @@ frontend/node_modules/
 dist/
 frontend/dist/
 *.log
+# Environment & secrets
 .env
+.env.*
+!.env.example
 .env.local
 backend/.env
+backend/.env*
 frontend/.env
+frontend/.env*
 frontend/.env.local
+
+# External Integration Credentials, Keys & Secrets (SMTP, WhatsApp, GST E-Invoice, API Banking)
+*.pem
+*.key
+*.cert
+*.pfx
+*.p12
+*.crt
+secrets/
+credentials/
+config/credentials.json
+gst_keys/
+banking_keys/
+smtp_keys/
 
 # Local media extractions & production DB dumps (kept on disk, excluded from repository)
 Visit_120_Bharat_Vidya_Mandir_photo.jpg

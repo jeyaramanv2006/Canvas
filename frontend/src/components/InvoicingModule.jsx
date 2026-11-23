@@ -1527,16 +1527,6 @@ export default function InvoicingModule({ currentUser }) {
     }
   };
 
-  const handleSendEmailPayout = async (po) => {
-    try {
-      await mockApi.updatePayout(po.id, { email_status: 'Sent' });
-      setPayouts(prev => prev.map(p => p.id === po.id ? { ...p, email_status: 'Sent', emailVendor: 'Sent' } : p));
-      showToast(`Payout receipt voucher emailed to ${po.vendorName}.`);
-    } catch (err) {
-      showToast(err.message || 'Failed to dispatch email');
-    }
-  };
-
   const handleExportPayoutsCSV = () => {
     const targets = selectedPayoutIds.size > 0
       ? filteredPayouts.filter(p => selectedPayoutIds.has(p.id))
@@ -4423,51 +4413,7 @@ export default function InvoicingModule({ currentUser }) {
 
                                       <div className="my-1 border-t border-white/[0.06]" />
 
-                                      {/* Action 8: Send Email */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuQuoteId(null);
-                                          showToast(`Quotation email dispatched to ${q.school_name}... Delivered!`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                                        <span>Send Email</span>
-                                      </button>
-
-                                      {/* Action 9: Send WhatsApp */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const phone = (q.phone || '919840123456').replace(/[^0-9]/g, '');
-                                          const msg = encodeURIComponent(`Hello ${q.school_name},\nPlease review Murugan Enterprises Quotation ${q.id} for amount ${formatINR(q.grand_total)}.\nThank you!`);
-                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
-                                          setActiveActionMenuQuoteId(null);
-                                          showToast(`WhatsApp compose opened for ${q.school_name}`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
-                                      >
-                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Send WhatsApp</span>
-                                      </button>
-
-                                      {/* Action 10: Send Reminder (Email/WhatsApp) */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuQuoteId(null);
-                                          showToast(`Payment & review reminder dispatched to ${q.school_name}.`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <BellRing className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                        <span>Send Reminder</span>
-                                      </button>
-
-                                      <div className="my-1 border-t border-white/[0.06]" />
-
-                                      {/* Action 11: Convert to Invoice */}
+                                      {/* Action 8: Convert to Invoice */}
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -5003,77 +4949,7 @@ export default function InvoicingModule({ currentUser }) {
 
                                       <div className="my-1 border-t border-white/[0.06]" />
 
-                                      {/* Action 10: Send Email */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuProformaId(null);
-                                          showToast(`Proforma email dispatched to ${p.school_name}... Delivered!`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                                        <span>Send Email</span>
-                                      </button>
-
-                                      {/* Action 11: Send WhatsApp */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const phone = (p.phone || '919840123456').replace(/[^0-9]/g, '');
-                                          const msg = encodeURIComponent(`Hello ${p.school_name},\nPlease review Murugan Enterprises Proforma Invoice ${p.id} for amount ${formatINR(p.grand_total)}.\nThank you!`);
-                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
-                                          setActiveActionMenuProformaId(null);
-                                          showToast(`WhatsApp compose opened for ${p.school_name}`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
-                                      >
-                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Send WhatsApp</span>
-                                      </button>
-
-                                      {/* Action 12: Send Reminder By Email */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuProformaId(null);
-                                          showToast(`Payment reminder email sent for ${p.id}.`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <Bell className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                        <span>Send Reminder By Email</span>
-                                      </button>
-
-                                      {/* Action 13: Send Reminder By WhatsApp */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuProformaId(null);
-                                          showToast(`WhatsApp reminder dispatched for ${p.id}.`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
-                                      >
-                                        <BellRing className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Send Reminder By WhatsApp</span>
-                                      </button>
-
-                                      {/* Action 14: Send Payment Receipt */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuProformaId(null);
-                                          showToast(`Payment receipt dispatched to ${p.school_name}.`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <Receipt className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Send Payment Receipt</span>
-                                      </button>
-
-                                      <div className="my-1 border-t border-white/[0.06]" />
-
-                                      {/* Action 15: Create Credit Note */}
+                                      {/* Action 10: Create Credit Note */}
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -5672,64 +5548,7 @@ export default function InvoicingModule({ currentUser }) {
 
                                       <div className="my-1 border-t border-white/[0.06]" />
 
-                                      {/* Action 10: Send Email */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuInvoiceId(null);
-                                          showToast(`Tax invoice email dispatched to ${inv.school_name}... Delivered!`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                                        <span>Send Email</span>
-                                      </button>
-
-                                      {/* Action 11: Send WhatsApp */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const phone = (inv.phone || '919840123456').replace(/[^0-9]/g, '');
-                                          const msg = encodeURIComponent(`Hello ${inv.school_name},\nPlease find Murugan Enterprises Tax Invoice ${inv.id} for amount ${formatINR(inv.grand_total)}.\nThank you!`);
-                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
-                                          setActiveActionMenuInvoiceId(null);
-                                          showToast(`WhatsApp compose opened for ${inv.school_name}`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
-                                      >
-                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Send WhatsApp</span>
-                                      </button>
-
-                                      {/* Action 12: Send Reminder By Email */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuInvoiceId(null);
-                                          showToast(`Payment reminder email sent for ${inv.id}.`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <Bell className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                        <span>Send Reminder By Email</span>
-                                      </button>
-
-                                      {/* Action 13: Send Reminder By WhatsApp */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuInvoiceId(null);
-                                          showToast(`WhatsApp reminder dispatched for ${inv.id}.`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
-                                      >
-                                        <BellRing className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Send Reminder By WhatsApp</span>
-                                      </button>
-
-                                      <div className="my-1 border-t border-white/[0.06]" />
-
-                                      {/* Action 14: Create Credit Note */}
+                                      {/* Action 10: Create Credit Note */}
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -6179,38 +5998,7 @@ export default function InvoicingModule({ currentUser }) {
 
                                       <div className="my-1 border-t border-white/[0.06]" />
 
-                                      {/* Action 5: Send Email */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveActionMenuPaymentId(null);
-                                          showToast(`Payment receipt email sent to ${p.school_name}... Delivered!`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
-                                      >
-                                        <Send className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                                        <span>Send Email</span>
-                                      </button>
-
-                                      {/* Action 6: Send WhatsApp */}
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          const phone = (p.phone || '919840123456').replace(/[^0-9]/g, '');
-                                          const msg = encodeURIComponent(`Hello ${p.school_name},\nPayment receipt of ${formatINR(p.amount)} against invoice ${p.invoice_id || 'Direct'} has been recorded by Murugan Enterprises. Receipt #: ${p.id}.\nThank you!`);
-                                          window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
-                                          setActiveActionMenuPaymentId(null);
-                                          showToast(`WhatsApp compose opened for ${p.school_name}`);
-                                        }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-emerald-300 hover:bg-emerald-500/15 font-medium transition-colors"
-                                      >
-                                        <MessageCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Send WhatsApp</span>
-                                      </button>
-
-                                      <div className="my-1 border-t border-white/[0.06]" />
-
-                                      {/* Action 7: View Client Statement */}
+                                      {/* Action 5: View Client Statement */}
                                       <button
                                         type="button"
                                         onClick={() => {
@@ -7482,42 +7270,6 @@ export default function InvoicingModule({ currentUser }) {
                                             type="button"
                                             onClick={() => {
                                               setActiveActionMenuPurchaseId(null);
-                                              showToast(`Dispatched bill #${pb.id} via Email to ${pb.vendorName}`);
-                                            }}
-                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
-                                          >
-                                            <Mail className="w-3.5 h-3.5 text-cyan-400" />
-                                            <span>Send Email</span>
-                                          </button>
-
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveActionMenuPurchaseId(null);
-                                              showToast(`Dispatched bill #${pb.id} via WhatsApp to supplier desk`);
-                                            }}
-                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-emerald-400 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
-                                          >
-                                            <MessageCircle className="w-3.5 h-3.5 text-emerald-400" />
-                                            <span>Send Whatsapp</span>
-                                          </button>
-
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveActionMenuPurchaseId(null);
-                                              showToast(`Payment receipt generated and dispatched for #${pb.id}`);
-                                            }}
-                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
-                                          >
-                                            <Receipt className="w-3.5 h-3.5 text-amber-400" />
-                                            <span>Send Payment Receipt</span>
-                                          </button>
-
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveActionMenuPurchaseId(null);
                                               showToast(`Recorded payment removed from bill #${pb.id}`);
                                             }}
                                             className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-amber-300 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
@@ -8225,7 +7977,7 @@ export default function InvoicingModule({ currentUser }) {
                                           </button>
                                         </div>
 
-                                        {/* Block 2: Download / Communications */}
+                                        {/* Block 2: Download */}
                                         <div className="py-1">
                                           <button
                                             type="button"
@@ -8237,28 +7989,6 @@ export default function InvoicingModule({ currentUser }) {
                                           >
                                             <Download className="w-3.5 h-3.5 text-cyan-400" />
                                             <span>Download</span>
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              closeAllActionMenus();
-                                              handleSendEmailPayout(po);
-                                            }}
-                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                          >
-                                            <Mail className="w-3.5 h-3.5 text-blue-400" />
-                                            <span>Send Email</span>
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              closeAllActionMenus();
-                                              showToast(`Opening WhatsApp dispatch for #${po.receiptNo}...`);
-                                            }}
-                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                          >
-                                            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                                            <span>Send Whatsapp</span>
                                           </button>
                                         </div>
 
@@ -9075,21 +8805,6 @@ export default function InvoicingModule({ currentUser }) {
                   className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-amber-400 transition-colors cursor-pointer"
                 >
                   <Edit2 className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const q = quickPreviewQuote;
-                    const phone = (q.phone || '919840123456').replace(/[^0-9]/g, '');
-                    const docLabel = quickPreviewDocType === 'proforma' ? 'Proforma Invoice' : quickPreviewDocType === 'invoice' ? 'Tax Invoice' : 'Quotation';
-                    const msg = encodeURIComponent(`Hello ${q.school_name},\nHere is your ${docLabel} ${q.id} from Murugan Enterprises for amount ${formatINR(q.grand_total)}.\nThank you!`);
-                    window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
-                    showToast(`WhatsApp compose opened for ${q.school_name}`);
-                  }}
-                  title="Send WhatsApp"
-                  className="p-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-colors cursor-pointer"
-                >
-                  <MessageCircle className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
@@ -10311,18 +10026,6 @@ export default function InvoicingModule({ currentUser }) {
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
                   <span>Open</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    showToast(`Dispatched invoice #${quickPreviewPurchase.id} via Email & WhatsApp`);
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Share document"
-                >
-                  <Share2 className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Email / WhatsApp</span>
                 </button>
 
                 <button
@@ -11780,26 +11483,6 @@ export default function InvoicingModule({ currentUser }) {
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
                   <span>Open</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSendEmailPayout(quickPreviewPayout)}
-                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Send via Email"
-                >
-                  <Mail className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Email</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => showToast(`WhatsApp notification queued for #${quickPreviewPayout.receiptNo}.`)}
-                  className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Send via WhatsApp"
-                >
-                  <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>WhatsApp</span>
                 </button>
 
                 <button

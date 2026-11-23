@@ -179,49 +179,74 @@ flowchart TD
   8. Floating Add / Edit Client Modal with form fields for Name, Relationship Type, Industry, Contact, Designation, Phone, Email, GSTIN, PAN, GST State, Street Address, City, State, Pincode, and Notes.
 * **Verification**: `npm run build` in `frontend` passes with 0 errors; all backend integration test suites passing (10 API integration tests + Role approvals + Master schools governance); live DB seeded with 30 verified clients; CRUD operations verified via node CLI.
 
-### Batch 4: Proforma Invoices & Tax Invoices Enhancement
-* **Goal**: Upgrade Proforma and Tax Invoice views with full Refrens column set and 3-dots action menus.
+### Batch 4: Proforma Invoices & Tax Invoices Enhancement [STATUS: IMPLEMENTED & TESTED]
+* **Goal**: Upgrade Proforma and Tax Invoice views with full Refrens column set, 3-dots action menus, and modal parity.
 * **Deliverables**:
-  1. Summary accordion cards (`Proforma Invoice Summary`, `Invoice Summary`).
+  1. Summary accordion cards (`Proforma Invoice Summary`, `Invoice Summary`) with dynamic calculation from live records.
   2. Expanded line items breakdown drawer.
-  3. E-invoice & E-way bill metadata display.
-  4. 3-dots actions menu (Record Payment, Mark Paid, Convert to PO, Delivery Challan, Credit/Debit Note, etc.).
-* **Verification**: Convert quote to proforma/tax invoice, expand line items, test payment recording.
+  3. E-invoice & E-way bill metadata display and actions.
+  4. 3-dots actions menu with portal rendering and edge detection.
+* **Verification**: `npm run build` passes; full parity in `InvoiceDocumentModal` for document status, payment status, paid amount, tags, and canvasser.
 
-### Batch 5: Payment Receipts (Sales Inward)
+### Batch 5: Payment Receipts (Sales Inward) [STATUS: IMPLEMENTED & TESTED]
 * **Goal**: Align inward payment receipts with Refrens layout.
 * **Deliverables**:
-  1. Payment receipts register with status (`Settled`, `Cancelled`) and email tracking badges.
+  1. Payment receipts register with status (`Completed`, `Pending Verification`, `Reconciled`) and email tracking badges.
   2. `+ Expand Invoices` drawer showing linked invoice details.
-  3. 3-dots action menu (Statement views, WhatsApp/Email share, Edit, Delete).
-* **Verification**: Record payment, view receipt, verify linked invoice balance adjustment.
+  3. 3-dots action menu with portal rendering.
+  4. Edit Payment modal with live invoice balance adjustment and tag management.
+* **Verification**: Record and edit payment, verify receipt view, verify automatic invoice balance adjustment.
 
-### Batch 6: Purchases & Expenses: Vendors & Suppliers
+### Batch 6: Purchases & Expenses: Vendors & Suppliers [STATUS: IMPLEMENTED & TESTED]
 * **Goal**: Vendor directory with tax profiling and supplier statements.
 * **Deliverables**:
   1. Backend table `vendors` in SQLite and PostgreSQL.
   2. API endpoints: `GET /api/financials/vendors`, `POST`, `PUT`, `DELETE`.
-  3. Vendors table with `All`, `Active`, `Archived` filter bar.
+  3. Vendors table with `All`, `Active`, `Archived` filter bar and sticky actions with scroll-persistent border.
   4. View Vendor Slide-Over Drawer with `Tax Information` (GSTIN, PAN, State), `Custom Fields`, `Address`, and linked purchases tab.
-  5. 3-dots action menu.
-* **Verification**: Create vendor, edit vendor, verify drawer display and tax details.
+  5. Add/Edit Vendor modal with Country, Currency, and Status controls.
+* **Verification**: Create and edit vendor, verify drawer display and tax details.
 
-### Batch 7: Purchases & Expenses: Vendor Bills & Grouped Items
+### Batch 7: Purchases & Expenses: Vendor Bills & Grouped Items [STATUS: IMPLEMENTED & TESTED]
 * **Goal**: Vendor bill register supporting grouped line items (e.g., Men/Women sections).
 * **Deliverables**:
   1. Backend table `purchase_bills` in SQLite and PostgreSQL.
   2. API endpoints: `GET /api/financials/purchases`, `POST`, `PUT`, `DELETE`.
   3. Comprehensive table with sub-tabs and filter bar (PDF page 16).
   4. **Item Grouping Engine**: Support categorized item sections (e.g., `WOMENS`, `MENS`) with individual sizes, quantities, rates, and section subtotals in both the expanded drawer and Quick Preview slide-over.
-  5. 3-dots action menu.
-* **Verification**: Add bill with grouped line items (Men/Women), verify subtotal calculations and preview drawer.
+  5. 3-dots action menu and tag management.
+* **Verification**: Add and edit bill with grouped line items (Men/Women), verify subtotal calculations, dynamic outflow graph, and preview drawer.
 
-### Batch 8: Payout Receipts & Final Integration
+### Batch 8: Payout Receipts & Final Integration [STATUS: IMPLEMENTED & TESTED]
 * **Goal**: Complete outward payment register and end-to-end reconciliation.
 * **Deliverables**:
   1. Backend table `payout_receipts` in SQLite and PostgreSQL.
   2. API endpoints: `GET /api/financials/payouts`, `POST`, `PUT`, `DELETE`.
-  3. Payout receipts register with `+ Expand Purchases` and advance/settled status.
-  4. 3-dots action menu (Vendor statement, ledger, delete).
-  5. Comprehensive audit check across SQLite, PostgreSQL, and frontend build.
-* **Verification**: Record payout against a bill, check balance reduction, run full test suite.
+  3. Payout receipts register with `+ Expand Purchases`, Payout Type (`Bill Settlement` vs `Vendor Advance`), and advance/settled status.
+  4. 3-dots action menu (Vendor statement, ledger, delete) with portal rendering.
+  5. Dynamic Payout outflow charts and summary accordions.
+  6. Comprehensive audit check across SQLite, PostgreSQL, and frontend build.
+* **Verification**: Record and edit payout against a bill, check balance reduction, run full test suite with 100% passing tests.
+
+---
+
+## 5. External Integration Requirements (Third-Party Inputs Needed)
+
+The financial suite is built with clean fallbacks for offline and browser-assisted operation. The following 4 features require external credentials, accounts, or gateways for full cloud-level background automation:
+
+1. **Direct SMTP Email Dispatch (`Send Email`)**
+   - *Current Behavior*: Launches local email client via `mailto:` with pre-populated subjects and billing bodies.
+   - *External Inputs Needed*: External SMTP provider (e.g., AWS SES, SendGrid, Resend, or Google Workspace SMTP relay) with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` added to `backend/.env`.
+
+2. **WhatsApp Automation (`Send WhatsApp`)**
+   - *Current Behavior*: Opens `https://wa.me/{phone}?text={encoded_message}` in a new tab with pre-formatted document details.
+   - *External Inputs Needed*: Meta WhatsApp Business Cloud API developer credentials (`WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_ACCESS_TOKEN`) and approved WhatsApp message templates.
+
+3. **Government E-Invoice IRN & E-Way Bill Generation**
+   - *Current Behavior*: Records internal invoice status and allows manual reference numbers/dates.
+   - *External Inputs Needed*: Direct integration with the NIC GST E-Invoice API or an authorized GST Suvidha Provider (GSP), requiring active corporate GSTIN, GSP Client ID, Client Secret, API Username, Password, and digital authentication tokens.
+
+4. **Instant Bank Disbursal (`API Banking Payouts`)**
+   - *Current Behavior*: Records the internal payout voucher and reconciles linked purchase invoices.
+   - *External Inputs Needed*: Corporate API Banking account (e.g., RazorpayX, Cashfree Payouts, or ICICI CIB Corporate Banking API) with live API keys (`BANK_API_KEY`, `BANK_API_SECRET`), disbursal account number, and webhook secrets.
+
