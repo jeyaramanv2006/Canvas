@@ -433,6 +433,8 @@ export async function initDB() {
     const payInfo = db.prepare("PRAGMA table_info(payments)").all().map(c => c.name);
     if (!payInfo.includes('notes')) db.exec("ALTER TABLE payments ADD COLUMN notes TEXT;");
     if (!payInfo.includes('tags')) db.exec("ALTER TABLE payments ADD COLUMN tags TEXT DEFAULT '[]';");
+    if (!payInfo.includes('tds_deducted')) db.exec("ALTER TABLE payments ADD COLUMN tds_deducted REAL DEFAULT 0;");
+    if (!payInfo.includes('status')) db.exec("ALTER TABLE payments ADD COLUMN status TEXT DEFAULT 'Completed';");
   } catch (e) {
     // Migration check silent fallback
   }

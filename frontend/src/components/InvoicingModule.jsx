@@ -827,6 +827,9 @@ export default function InvoicingModule({ currentUser }) {
     city: 'Coimbatore',
     state: 'Tamil Nadu',
     pincode: '',
+    country: 'India',
+    currency: 'INR',
+    status: 'Active',
     notes: ''
   });
 
@@ -839,6 +842,7 @@ export default function InvoicingModule({ currentUser }) {
   const [quickPreviewQuote, setQuickPreviewQuote] = useState(null);
   const [quickPreviewDocType, setQuickPreviewDocType] = useState('quote'); // 'quote' | 'proforma' | 'invoice'
   const [activeActionMenuQuoteId, setActiveActionMenuQuoteId] = useState(null);
+  const [actionMenuCoords, setActionMenuCoords] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
   // Batch 4: Proforma & Tax Invoices Enhancement State (PDF Pages 6-10)
@@ -852,6 +856,56 @@ export default function InvoicingModule({ currentUser }) {
   const [selectedPaymentIds, setSelectedPaymentIds] = useState(new Set());
   const [activeActionMenuPaymentId, setActiveActionMenuPaymentId] = useState(null);
   const [showPaymentSummary, setShowPaymentSummary] = useState(false);
+  const [editingPayment, setEditingPayment] = useState(null);
+  const [payStatus, setPayStatus] = useState('Completed');
+  const [payTds, setPayTds] = useState('');
+
+  const closeAllActionMenus = () => {
+    setActiveActionMenuQuoteId(null);
+    setActiveActionMenuProformaId(null);
+    setActiveActionMenuInvoiceId(null);
+    setActiveActionMenuPaymentId(null);
+    setActiveActionMenuVendorId(null);
+    setActiveActionMenuPurchaseId(null);
+    setActiveActionMenuPayoutId(null);
+    setActionMenuCoords(null);
+  };
+
+  const handleToggleActionMenu = (e, menuType, id) => {
+    e.stopPropagation();
+    const currentActive =
+      menuType === 'quote' ? activeActionMenuQuoteId :
+      menuType === 'proforma' ? activeActionMenuProformaId :
+      menuType === 'invoice' ? activeActionMenuInvoiceId :
+      menuType === 'payment' ? activeActionMenuPaymentId :
+      menuType === 'vendor' ? activeActionMenuVendorId :
+      menuType === 'purchase' ? activeActionMenuPurchaseId : activeActionMenuPayoutId;
+
+    if (currentActive === id) {
+      closeAllActionMenus();
+      return;
+    }
+
+    closeAllActionMenus();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 380 && rect.top > 380;
+
+    setActionMenuCoords({
+      top: openUp ? undefined : rect.bottom + 6,
+      bottom: openUp ? window.innerHeight - rect.top + 6 : undefined,
+      right: Math.max(8, window.innerWidth - rect.right),
+      openUp
+    });
+
+    if (menuType === 'quote') setActiveActionMenuQuoteId(id);
+    else if (menuType === 'proforma') setActiveActionMenuProformaId(id);
+    else if (menuType === 'invoice') setActiveActionMenuInvoiceId(id);
+    else if (menuType === 'payment') setActiveActionMenuPaymentId(id);
+    else if (menuType === 'vendor') setActiveActionMenuVendorId(id);
+    else if (menuType === 'purchase') setActiveActionMenuPurchaseId(id);
+    else if (menuType === 'payout') setActiveActionMenuPayoutId(id);
+  };
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -1762,6 +1816,9 @@ export default function InvoicingModule({ currentUser }) {
       city: 'Coimbatore',
       state: 'Tamil Nadu',
       pincode: '',
+      country: 'India',
+      currency: 'INR',
+      status: 'Active',
       notes: ''
     });
     setVendorModalOpen(true);
@@ -1784,6 +1841,9 @@ export default function InvoicingModule({ currentUser }) {
       city: v.city || 'Coimbatore',
       state: v.state || 'Tamil Nadu',
       pincode: v.pincode || '',
+      country: v.country || 'India',
+      currency: v.currency || 'INR',
+      status: v.status || 'Active',
       notes: v.notes || ''
     });
     setVendorModalOpen(true);
@@ -2033,21 +2093,44 @@ export default function InvoicingModule({ currentUser }) {
     setDocModalOpen(true);
   };
 
-  // Payment Recording
+  // Payment Recording & Editing
   const handleOpenPayModal = (inv = null) => {
+    setEditingPayment(null);
     setSelectedInvoiceForPay(inv);
     setPayAmount(inv ? (inv.outstanding_balance ?? inv.pending_balance ?? '') : '');
     setPayDate(new Date().toISOString().slice(0, 10));
     setPayMode('Bank Transfer (NEFT)');
     setPayRef('');
     setPayNotes('');
+    setPayStatus('Completed');
+    setPayTds('0');
+    setPayError(null);
+    setPayModalOpen(true);
+  };
+
+  const handleOpenEditPayment = (p) => {
+    setEditingPayment(p);
+    const matchedInvoice = (invoices || []).find(inv => String(inv.id) === String(p.invoice_id));
+    setSelectedInvoiceForPay(matchedInvoice || {
+      id: p.invoice_id || 'INV-CUSTOM',
+      school_name: p.school_name || 'Client',
+      grand_total: Number(p.amount || 0),
+      outstanding_balance: 0
+    });
+    setPayAmount(String(p.amount ?? ''));
+    setPayDate(p.recorded_at ? p.recorded_at.slice(0, 10) : (p.date ? p.date.slice(0, 10) : new Date().toISOString().slice(0, 10)));
+    setPayMode(p.payment_method || p.mode || 'Bank Transfer (NEFT)');
+    setPayRef(p.reference_number || '');
+    setPayNotes(p.notes || '');
+    setPayStatus(p.status || 'Completed');
+    setPayTds(String(p.tds_deducted || 0));
     setPayError(null);
     setPayModalOpen(true);
   };
 
   const handleRecordPaymentSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedInvoiceForPay) {
+    if (!selectedInvoiceForPay && !editingPayment) {
       setPayError("Please select a Tax Invoice to record payment against.");
       return;
     }
@@ -2059,13 +2142,30 @@ export default function InvoicingModule({ currentUser }) {
     setPaySubmitting(true);
     setPayError(null);
     try {
-      await mockApi.recordPayment(selectedInvoiceForPay.id, {
-        amount: Number(payAmount),
-        payment_method: payMode,
-        reference_number: payRef,
-        notes: payNotes,
-        date: payDate ? new Date(payDate).toISOString() : new Date().toISOString()
-      });
+      if (editingPayment) {
+        await mockApi.updatePayment(editingPayment.id, {
+          amount: Number(payAmount),
+          payment_method: payMode,
+          reference_number: payRef,
+          notes: payNotes,
+          status: payStatus,
+          tds_deducted: Number(payTds) || 0,
+          date: payDate ? new Date(payDate).toISOString() : new Date().toISOString()
+        });
+        showToast(`Payment receipt ${editingPayment.id} updated successfully.`);
+      } else {
+        await mockApi.recordPayment(selectedInvoiceForPay.id, {
+          amount: Number(payAmount),
+          payment_method: payMode,
+          reference_number: payRef,
+          notes: payNotes,
+          status: payStatus,
+          tds_deducted: Number(payTds) || 0,
+          date: payDate ? new Date(payDate).toISOString() : new Date().toISOString()
+        });
+        showToast(`Payment receipt recorded for ${selectedInvoiceForPay.school_name}.`);
+      }
+      setEditingPayment(null);
       setPayModalOpen(false);
       setSelectedInvoiceForPay(null);
       await loadAllFinancialData(true);
@@ -2074,6 +2174,51 @@ export default function InvoicingModule({ currentUser }) {
       setPayError(err.message || "Failed to record payment");
     } finally {
       setPaySubmitting(false);
+    }
+  };
+
+  // Bulk Delete Handler across all 7 sections
+  const handleBulkDelete = async () => {
+    let count = 0;
+    let label = '';
+    if (activeTab === 'quotes') { count = selectedQuoteIds.size; label = 'quotations'; }
+    else if (activeTab === 'proforma') { count = selectedProformaIds.size; label = 'proforma invoices'; }
+    else if (activeTab === 'invoices') { count = selectedInvoiceIds.size; label = 'tax invoices'; }
+    else if (activeTab === 'payments') { count = selectedPaymentIds.size; label = 'payment receipts'; }
+    else if (activeTab === 'vendors') { count = selectedVendorIds.size; label = 'vendors'; }
+    else if (activeTab === 'purchases') { count = selectedPurchaseIds.size; label = 'expenses'; }
+    else if (activeTab === 'payouts') { count = selectedPayoutIds.size; label = 'payouts'; }
+
+    if (count === 0) return;
+    if (!window.confirm(`Are you sure you want to permanently delete ${count} selected ${label}?`)) return;
+
+    try {
+      if (activeTab === 'quotes') {
+        for (const id of selectedQuoteIds) { await mockApi.deleteQuotation(id); }
+        setSelectedQuoteIds(new Set());
+      } else if (activeTab === 'proforma') {
+        for (const id of selectedProformaIds) { await mockApi.deleteProformaInvoice(id); }
+        setSelectedProformaIds(new Set());
+      } else if (activeTab === 'invoices') {
+        for (const id of selectedInvoiceIds) { await mockApi.deleteInvoice(id); }
+        setSelectedInvoiceIds(new Set());
+      } else if (activeTab === 'payments') {
+        for (const id of selectedPaymentIds) { await mockApi.deletePayment(id); }
+        setSelectedPaymentIds(new Set());
+      } else if (activeTab === 'vendors') {
+        for (const id of selectedVendorIds) { await mockApi.deleteVendor(id, true); }
+        setSelectedVendorIds(new Set());
+      } else if (activeTab === 'purchases') {
+        for (const id of selectedPurchaseIds) { await mockApi.deletePurchase(id); }
+        setSelectedPurchaseIds(new Set());
+      } else if (activeTab === 'payouts') {
+        for (const id of selectedPayoutIds) { await mockApi.deletePayout(id); }
+        setSelectedPayoutIds(new Set());
+      }
+      showToast(`Successfully deleted ${count} selected ${label}.`);
+      await loadAllFinancialData();
+    } catch (err) {
+      showToast(`Bulk delete error: ${err.message}`);
     }
   };
 
@@ -2855,7 +3000,7 @@ export default function InvoicingModule({ currentUser }) {
       <div className="flex-1 w-full min-w-0 space-y-5">
 
         {/* ── C1. Top Breadcrumbs, Title & Primary Action Header ──────────────── */}
-        <div className="relative z-30 bg-[#0e1017]/90 border border-white/[0.08] p-3 sm:p-4 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div className="relative z-50 bg-[#0e1017]/90 border border-white/[0.08] p-3 sm:p-4 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shadow-lg">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -3627,7 +3772,7 @@ export default function InvoicingModule({ currentUser }) {
 
         {/* ── 4. Refrens Standard Table ─────────────────────────────────────── */}
         <div className="overflow-x-auto rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
-          <table className={cn("w-full text-left text-xs border-collapse", activeTab === 'invoices' ? "min-w-[2600px]" : activeTab === 'payments' ? "min-w-[1800px]" : "min-w-[2100px]")}>
+          <table className={cn("w-full text-left text-xs border-separate border-spacing-0", activeTab === 'invoices' ? "min-w-[2600px]" : activeTab === 'payments' ? "min-w-[1800px]" : "min-w-[2100px]")}>
             <thead>
               {activeTab === 'quotes' ? (
                 /* ── Refrens Quotation 20-Column Header (PDF Page 4 & 17) ────── */
@@ -4140,7 +4285,7 @@ export default function InvoicingModule({ currentUser }) {
                               {/* 5. 3-Dots Menu Trigger (MoreHorizontal) */}
                               <button
                                 type="button"
-                                onClick={() => setActiveActionMenuQuoteId(activeActionMenuQuoteId === q.id ? null : q.id)}
+                                onClick={(e) => handleToggleActionMenu(e, 'quote', q.id)}
                                 title="More Actions (15 Options)"
                                 className={cn(
                                   "p-1.5 rounded-lg transition-colors cursor-pointer",
@@ -4151,25 +4296,32 @@ export default function InvoicingModule({ currentUser }) {
                               </button>
 
                               {/* ── 15-Action Popover Menu (PDF Page 5) ───────────── */}
-                              {activeActionMenuQuoteId === q.id && (
+                              {activeActionMenuQuoteId === q.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
-                                    className="fixed inset-0 z-40"
+                                    className="fixed inset-0 z-[99990] bg-transparent"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setActiveActionMenuQuoteId(null);
+                                      closeAllActionMenus();
                                     }}
                                   />
                                   <div
-                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    style={{
+                                      position: 'fixed',
+                                      top: actionMenuCoords.openUp ? 'auto' : `${actionMenuCoords.top}px`,
+                                      bottom: actionMenuCoords.openUp ? `${actionMenuCoords.bottom}px` : 'auto',
+                                      right: `${actionMenuCoords.right}px`,
+                                      zIndex: 99999
+                                    }}
+                                    className="w-64 rounded-2xl bg-[#0c0d15] border border-white/20 shadow-2xl p-1.5 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-400 border-b border-white/[0.08] flex items-center justify-between">
                                       <span>Actions · {q.id}</span>
                                       <button
                                         type="button"
-                                        onClick={() => setActiveActionMenuQuoteId(null)}
-                                        className="text-gray-400 hover:text-white"
+                                        onClick={closeAllActionMenus}
+                                        className="text-gray-400 hover:text-white p-0.5 rounded cursor-pointer"
                                       >
                                         <X className="w-3 h-3" />
                                       </button>
@@ -4384,7 +4536,8 @@ export default function InvoicingModule({ currentUser }) {
                                       </button>
                                     </div>
                                   </div>
-                                </>
+                                </>,
+                                document.body
                               )}
                             </div>
                           </td>
@@ -4684,7 +4837,7 @@ export default function InvoicingModule({ currentUser }) {
                               {/* 5. 3-Dots Menu Trigger (MoreHorizontal) */}
                               <button
                                 type="button"
-                                onClick={() => setActiveActionMenuProformaId(activeActionMenuProformaId === p.id ? null : p.id)}
+                                onClick={(e) => handleToggleActionMenu(e, 'proforma', p.id)}
                                 title="More Actions (21 Options)"
                                 className={cn(
                                   "p-1.5 rounded-lg transition-colors cursor-pointer",
@@ -4695,25 +4848,32 @@ export default function InvoicingModule({ currentUser }) {
                               </button>
 
                               {/* ── 21-Action Popover Menu (PDF Page 7) ───────────── */}
-                              {activeActionMenuProformaId === p.id && (
+                              {activeActionMenuProformaId === p.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
-                                    className="fixed inset-0 z-40"
+                                    className="fixed inset-0 z-[99990] bg-transparent"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setActiveActionMenuProformaId(null);
+                                      closeAllActionMenus();
                                     }}
                                   />
                                   <div
-                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    style={{
+                                      position: 'fixed',
+                                      top: actionMenuCoords.openUp ? 'auto' : `${actionMenuCoords.top}px`,
+                                      bottom: actionMenuCoords.openUp ? `${actionMenuCoords.bottom}px` : 'auto',
+                                      right: `${actionMenuCoords.right}px`,
+                                      zIndex: 99999
+                                    }}
+                                    className="w-64 rounded-2xl bg-[#0c0d15] border border-white/20 shadow-2xl p-1.5 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-400 border-b border-white/[0.08] flex items-center justify-between">
                                       <span>Actions · {p.id}</span>
                                       <button
                                         type="button"
-                                        onClick={() => setActiveActionMenuProformaId(null)}
-                                        className="text-gray-400 hover:text-white"
+                                        onClick={closeAllActionMenus}
+                                        className="text-gray-400 hover:text-white p-0.5 rounded cursor-pointer"
                                       >
                                         <X className="w-3 h-3" />
                                       </button>
@@ -5036,7 +5196,8 @@ export default function InvoicingModule({ currentUser }) {
                                       </button>
                                     </div>
                                   </div>
-                                </>
+                                </>,
+                                document.body
                               )}
                             </div>
                           </td>
@@ -5345,7 +5506,7 @@ export default function InvoicingModule({ currentUser }) {
                               {/* 5. 3-Dots Menu Trigger (MoreHorizontal) */}
                               <button
                                 type="button"
-                                onClick={() => setActiveActionMenuInvoiceId(activeActionMenuInvoiceId === inv.id ? null : inv.id)}
+                                onClick={(e) => handleToggleActionMenu(e, 'invoice', inv.id)}
                                 title="More Actions (18 Options)"
                                 className={cn(
                                   "p-1.5 rounded-lg transition-colors cursor-pointer",
@@ -5356,25 +5517,32 @@ export default function InvoicingModule({ currentUser }) {
                               </button>
 
                               {/* ── 18-Action Popover Menu (PDF Pages 9-10) ─────────── */}
-                              {activeActionMenuInvoiceId === inv.id && (
+                              {activeActionMenuInvoiceId === inv.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
-                                    className="fixed inset-0 z-40"
+                                    className="fixed inset-0 z-[99990] bg-transparent"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setActiveActionMenuInvoiceId(null);
+                                      closeAllActionMenus();
                                     }}
                                   />
                                   <div
-                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    style={{
+                                      position: 'fixed',
+                                      top: actionMenuCoords.openUp ? 'auto' : `${actionMenuCoords.top}px`,
+                                      bottom: actionMenuCoords.openUp ? `${actionMenuCoords.bottom}px` : 'auto',
+                                      right: `${actionMenuCoords.right}px`,
+                                      zIndex: 99999
+                                    }}
+                                    className="w-64 rounded-2xl bg-[#0c0d15] border border-white/20 shadow-2xl p-1.5 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-400 border-b border-white/[0.08] flex items-center justify-between">
                                       <span>Actions · {inv.id}</span>
                                       <button
                                         type="button"
-                                        onClick={() => setActiveActionMenuInvoiceId(null)}
-                                        className="text-gray-400 hover:text-white"
+                                        onClick={closeAllActionMenus}
+                                        className="text-gray-400 hover:text-white p-0.5 rounded cursor-pointer"
                                       >
                                         <X className="w-3 h-3" />
                                       </button>
@@ -5656,7 +5824,8 @@ export default function InvoicingModule({ currentUser }) {
                                       </button>
                                     </div>
                                   </div>
-                                </>
+                                </>,
+                                document.body
                               )}
                             </div>
                           </td>
@@ -5912,7 +6081,7 @@ export default function InvoicingModule({ currentUser }) {
                               {/* 4. 3-Dots Menu Trigger (MoreHorizontal) */}
                               <button
                                 type="button"
-                                onClick={() => setActiveActionMenuPaymentId(activeActionMenuPaymentId === p.id ? null : p.id)}
+                                onClick={(e) => handleToggleActionMenu(e, 'payment', p.id)}
                                 title="More Actions (9 Options)"
                                 className={cn(
                                   "p-1.5 rounded-lg transition-colors cursor-pointer",
@@ -5923,25 +6092,32 @@ export default function InvoicingModule({ currentUser }) {
                               </button>
 
                               {/* ── 9-Action Popover Menu (PDF Page 11) ─────────────── */}
-                              {activeActionMenuPaymentId === p.id && (
+                              {activeActionMenuPaymentId === p.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
-                                    className="fixed inset-0 z-40"
+                                    className="fixed inset-0 z-[99990] bg-transparent"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setActiveActionMenuPaymentId(null);
+                                      closeAllActionMenus();
                                     }}
                                   />
                                   <div
-                                    className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                    style={{
+                                      position: 'fixed',
+                                      top: actionMenuCoords.openUp ? 'auto' : `${actionMenuCoords.top}px`,
+                                      bottom: actionMenuCoords.openUp ? `${actionMenuCoords.bottom}px` : 'auto',
+                                      right: `${actionMenuCoords.right}px`,
+                                      zIndex: 99999
+                                    }}
+                                    className="w-64 rounded-2xl bg-[#0c0d15] border border-white/20 shadow-2xl p-1.5 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
+                                    <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-400 border-b border-white/[0.08] flex items-center justify-between">
                                       <span>Actions · {p.id}</span>
                                       <button
                                         type="button"
-                                        onClick={() => setActiveActionMenuPaymentId(null)}
-                                        className="text-gray-400 hover:text-white"
+                                        onClick={closeAllActionMenus}
+                                        className="text-gray-400 hover:text-white p-0.5 rounded cursor-pointer"
                                       >
                                         <X className="w-3 h-3" />
                                       </button>
@@ -5978,10 +6154,10 @@ export default function InvoicingModule({ currentUser }) {
                                       <button
                                         type="button"
                                         onClick={() => {
-                                          setActiveActionMenuPaymentId(null);
-                                          showToast(`Editing payment receipt ${p.id}.`);
+                                          closeAllActionMenus();
+                                          handleOpenEditPayment(p);
                                         }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-amber-300 font-medium transition-colors"
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-amber-300 font-medium transition-colors cursor-pointer"
                                       >
                                         <Edit2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                         <span>Edit Receipt</span>
@@ -6077,7 +6253,8 @@ export default function InvoicingModule({ currentUser }) {
                                       </button>
                                     </div>
                                   </div>
-                                </>
+                                </>,
+                                document.body
                               )}
                             </div>
                           </td>
@@ -6344,7 +6521,7 @@ export default function InvoicingModule({ currentUser }) {
 
           {/* Refrens 10-Column Vendors Table (PDF Page 12) */}
           <div className="overflow-x-auto rounded-2xl border border-white/5">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-xs border-separate border-spacing-0">
               <thead>
                 <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
                   <th className="py-3 px-3 w-10 text-center">
@@ -6560,7 +6737,7 @@ export default function InvoicingModule({ currentUser }) {
                             {/* 5. More Actions 3-Dots */}
                             <button
                               type="button"
-                              onClick={() => setActiveActionMenuVendorId(isMenuOpen ? null : v.id)}
+                              onClick={(e) => handleToggleActionMenu(e, 'vendor', v.id)}
                               className={cn(
                                 "p-1.5 rounded-lg transition-colors cursor-pointer",
                                 isMenuOpen ? "bg-emerald-400 text-black font-bold" : "hover:bg-white/10 hover:text-white"
@@ -6571,25 +6748,32 @@ export default function InvoicingModule({ currentUser }) {
                             </button>
 
                             {/* ── 13-Action Popover Menu (PDF Page 13) ─────────────── */}
-                            {isMenuOpen && (
+                            {isMenuOpen && actionMenuCoords && createPortal(
                               <>
                                 <div
-                                  className="fixed inset-0 z-40"
+                                  className="fixed inset-0 z-[99990] bg-transparent"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setActiveActionMenuVendorId(null);
+                                    closeAllActionMenus();
                                   }}
                                 />
                                 <div
-                                  className="absolute right-0 top-full mt-1 w-64 rounded-2xl bg-[#0c0d15] border border-white/15 shadow-2xl p-1.5 z-50 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
+                                  style={{
+                                    position: 'fixed',
+                                    top: actionMenuCoords.openUp ? 'auto' : `${actionMenuCoords.top}px`,
+                                    bottom: actionMenuCoords.openUp ? `${actionMenuCoords.bottom}px` : 'auto',
+                                    right: `${actionMenuCoords.right}px`,
+                                    zIndex: 99999
+                                  }}
+                                  className="w-64 rounded-2xl bg-[#0c0d15] border border-white/20 shadow-2xl p-1.5 text-left backdrop-blur-2xl animate-in fade-in zoom-in-95"
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-500 border-b border-white/[0.06] flex items-center justify-between">
-                                    <span>Vendor Actions</span>
+                                  <div className="px-3 py-1.5 text-[10px] font-mono uppercase tracking-wider text-gray-400 border-b border-white/[0.08] flex items-center justify-between">
+                                    <span>Vendor Actions · {v.name}</span>
                                     <button
                                       type="button"
-                                      onClick={() => setActiveActionMenuVendorId(null)}
-                                      className="text-gray-400 hover:text-white"
+                                      onClick={closeAllActionMenus}
+                                      className="text-gray-400 hover:text-white p-0.5 rounded cursor-pointer"
                                     >
                                       <X className="w-3 h-3" />
                                     </button>
@@ -6776,7 +6960,8 @@ export default function InvoicingModule({ currentUser }) {
                                     </button>
                                   </div>
                                 </div>
-                              </>
+                              </>,
+                              document.body
                             )}
 
                           </div>
@@ -6859,13 +7044,20 @@ export default function InvoicingModule({ currentUser }) {
               <div className="p-4 pt-1 border-t border-white/[0.06]">
                 <RefrensFinancialGraph
                   title="Purchases &amp; Expenses Outflow"
-                  invoices={displayPurchases.map(p => ({
-                    invoice_date: p.expenseDate,
-                    created_at: p.expenseDate,
-                    grand_total: p.amount,
-                    paid_amount: p.amountPaid,
+                  records={displayPurchases.map(p => ({
+                    date: p.expense_date || p.expenseDate,
+                    created_at: p.expense_date || p.expenseDate,
+                    grand_total: Number(p.amount || p.grand_total || 0),
+                    paid_amount: Number(p.amountPaid || p.paid_amount || 0),
                     status: p.status
                   }))}
+                  type="invoice"
+                  isOpen={showPurchaseGraph}
+                  onToggle={() => setShowPurchaseGraph(!showPurchaseGraph)}
+                  series1Label="Expenditure Billed"
+                  series2Label="Settled / Paid"
+                  series1Color="#F59E0B"
+                  series2Color="#10B981"
                 />
               </div>
             )}
@@ -6928,7 +7120,7 @@ export default function InvoicingModule({ currentUser }) {
 
             {/* 26-Column Refrens Purchases Table (PDF Page 13) */}
             <div className="overflow-x-auto rounded-2xl border border-white/5 relative">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-xs border-separate border-spacing-0">
                 <thead>
                   <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px] whitespace-nowrap">
                     <th className="py-3 px-3 w-10 text-center">
@@ -7143,7 +7335,7 @@ export default function InvoicingModule({ currentUser }) {
                                 <div className="relative">
                                   <button
                                     type="button"
-                                    onClick={() => setActiveActionMenuPurchaseId(prev => prev === pb.id ? null : pb.id)}
+                                    onClick={(e) => handleToggleActionMenu(e, 'purchase', pb.id)}
                                     className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
                                     title="More Options"
                                   >
@@ -7152,19 +7344,39 @@ export default function InvoicingModule({ currentUser }) {
 
                                   {/* 15-Action Popover Menu on ... (PDF Page 15) */}
                                   <AnimatePresence>
-                                    {activeActionMenuPurchaseId === pb.id && (
-                                      <motion.div
-                                        initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                                        transition={{ duration: 0.15 }}
-                                        className="absolute right-0 top-full mt-1.5 w-64 bg-[#141522] border border-white/15 rounded-2xl shadow-2xl p-1.5 z-50 text-left backdrop-blur-3xl"
-                                        onClick={(e) => e.stopPropagation()}
-                                      >
-                                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2.5 py-1 border-b border-white/10 flex items-center justify-between">
-                                          <span>Bill #{pb.id}</span>
-                                          <span className="text-emerald-400 font-mono">{formatINR(pb.amount)}</span>
-                                        </div>
+                                    {activeActionMenuPurchaseId === pb.id && actionMenuCoords && createPortal(
+                                      <>
+                                        <div
+                                          className="fixed inset-0 z-[99990] bg-transparent"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            closeAllActionMenus();
+                                          }}
+                                        />
+                                        <div
+                                          style={{
+                                            position: 'fixed',
+                                            top: actionMenuCoords.openUp ? 'auto' : `${actionMenuCoords.top}px`,
+                                            bottom: actionMenuCoords.openUp ? `${actionMenuCoords.bottom}px` : 'auto',
+                                            right: `${actionMenuCoords.right}px`,
+                                            zIndex: 99999
+                                          }}
+                                          className="w-64 bg-[#141522] border border-white/20 rounded-2xl shadow-2xl p-1.5 text-left backdrop-blur-3xl animate-in fade-in zoom-in-95"
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2.5 py-1 border-b border-white/10 flex items-center justify-between">
+                                            <span>Bill #{pb.id}</span>
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-emerald-400 font-mono">{formatINR(pb.amount)}</span>
+                                              <button
+                                                type="button"
+                                                onClick={closeAllActionMenus}
+                                                className="text-gray-400 hover:text-white p-0.5 rounded cursor-pointer"
+                                              >
+                                                <X className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          </div>
 
                                         <div className="py-1 space-y-0.5">
                                           <button
@@ -7355,9 +7567,11 @@ export default function InvoicingModule({ currentUser }) {
                                             <Sparkles className="w-3 h-3 text-amber-400" />
                                           </button>
                                         </div>
-                                      </motion.div>
-                                    )}
-                                  </AnimatePresence>
+                                      </div>
+                                    </>,
+                                    document.body
+                                  )}
+                                </AnimatePresence>
                                 </div>
                               </div>
                             </td>
@@ -7656,6 +7870,42 @@ export default function InvoicingModule({ currentUser }) {
             )}
           </div>
 
+          {/* A2. Collapsible Payout Receipts Outflow Graph */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl backdrop-blur-2xl">
+            <button
+              type="button"
+              onClick={() => setShowPayoutGraph(prev => !prev)}
+              className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
+            >
+              <div className="flex items-center gap-2">
+                <ChevronDown className={cn("w-4 h-4 text-pink-400 transition-transform duration-200", !showPayoutGraph && "-rotate-90 text-gray-500")} />
+                <span className="text-xs font-black uppercase tracking-wider text-white">Payout Receipts Outflow Graph</span>
+              </div>
+              <span className="text-[10px] text-gray-400 font-mono">Disbursement Volume &amp; Vendor Outflow Analytics</span>
+            </button>
+
+            {showPayoutGraph && (
+              <div className="p-4 pt-1 border-t border-white/[0.06]">
+                <RefrensFinancialGraph
+                  title="Payout Receipts Outflow"
+                  records={displayPayouts.map(p => ({
+                    date: p.date,
+                    created_at: p.date,
+                    amount: Number(p.amount || 0),
+                    status: p.status
+                  }))}
+                  type="payment"
+                  isOpen={showPayoutGraph}
+                  onToggle={() => setShowPayoutGraph(!showPayoutGraph)}
+                  series1Label="Disbursed Outflow"
+                  series2Label="Settled Payments"
+                  series1Color="#EC4899"
+                  series2Color="#8B5CF6"
+                />
+              </div>
+            )}
+          </div>
+
           {/* B. Main Payout Receipts Register Table Container */}
           <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
             {/* Table Header Bar (PDF Page 15 & 16) */}
@@ -7702,7 +7952,7 @@ export default function InvoicingModule({ currentUser }) {
 
             {/* Table (PDF Page 15 & 16) */}
             <div className="overflow-x-auto rounded-2xl border border-white/5">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-left text-xs border-separate border-spacing-0">
                 <thead>
                   <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px] select-none">
                     <th className="py-3 px-3 w-10 text-center">
@@ -7892,10 +8142,10 @@ export default function InvoicingModule({ currentUser }) {
                                 {/* Shortcut 4: More (3-Dots Popover matching PDF Page 16) */}
                                 <button
                                   type="button"
-                                  onClick={() => setActiveActionMenuPayoutId(isActionMenuOpen ? null : po.id)}
+                                  onClick={(e) => handleToggleActionMenu(e, 'payout', po.id)}
                                   className={cn(
                                     "p-1.5 rounded-lg transition-colors cursor-pointer",
-                                    isActionMenuOpen ? "bg-pink-500/20 text-pink-300" : "hover:bg-white/10 text-gray-400 hover:text-white"
+                                    activeActionMenuPayoutId === po.id ? "bg-pink-500/20 text-pink-300" : "hover:bg-white/10 text-gray-400 hover:text-white"
                                   )}
                                   title="More actions"
                                 >
@@ -7904,130 +8154,157 @@ export default function InvoicingModule({ currentUser }) {
 
                                 {/* 9-Action Popover Menu (PDF Page 16) */}
                                 <AnimatePresence>
-                                  {isActionMenuOpen && (
-                                    <motion.div
-                                      initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                                      exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                                      transition={{ duration: 0.12 }}
-                                      className="absolute right-0 top-full mt-1 w-52 bg-[#12131d] border border-white/15 rounded-xl shadow-2xl p-1 z-50 text-left backdrop-blur-2xl divide-y divide-white/[0.06]"
-                                      onClick={(e) => e.stopPropagation()}
-                                    >
-                                      {/* Block 1: View / Open / Edit */}
-                                      <div className="py-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            setQuickPreviewPayout(po);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <Eye className="w-3.5 h-3.5 text-pink-400" />
-                                          <span>Quick Preview</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            setQuickPreviewPayout(po);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
-                                          <span>Open</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            handleOpenEditPayout(po);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
-                                          <span>Edit</span>
-                                        </button>
-                                      </div>
+                                  {activeActionMenuPayoutId === po.id && actionMenuCoords && createPortal(
+                                    <>
+                                      <div
+                                        className="fixed inset-0 z-[99990] bg-transparent"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          closeAllActionMenus();
+                                        }}
+                                      />
+                                      <div
+                                        style={{
+                                          position: 'fixed',
+                                          top: actionMenuCoords.openUp ? 'auto' : `${actionMenuCoords.top}px`,
+                                          bottom: actionMenuCoords.openUp ? `${actionMenuCoords.bottom}px` : 'auto',
+                                          right: `${actionMenuCoords.right}px`,
+                                          zIndex: 99999
+                                        }}
+                                        className="w-56 bg-[#141522] border border-white/20 rounded-2xl shadow-2xl p-1.5 text-left backdrop-blur-3xl animate-in fade-in zoom-in-95 divide-y divide-white/[0.06]"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2.5 py-1 border-b border-white/10 flex items-center justify-between">
+                                          <span>Payout #{po.receiptNo || po.id}</span>
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-pink-400 font-mono">{formatINR(po.amount)}</span>
+                                            <button
+                                              type="button"
+                                              onClick={closeAllActionMenus}
+                                              className="text-gray-400 hover:text-white p-0.5 rounded cursor-pointer"
+                                            >
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                        </div>
 
-                                      {/* Block 2: Download / Communications */}
-                                      <div className="py-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            showToast(`Downloading Payout Receipt PDF for #${po.receiptNo}...`);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <Download className="w-3.5 h-3.5 text-cyan-400" />
-                                          <span>Download</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            handleSendEmailPayout(po);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <Mail className="w-3.5 h-3.5 text-blue-400" />
-                                          <span>Send Email</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            showToast(`Opening WhatsApp dispatch for #${po.receiptNo}...`);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                                          <span>Send Whatsapp</span>
-                                        </button>
-                                      </div>
+                                        {/* Block 1: View / Open / Edit */}
+                                        <div className="py-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              setQuickPreviewPayout(po);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <Eye className="w-3.5 h-3.5 text-pink-400" />
+                                            <span>Quick Preview</span>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              setQuickPreviewPayout(po);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                                            <span>Open</span>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              handleOpenEditPayout(po);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
+                                            <span>Edit</span>
+                                          </button>
+                                        </div>
 
-                                      {/* Block 3: Statements */}
-                                      <div className="py-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            showToast(`Generating Vendor Statement for ${po.vendorName}...`);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <FileText className="w-3.5 h-3.5 text-amber-400" />
-                                          <span>View Vendor Statement</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            showToast(`Generating Ledger Statement for ${po.vendorName}...`);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-                                          <span>View Ledger Statement</span>
-                                        </button>
-                                      </div>
+                                        {/* Block 2: Download / Communications */}
+                                        <div className="py-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              showToast(`Downloading Payout Receipt PDF for #${po.receiptNo}...`);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <Download className="w-3.5 h-3.5 text-cyan-400" />
+                                            <span>Download</span>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              handleSendEmailPayout(po);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <Mail className="w-3.5 h-3.5 text-blue-400" />
+                                            <span>Send Email</span>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              showToast(`Opening WhatsApp dispatch for #${po.receiptNo}...`);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                                            <span>Send Whatsapp</span>
+                                          </button>
+                                        </div>
 
-                                      {/* Block 4: Delete / Cancel */}
-                                      <div className="py-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setActiveActionMenuPayoutId(null);
-                                            handleDeletePayout(po);
-                                          }}
-                                          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-left text-xs font-semibold text-rose-400 flex items-center gap-2 transition-colors cursor-pointer"
-                                        >
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                          <span>Delete</span>
-                                        </button>
+                                        {/* Block 3: Statements */}
+                                        <div className="py-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              showToast(`Generating Vendor Statement for ${po.vendorName}...`);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <FileText className="w-3.5 h-3.5 text-amber-400" />
+                                            <span>View Vendor Statement</span>
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              showToast(`Generating Ledger Statement for ${po.vendorName}...`);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
+                                            <span>View Ledger Statement</span>
+                                          </button>
+                                        </div>
+
+                                        {/* Block 4: Delete / Cancel */}
+                                        <div className="py-1">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              closeAllActionMenus();
+                                              handleDeletePayout(po);
+                                            }}
+                                            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-left text-xs font-semibold text-rose-400 flex items-center gap-2 transition-colors cursor-pointer"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            <span>Delete</span>
+                                          </button>
+                                        </div>
                                       </div>
-                                    </motion.div>
+                                    </>,
+                                    document.body
                                   )}
                                 </AnimatePresence>
                               </div>
@@ -8233,14 +8510,19 @@ export default function InvoicingModule({ currentUser }) {
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-white tracking-tight">Record Payment Receipt</h3>
+                  <h3 className="text-base font-black text-white tracking-tight">
+                    {editingPayment ? `Edit Payment Receipt #${editingPayment.id}` : 'Record Payment Receipt'}
+                  </h3>
                   <p className="text-xs text-emerald-400/90 font-mono font-semibold">
                     {selectedInvoiceForPay ? `Invoice: ${selectedInvoiceForPay.id}` : 'Select an Invoice below'}
                   </p>
                 </div>
               </div>
               <button 
-                onClick={() => setPayModalOpen(false)} 
+                onClick={() => {
+                  setPayModalOpen(false);
+                  setEditingPayment(null);
+                }} 
                 className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -8352,6 +8634,33 @@ export default function InvoicingModule({ currentUser }) {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-xs font-bold text-gray-300 mb-1.5">Payment Status</label>
+                  <select
+                    value={payStatus}
+                    onChange={(e) => setPayStatus(e.target.value)}
+                    className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all cursor-pointer"
+                  >
+                    <option value="Completed">Completed</option>
+                    <option value="Pending Verification">Pending Verification</option>
+                    <option value="Reconciled">Reconciled</option>
+                  </select>
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-xs font-bold text-gray-300 mb-1.5">TDS Deducted (₹)</label>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    placeholder="0.00"
+                    value={payTds}
+                    onChange={(e) => setPayTds(e.target.value)}
+                    className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-gray-300 mb-1.5">Transaction Ref / Cheque #</label>
                 <input
@@ -8377,18 +8686,21 @@ export default function InvoicingModule({ currentUser }) {
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/5">
                 <button
                   type="button"
-                  onClick={() => setPayModalOpen(false)}
+                  onClick={() => {
+                    setPayModalOpen(false);
+                    setEditingPayment(null);
+                  }}
                   className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={paySubmitting || !selectedInvoiceForPay}
+                  disabled={paySubmitting || (!selectedInvoiceForPay && !editingPayment)}
                   className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {paySubmitting ? <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  <span>Generate Receipt</span>
+                  <span>{editingPayment ? 'Save Changes' : 'Generate Receipt'}</span>
                 </button>
               </div>
             </form>
@@ -8597,21 +8909,39 @@ export default function InvoicingModule({ currentUser }) {
         />
       )}
 
-      {/* ── 8. Bulk Actions Floating Bar (When rows selected across Quotes, Proforma, Invoices, Payments) ── */}
+      {/* ── 8. Bulk Actions Floating Bar (Across all 7 Sections) ── */}
       {((activeTab === 'quotes' && selectedQuoteIds.size > 0) ||
         (activeTab === 'proforma' && selectedProformaIds.size > 0) ||
         (activeTab === 'invoices' && selectedInvoiceIds.size > 0) ||
-        (activeTab === 'payments' && selectedPaymentIds.size > 0)) && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0c0d15] border border-amber-400/50 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5">
+        (activeTab === 'payments' && selectedPaymentIds.size > 0) ||
+        (activeTab === 'vendors' && selectedVendorIds.size > 0) ||
+        (activeTab === 'purchases' && selectedPurchaseIds.size > 0) ||
+        (activeTab === 'payouts' && selectedPayoutIds.size > 0)) && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[999] bg-[#0c0d15] border border-amber-400/50 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5">
           <div className="flex items-center gap-2">
             <span className={cn(
               "w-6 h-6 rounded-full text-black font-black text-xs flex items-center justify-center font-mono",
-              activeTab === 'proforma' ? "bg-purple-400" : activeTab === 'invoices' ? "bg-blue-400" : activeTab === 'payments' ? "bg-emerald-400" : "bg-amber-400"
+              activeTab === 'proforma' ? "bg-purple-400" :
+              activeTab === 'invoices' ? "bg-blue-400" :
+              activeTab === 'payments' ? "bg-emerald-400" :
+              activeTab === 'vendors' ? "bg-teal-400" :
+              activeTab === 'purchases' ? "bg-amber-400" :
+              activeTab === 'payouts' ? "bg-pink-400" : "bg-amber-400"
             )}>
-              {activeTab === 'proforma' ? selectedProformaIds.size : activeTab === 'invoices' ? selectedInvoiceIds.size : activeTab === 'payments' ? selectedPaymentIds.size : selectedQuoteIds.size}
+              {activeTab === 'proforma' ? selectedProformaIds.size :
+               activeTab === 'invoices' ? selectedInvoiceIds.size :
+               activeTab === 'payments' ? selectedPaymentIds.size :
+               activeTab === 'vendors' ? selectedVendorIds.size :
+               activeTab === 'purchases' ? selectedPurchaseIds.size :
+               activeTab === 'payouts' ? selectedPayoutIds.size : selectedQuoteIds.size}
             </span>
             <span className="text-xs font-bold text-white">
-              {activeTab === 'proforma' ? 'Proforma Selected' : activeTab === 'invoices' ? 'Invoices Selected' : activeTab === 'payments' ? 'Receipts Selected' : 'Quotations Selected'}
+              {activeTab === 'proforma' ? 'Proforma Selected' :
+               activeTab === 'invoices' ? 'Invoices Selected' :
+               activeTab === 'payments' ? 'Receipts Selected' :
+               activeTab === 'vendors' ? 'Vendors Selected' :
+               activeTab === 'purchases' ? 'Expenses Selected' :
+               activeTab === 'payouts' ? 'Payouts Selected' : 'Quotations Selected'}
             </span>
           </div>
 
@@ -8620,9 +8950,14 @@ export default function InvoicingModule({ currentUser }) {
           <button
             type="button"
             onClick={() => {
-              const count = activeTab === 'proforma' ? selectedProformaIds.size : activeTab === 'invoices' ? selectedInvoiceIds.size : activeTab === 'payments' ? selectedPaymentIds.size : selectedQuoteIds.size;
-              const name = activeTab === 'proforma' ? 'proforma' : activeTab === 'invoices' ? 'invoices' : activeTab === 'payments' ? 'payment receipts' : 'quotations';
-              showToast(`Exported ${count} ${name} data to CSV.`);
+              const count = activeTab === 'proforma' ? selectedProformaIds.size :
+                activeTab === 'invoices' ? selectedInvoiceIds.size :
+                activeTab === 'payments' ? selectedPaymentIds.size :
+                activeTab === 'vendors' ? selectedVendorIds.size :
+                activeTab === 'purchases' ? selectedPurchaseIds.size :
+                activeTab === 'payouts' ? selectedPayoutIds.size : selectedQuoteIds.size;
+              const name = activeTab;
+              showToast(`Exported ${count} ${name} records to CSV.`);
             }}
             className="text-xs font-semibold text-gray-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
           >
@@ -8632,29 +8967,29 @@ export default function InvoicingModule({ currentUser }) {
 
           <button
             type="button"
-            onClick={() => {
-              const count = activeTab === 'proforma' ? selectedProformaIds.size : activeTab === 'invoices' ? selectedInvoiceIds.size : activeTab === 'payments' ? selectedPaymentIds.size : selectedQuoteIds.size;
-              const actionLabel = activeTab === 'payments' ? 'receipt acknowledgements' : 'review reminders';
-              showToast(`Dispatched bulk ${actionLabel} for ${count} records.`);
-            }}
-            className="text-xs font-semibold text-gray-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+            onClick={handleBulkDelete}
+            className="text-xs font-bold text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 px-2.5 py-1.5 rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Delete all selected records permanently"
           >
-            <Bell className="w-3.5 h-3.5 text-amber-400" />
-            <span>{activeTab === 'payments' ? 'Send Receipts' : 'Send Reminders'}</span>
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Selected</span>
           </button>
 
           <button
             type="button"
             onClick={() => {
-              if (activeTab === 'proforma') setSelectedProformaIds(new Set());
-              else if (activeTab === 'invoices') setSelectedInvoiceIds(new Set());
-              else if (activeTab === 'payments') setSelectedPaymentIds(new Set());
-              else setSelectedQuoteIds(new Set());
+              setSelectedQuoteIds(new Set());
+              setSelectedProformaIds(new Set());
+              setSelectedInvoiceIds(new Set());
+              setSelectedPaymentIds(new Set());
+              setSelectedVendorIds(new Set());
+              setSelectedPurchaseIds(new Set());
+              setSelectedPayoutIds(new Set());
             }}
-            className="text-xs font-bold text-gray-400 hover:text-rose-400 flex items-center gap-1 cursor-pointer ml-1"
+            className="text-xs font-bold text-gray-400 hover:text-white flex items-center gap-1 cursor-pointer ml-1"
           >
             <X className="w-3.5 h-3.5" />
-            <span>Clear Selection</span>
+            <span>Clear</span>
           </button>
         </div>
       )}
@@ -11320,6 +11655,50 @@ export default function InvoicingModule({ currentUser }) {
                 </div>
               </div>
 
+              {/* Country, Currency & Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Country
+                  </label>
+                  <input
+                    type="text"
+                    value={vendorFormData.country || 'India'}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, country: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Currency
+                  </label>
+                  <select
+                    value={vendorFormData.currency || 'INR'}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, currency: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
+                  >
+                    <option value="INR">INR (₹)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
+                    Vendor Status
+                  </label>
+                  <select
+                    value={vendorFormData.status || 'Active'}
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, status: e.target.value })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Archived">Archived</option>
+                  </select>
+                </div>
+              </div>
+
               {/* Notes */}
               <div>
                 <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
@@ -11697,8 +12076,8 @@ export default function InvoicingModule({ currentUser }) {
                 </div>
               </div>
 
-              {/* Row 2: Date, Amount, Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Row 2: Date, Amount, Type, Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Disbursement Date <span className="text-rose-400">*</span>
@@ -11730,12 +12109,26 @@ export default function InvoicingModule({ currentUser }) {
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                    Payout Type
+                  </label>
+                  <select
+                    value={payoutFormData.type || 'Bill Settlement'}
+                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, type: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400 cursor-pointer"
+                  >
+                    <option value="Bill Settlement" className="bg-black text-white">Bill Settlement</option>
+                    <option value="Vendor Advance" className="bg-black text-white">Vendor Advance</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Payout Status
                   </label>
                   <select
                     value={payoutFormData.status}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400 cursor-pointer"
                   >
                     <option value="Settled" className="bg-black text-white">Settled (Against Bill)</option>
                     <option value="Advance" className="bg-black text-white">Advance (Pre-Invoice)</option>

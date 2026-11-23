@@ -676,12 +676,14 @@ export async function recordPayment(req, res) {
 
     const paymentId = req.body.id || (await generateNextSequentialId('payments'));
     const now = req.body.recorded_at || req.body.date || new Date().toISOString();
+    const payStatus = req.body.status || 'Completed';
+    const payTds = Number(req.body.tds_deducted || 0);
 
     await db.prepare(`
       INSERT INTO payments (
         id, invoice_id, school_name, amount, payment_method,
-        reference_number, recorded_by_name, recorded_by_role, notes, tags, recorded_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        reference_number, recorded_by_name, recorded_by_role, notes, tags, recorded_at, status, tds_deducted
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       paymentId,
       invoiceId,
@@ -693,7 +695,9 @@ export async function recordPayment(req, res) {
       ['canvasser', 'cvs'].includes(user.role) ? 'Canvasser' : 'Finance Admin',
       notes,
       JSON.stringify(req.body.tags || []),
-      now
+      now,
+      payStatus,
+      payTds
     );
 
     const updatedInvoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
@@ -716,11 +720,57 @@ export async function updatePayment(req, res) {
     const id = extractDocumentId(req);
     const body = req.body;
 
+    const existing = await db.prepare('SELECT * FROM payments WHERE id = ?').get(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Payment not found: ' + id });
+    }
+
     const updates = [];
     const params = [];
 
     if (body.notes !== undefined) { updates.push('notes = ?'); params.push(body.notes); }
+    if (body.payment_method !== undefined || body.mode !== undefined) {
+      updates.push('payment_method = ?');
+      params.push(body.payment_method || body.mode);
+    }
+    if (body.reference_number !== undefined || body.reference_id !== undefined) {
+      updates.push('reference_number = ?');
+      params.push(body.reference_number || body.reference_id || '');
+    }
+    if (body.status !== undefined) { updates.push('status = ?'); params.push(body.status); }
+    if (body.tds_deducted !== undefined) { updates.push('tds_deducted = ?'); params.push(Number(body.tds_deducted) || 0); }
+    if (body.recorded_at !== undefined || body.date !== undefined) {
+      updates.push('recorded_at = ?');
+      params.push(body.recorded_at || body.date);
+    }
     if (body.tags !== undefined) { updates.push('tags = ?'); params.push(typeof body.tags === 'string' ? body.tags : JSON.stringify(body.tags)); }
+
+    if (body.amount !== undefined && Number(body.amount) !== Number(existing.amount)) {
+      const newAmt = Number(body.amount);
+      const diff = newAmt - Number(existing.amount);
+      updates.push('amount = ?');
+      params.push(newAmt);
+
+      // Adjust linked invoice if exists
+      const invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(existing.invoice_id);
+      if (invoice) {
+        const updatedPaid = Math.max(0, (invoice.paid_amount || 0) + diff);
+        const updatedOutstanding = Math.max(0, invoice.grand_total - updatedPaid);
+        let updatedStatus = invoice.status;
+        if (updatedOutstanding === 0) updatedStatus = 'PAID';
+        else if (updatedPaid > 0) updatedStatus = 'PARTIAL';
+        else updatedStatus = 'SENT';
+
+        await db.prepare(`
+          UPDATE invoices SET
+            paid_amount = ?,
+            outstanding_balance = ?,
+            payment_status = ?,
+            status = ?
+          WHERE id = ?
+        `).run(updatedPaid, updatedOutstanding, updatedStatus, updatedStatus, invoice.id);
+      }
+    }
 
     if (updates.length > 0) {
       params.push(id);
@@ -728,9 +778,6 @@ export async function updatePayment(req, res) {
     }
 
     const updated = await db.prepare('SELECT * FROM payments WHERE id = ?').get(id);
-    if (!updated) {
-      return res.status(404).json({ error: 'Payment not found: ' + id });
-    }
     return res.json({
       ...updated,
       tags: typeof updated.tags === 'string' ? JSON.parse(updated.tags || '[]') : (updated.tags || [])

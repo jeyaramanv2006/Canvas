@@ -125,6 +125,13 @@ export default function InvoiceDocumentModal({
   const [availableUsers, setAvailableUsers] = useState([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
 
+  // Status, Payment Details & Tags (Column Parity for Quotes, Proforma, Invoices)
+  const [docStatus, setDocStatus] = useState('Sent');
+  const [docPaymentStatus, setDocPaymentStatus] = useState('Unpaid');
+  const [docPaidAmount, setDocPaidAmount] = useState(0);
+  const [docTags, setDocTags] = useState([]);
+  const [newTagInput, setNewTagInput] = useState('');
+
   // Dynamic Line Items
   const [items, setItems] = useState([]);
 
@@ -227,6 +234,12 @@ export default function InvoiceDocumentModal({
           setCanvasserName(data.canvasser_name || currentUser?.name || 'Refrens Import');
         }
 
+        // Status, Payment & Tags
+        setDocStatus(data.status || (resolvedCategory === 'quote' ? 'Sent' : resolvedCategory === 'proforma' ? 'Sent' : 'Draft'));
+        setDocPaymentStatus(data.payment_status || (data.paid_amount >= data.grand_total ? 'Paid' : data.paid_amount > 0 ? 'Part Paid' : 'Unpaid'));
+        setDocPaidAmount(Number(data.paid_amount) || 0);
+        setDocTags(Array.isArray(data.tags) ? data.tags : (typeof data.tags === 'string' ? JSON.parse(data.tags || '[]') : []));
+
         // Normalizing items
         if (data.items && Array.isArray(data.items) && data.items.length > 0) {
           setItems(data.items.map(i => ({
@@ -276,6 +289,10 @@ export default function InvoiceDocumentModal({
         setDiscountAmount(0);
         setCanvasserId(String(currentUser?.id || 1));
         setCanvasserName(currentUser?.name || 'Gokul');
+        setDocStatus(resolvedCategory === 'quote' ? 'Sent' : resolvedCategory === 'proforma' ? 'Sent' : 'Draft');
+        setDocPaymentStatus('Unpaid');
+        setDocPaidAmount(0);
+        setDocTags([]);
         setItems([
           { name: '', size: '-', hsn: '611595', gst_rate: 5, quantity: 1, unit: 'prs', unit_rate: 0 }
         ]);
@@ -416,7 +433,13 @@ export default function InvoiceDocumentModal({
         canvasser_id: canvasserId ? Number(canvasserId) : (currentUser?.id || 99),
         canvasser_name: canvasserName || currentUser?.name || 'Refrens Import',
         visit_id: data?.visit_id || data?.id,
-        tags: data?.tags || (data?.id?.startsWith('A') ? ['Refrens Import'] : [])
+        status: docStatus,
+        tags: docTags,
+        ...(isInvoiceType ? {
+          payment_status: docPaymentStatus,
+          paid_amount: Number(docPaidAmount) || 0,
+          outstanding_balance: Math.max(0, grandTotal - (Number(docPaidAmount) || 0))
+        } : {})
       };
 
       const isExistingEdit = formMode === 'edit' && !!data?.id;
@@ -979,6 +1002,158 @@ export default function InvoiceDocumentModal({
                     <div className="text-[10px] text-gray-400 flex items-center gap-1.5 leading-tight pt-0.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
                       <span>Assigned to <strong className="text-white">{canvasserName || 'Canvasser'}</strong>. Revenue & won orders will count toward their leaderboard score.</span>
+                    </div>
+                  </div>
+
+                  {/* ── STATUS, PAYMENT & TAGS (100% COLUMN PARITY) ────── */}
+                  <div className="pt-3 mt-2 border-t border-white/10 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] font-bold text-gray-300 block mb-1">
+                          Document Status
+                        </label>
+                        <select
+                          value={docStatus}
+                          onChange={(e) => setDocStatus(e.target.value)}
+                          className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400/80 cursor-pointer"
+                        >
+                          {isQuoteType && (
+                            <>
+                              <option value="Draft">Draft</option>
+                              <option value="Sent">Sent</option>
+                              <option value="Seen">Seen</option>
+                              <option value="Accepted">Accepted</option>
+                              <option value="Declined">Declined</option>
+                            </>
+                          )}
+                          {isProformaType && (
+                            <>
+                              <option value="Draft">Draft</option>
+                              <option value="Sent">Sent</option>
+                              <option value="Seen">Seen</option>
+                              <option value="Advance Received">Advance Received</option>
+                              <option value="Converted">Converted</option>
+                              <option value="Cancelled">Cancelled</option>
+                            </>
+                          )}
+                          {isInvoiceType && (
+                            <>
+                              <option value="Draft">Draft</option>
+                              <option value="Sent">Sent</option>
+                              <option value="Seen">Seen</option>
+                              <option value="Part Paid">Part Paid</option>
+                              <option value="Paid">Paid</option>
+                              <option value="Overdue">Overdue</option>
+                              <option value="Cancelled">Cancelled</option>
+                            </>
+                          )}
+                        </select>
+                      </div>
+
+                      {isInvoiceType && (
+                        <div>
+                          <label className="text-[11px] font-bold text-gray-300 block mb-1">
+                            Payment Status
+                          </label>
+                          <select
+                            value={docPaymentStatus}
+                            onChange={(e) => setDocPaymentStatus(e.target.value)}
+                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400/80 cursor-pointer"
+                          >
+                            <option value="Unpaid">Unpaid</option>
+                            <option value="Part Paid">Part Paid</option>
+                            <option value="Paid">Paid</option>
+                            <option value="Overdue">Overdue</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    {isInvoiceType && (
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] font-bold text-gray-300">
+                            Paid Amount (₹)
+                          </label>
+                          <span className="text-[10px] text-gray-400">
+                            Outstanding: {formatINR(Math.max(0, grandTotal - (Number(docPaidAmount) || 0)))}
+                          </span>
+                        </div>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          max={grandTotal}
+                          value={docPaidAmount}
+                          onChange={(e) => {
+                            const val = Number(e.target.value) || 0;
+                            setDocPaidAmount(val);
+                            if (val >= grandTotal && grandTotal > 0) {
+                              setDocPaymentStatus('Paid');
+                            } else if (val > 0) {
+                              setDocPaymentStatus('Part Paid');
+                            } else {
+                              setDocPaymentStatus('Unpaid');
+                            }
+                          }}
+                          className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-400/80"
+                          placeholder="0.00"
+                        />
+                      </div>
+                    )}
+
+                    {/* Tags Chip Editor */}
+                    <div>
+                      <label className="text-[11px] font-bold text-gray-300 block mb-1">
+                        Tags &amp; Labels
+                      </label>
+                      <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                        {docTags.map((tag, tIdx) => (
+                          <span
+                            key={tIdx}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-[10px] font-bold text-amber-300"
+                          >
+                            {tag}
+                            <button
+                              type="button"
+                              onClick={() => setDocTags(prev => prev.filter((_, i) => i !== tIdx))}
+                              className="hover:text-rose-400 ml-0.5 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={newTagInput}
+                          onChange={(e) => setNewTagInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (newTagInput.trim() && !docTags.includes(newTagInput.trim())) {
+                                setDocTags(prev => [...prev, newTagInput.trim()]);
+                                setNewTagInput('');
+                              }
+                            }
+                          }}
+                          placeholder="Add tag and press Enter..."
+                          className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3 py-1 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/80"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (newTagInput.trim() && !docTags.includes(newTagInput.trim())) {
+                              setDocTags(prev => [...prev, newTagInput.trim()]);
+                              setNewTagInput('');
+                            }
+                          }}
+                          className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          + Add
+                        </button>
+                      </div>
                     </div>
                   </div>
 
