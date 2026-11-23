@@ -846,12 +846,12 @@ export default function InvoicingModule({ currentUser }) {
   const [activeActionMenuProformaId, setActiveActionMenuProformaId] = useState(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState(new Set());
   const [activeActionMenuInvoiceId, setActiveActionMenuInvoiceId] = useState(null);
-  const [showInvoiceSummary, setShowInvoiceSummary] = useState(true);
+  const [showInvoiceSummary, setShowInvoiceSummary] = useState(false);
 
   // Batch 5: Payment Receipts (Sales Inward) State (PDF Pages 10-11 & 18)
   const [selectedPaymentIds, setSelectedPaymentIds] = useState(new Set());
   const [activeActionMenuPaymentId, setActiveActionMenuPaymentId] = useState(null);
-  const [showPaymentSummary, setShowPaymentSummary] = useState(true);
+  const [showPaymentSummary, setShowPaymentSummary] = useState(false);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -902,7 +902,7 @@ export default function InvoicingModule({ currentUser }) {
   const [expandedPurchaseIds, setExpandedPurchaseIds] = useState(new Set());
   const [activeActionMenuPurchaseId, setActiveActionMenuPurchaseId] = useState(null);
   const [quickPreviewPurchase, setQuickPreviewPurchase] = useState(null);
-  const [showPurchaseSummary, setShowPurchaseSummary] = useState(true);
+  const [showPurchaseSummary, setShowPurchaseSummary] = useState(false);
   const [showPurchaseGraph, setShowPurchaseGraph] = useState(false);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [editingPurchase, setEditingPurchase] = useState(null);
@@ -963,7 +963,7 @@ export default function InvoicingModule({ currentUser }) {
   const [expandedPayoutIds, setExpandedPayoutIds] = useState(new Set());
   const [activeActionMenuPayoutId, setActiveActionMenuPayoutId] = useState(null);
   const [quickPreviewPayout, setQuickPreviewPayout] = useState(null);
-  const [showPayoutSummary, setShowPayoutSummary] = useState(true);
+  const [showPayoutSummary, setShowPayoutSummary] = useState(false);
   const [showPayoutGraph, setShowPayoutGraph] = useState(false);
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
   const [editingPayout, setEditingPayout] = useState(null);
@@ -1003,11 +1003,12 @@ export default function InvoicingModule({ currentUser }) {
   };
 
   // Collapsible cards for all sections
-  const [showQuoteGraph, setShowQuoteGraph] = useState(true);
-  const [showProformaSummary, setShowProformaSummary] = useState(true);
-  const [showProformaGraph, setShowProformaGraph] = useState(true);
-  const [showInvoiceGraph, setShowInvoiceGraph] = useState(true);
-  const [showPaymentGraph, setShowPaymentGraph] = useState(true);
+  const [showQuoteSummary, setShowQuoteSummary] = useState(false);
+  const [showQuoteGraph, setShowQuoteGraph] = useState(false);
+  const [showProformaSummary, setShowProformaSummary] = useState(false);
+  const [showProformaGraph, setShowProformaGraph] = useState(false);
+  const [showInvoiceGraph, setShowInvoiceGraph] = useState(false);
+  const [showPaymentGraph, setShowPaymentGraph] = useState(false);
 
   // Filters & Search & Sort
   const [searchTerm, setSearchTerm] = useState('');
@@ -2854,7 +2855,7 @@ export default function InvoicingModule({ currentUser }) {
       <div className="flex-1 w-full min-w-0 space-y-5">
 
         {/* ── C1. Top Breadcrumbs, Title & Primary Action Header ──────────────── */}
-        <div className="bg-[#0e1017]/90 border border-white/[0.08] p-3 sm:p-4 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div className="relative z-30 bg-[#0e1017]/90 border border-white/[0.08] p-3 sm:p-4 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shadow-lg">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -3106,7 +3107,7 @@ export default function InvoicingModule({ currentUser }) {
         </div>
 
         {/* ── C3. Dynamic Filters Dropdown Bar (PDF Pages 16-18) ─────────────── */}
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="relative z-20 bg-[#0c0d15]/85 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold">
               <Filter className="w-3.5 h-3.5 text-amber-400" />
@@ -3241,152 +3242,71 @@ export default function InvoicingModule({ currentUser }) {
           </div>
         </div>
 
-      {/* ── 2a. Refrens Quotation KPI Quick Cards (PDF Page 4 & 17) ─────────── */}
+      {/* ── 2a. Quotation Graph & Collapsible Analytics ────────────────────── */}
       {activeTab === 'quotes' && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-amber-400/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Value Quoted</span>
-              <div className="p-2 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/20">
-                <DollarSign className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-              {formatINR(quoteKPIs.totalVal)}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-amber-400 font-bold">{quotations.length}</span> quotes created in pipeline
-            </div>
-          </div>
+        <div className="space-y-3">
+          <RefrensFinancialGraph
+            title="Quotation Graph"
+            records={quotations}
+            type="quote"
+            isOpen={showQuoteGraph}
+            onToggle={() => setShowQuoteGraph(!showQuoteGraph)}
+            series1Label="Quoted Amount"
+            series2Label="Quotation Accepted"
+            series1Color="#3B82F6"
+            series2Color="#10B981"
+          />
 
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-blue-500/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Quotations Sent</span>
-              <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                <Send className="w-4 h-4" />
+          {/* Quotation Summary Accordion */}
+          <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl backdrop-blur-2xl">
+            <button
+              type="button"
+              onClick={() => setShowQuoteSummary(!showQuoteSummary)}
+              className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showQuoteSummary && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Quotation Summary</span>
               </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-              {quoteKPIs.sentCount}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-blue-400 font-bold">{quotations.length ? Math.round((quoteKPIs.sentCount / quotations.length) * 100) : 0}%</span> dispatch conversion
-            </div>
-          </div>
+              <span className="text-xs text-white/50 font-normal font-mono">
+                {quotations.length} Documents · <strong className="text-white font-bold">{formatINR(quoteKPIs.totalVal)}</strong> Total Value
+              </span>
+            </button>
 
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-purple-500/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Client Viewed / Seen</span>
-              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                <Eye className="w-4 h-4" />
+            {showQuoteSummary && (
+              <div className="p-4 sm:p-5 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.06]">
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-white/40 font-medium block">Total Value Quoted</span>
+                  <div className="text-lg font-black text-white font-mono mt-1">{formatINR(quoteKPIs.totalVal)}</div>
+                  <span className="text-[10px] text-white/50">{quotations.length} Quotes Created</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-blue-400 font-medium block">Quotations Sent</span>
+                  <div className="text-lg font-black text-blue-400 font-mono mt-1">{quoteKPIs.sentCount}</div>
+                  <span className="text-[10px] text-white/50">{quotations.length ? Math.round((quoteKPIs.sentCount / quotations.length) * 100) : 0}% Dispatch Conversion</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-purple-400 font-medium block">Client Viewed / Seen</span>
+                  <div className="text-lg font-black text-purple-400 font-mono mt-1">{quoteKPIs.seenCount}</div>
+                  <span className="text-[10px] text-white/50">Email / Link Opened</span>
+                </div>
+                <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
+                  <span className="text-[11px] text-emerald-400 font-medium block">Ready for Invoicing</span>
+                  <div className="text-lg font-black text-emerald-400 font-mono mt-1">{quoteKPIs.acceptedCount}</div>
+                  <span className="text-[10px] text-white/50">Approved · Ready to Convert</span>
+                </div>
               </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-              {quoteKPIs.seenCount}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-purple-400 font-bold">Email / Link opened</span> by school
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Ready for Invoicing</span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-              {quoteKPIs.acceptedCount}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-emerald-400 font-bold">Approved</span> · Ready to convert
-            </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* ── 2. SECTION FINANCIAL GRAPHS (Refrens Interactive Analytics) ────── */}
-      {activeTab === 'quotes' && (
-        <RefrensFinancialGraph
-          title="Quotation Graph"
-          records={quotations}
-          type="quote"
-          isOpen={showQuoteGraph}
-          onToggle={() => setShowQuoteGraph(!showQuoteGraph)}
-          series1Label="Quoted Amount"
-          series2Label="Quotation Accepted"
-          series1Color="#3B82F6"
-          series2Color="#10B981"
-        />
-      )}
-
-      {/* ── 2c. Refrens Tax Invoice KPI Quick Cards (PDF Page 8 & 17) ───────── */}
-      {activeTab === 'invoices' && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-amber-400/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Total Value Invoiced</span>
-              <div className="p-2 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/20">
-                <Receipt className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-              {formatINR(invoiceTotal)}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-amber-400 font-bold">{invoices.length}</span> tax invoices issued
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-emerald-500/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Payment Realized</span>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-              {formatINR(invoicePaid)}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-emerald-400 font-bold">{invoices.length ? Math.round((invoicePaid / (invoiceTotal || 1)) * 100) : 0}%</span> collection realization
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-rose-500/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Outstanding Receivables</span>
-              <div className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                <Clock className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-rose-400 font-mono tracking-tight">
-              {formatINR(invoiceOutstanding)}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-rose-400 font-bold">{invoices.filter(i => Number(i.outstanding_balance) > 0).length}</span> pending collections
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[#0c0d15]/85 border border-white/[0.08] backdrop-blur-xl relative overflow-hidden group hover:border-purple-500/30 transition-all shadow-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Overdue Invoices</span>
-              <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                <AlertCircle className="w-4 h-4" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-              {formatINR(invoiceOverdue)}
-            </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex items-center gap-1 font-medium">
-              <span className="text-purple-400 font-bold">Past Due</span> · Action required
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 2. SECTION FINANCIAL GRAPHS & SUMMARIES (PDF Pages 6, 8, 17) ────── */}
+      {/* ── 2b. TAX INVOICE COLLAPSIBLE ANALYTICS ──────────────────────────── */}
       {activeTab === 'invoices' && (
         <div className="space-y-3">
           <RefrensFinancialGraph
@@ -6949,26 +6869,6 @@ export default function InvoicingModule({ currentUser }) {
                 />
               </div>
             )}
-          </div>
-
-          {/* ── 6.3 Refrens Eagle Banner (PDF Page 14 & 15) ────────────────────────── */}
-          <div className="bg-gradient-to-r from-purple-950/40 via-indigo-950/30 to-blue-950/20 border border-purple-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shadow-lg">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 font-bold shrink-0">
-                <Sparkles className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="font-bold text-white tracking-tight">Refrens Eagle: </span>
-                <span className="text-purple-200/90 font-medium">Automatically Capture Bills from WhatsApp &amp; Email - Just review &amp; save. No manual typing or uploading!</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => showToast('Refrens Eagle WhatsApp forwarding gateway is active for murugan@enterprises.in')}
-              className="px-3 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 font-bold text-[11px] whitespace-nowrap transition-colors cursor-pointer"
-            >
-              Configure WhatsApp &amp; Email
-            </button>
           </div>
 
           {/* ── 6.4 Purchases & Expenses Register Table Container ──────────────────── */}
