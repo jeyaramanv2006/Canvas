@@ -3696,7 +3696,7 @@ export default function InvoicingModule({ currentUser }) {
                   <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Quotation Amount (INR)</th>
                   <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
                   <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
                     Actions
                   </th>
                 </tr>
@@ -3767,7 +3767,7 @@ export default function InvoicingModule({ currentUser }) {
                   <th className="py-2.5 px-3 text-right min-w-[155px] whitespace-nowrap">Proforma Amount</th>
                   <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
                   <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
                     Actions
                   </th>
                 </tr>
@@ -3850,7 +3850,7 @@ export default function InvoicingModule({ currentUser }) {
                   </th>
                   <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
                   <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
                     Actions
                   </th>
                 </tr>
@@ -3907,7 +3907,7 @@ export default function InvoicingModule({ currentUser }) {
                   </th>
                   <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
                   <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
                     Actions
                   </th>
                 </tr>
@@ -4087,7 +4087,7 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* Col 20: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuQuoteId === q.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#1d1b18] group-hover:bg-[#25221b]"
@@ -4631,7 +4631,7 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* Col 21: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuProformaId === p.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#1f192b] group-hover:bg-[#282138]"
@@ -5292,7 +5292,7 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* Col 27: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuInvoiceId === inv.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#141b2b] group-hover:bg-[#1c2438]"
@@ -5869,7 +5869,7 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* Col 13: Actions (Dedicated Sticky Right Column) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuPaymentId === p.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#14231f] group-hover:bg-[#1a2e29]"
@@ -6365,7 +6365,7 @@ export default function InvoicingModule({ currentUser }) {
                   <th className="py-3 px-2 text-center">Vendor Currency</th>
                   <th className="py-3 px-3 text-center">Status</th>
                   <th className="py-3 px-3 text-center">Last Comm</th>
-                  <th className="py-3 px-4 text-center sticky right-0 bg-[#0c0d15] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[200px]">Actions</th>
+                  <th className="py-3 px-4 text-center sticky right-0 bg-[#0c0d15] border-l border-white/20 shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[200px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
@@ -6512,7 +6512,7 @@ export default function InvoicingModule({ currentUser }) {
 
                         {/* Actions: The 5 Shortcuts (PDF Page 12) + 13-Action Popover (PDF Page 13) */}
                         <td className={cn(
-                          "py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors",
+                          "py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] border-l border-white/20 shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors",
                           isMenuOpen ? "z-[60]" : "z-20"
                         )}>
                           <div className="flex items-center justify-center gap-1.5 text-gray-400 relative">
@@ -6949,7 +6949,7 @@ export default function InvoicingModule({ currentUser }) {
                     <th className="py-3 px-3 text-right">Sub Total ↑ ∇</th>
                     <th className="py-3 px-3 text-right">Expenditure Amount in INR</th>
                     <th className="py-3 px-3">Tags ∇</th>
-                    <th className="py-3 px-3 text-center sticky right-0 bg-[#0c0d15] z-20 shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px]">
+                    <th className="py-3 px-3 text-center sticky right-0 bg-[#0c0d15] z-20 border-l border-white/20 shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px]">
                       Actions
                     </th>
                   </tr>
@@ -7094,7 +7094,7 @@ export default function InvoicingModule({ currentUser }) {
 
                             {/* ── Sticky Right Action Column (Zero Overlap) ─────────── */}
                             <td className={cn(
-                              "py-3.5 px-3 text-center sticky right-0 bg-[#0c0d15] group-hover:bg-[#141522] transition-colors shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px] whitespace-nowrap",
+                              "py-3.5 px-3 text-center sticky right-0 bg-[#0c0d15] group-hover:bg-[#141522] transition-colors border-l border-white/20 shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px] whitespace-nowrap",
                               activeActionMenuPurchaseId === pb.id ? "z-[60]" : "z-20"
                             )}>
                               <div className="flex items-center justify-center gap-1 text-gray-400 relative">
@@ -7741,7 +7741,7 @@ export default function InvoicingModule({ currentUser }) {
                     </th>
                     <th className="py-3 px-3 text-center">Type</th>
                     <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 px-4 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)]">
+                    <th className="py-3 px-4 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)]">
                       Actions
                     </th>
                   </tr>
@@ -7854,7 +7854,7 @@ export default function InvoicingModule({ currentUser }) {
 
                             {/* Sticky Dedicated Actions Column (PDF Page 15 & 16) */}
                             <td className={cn(
-                              "py-3.5 px-3 text-center whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                              "py-3.5 px-3 text-center whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 border-l border-white/20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                               isActionMenuOpen ? "z-[60]" : "z-20",
                               isSelected ? "bg-[#14231f] group-hover:bg-[#1a2e29]" : "bg-[#0c0d15] group-hover:bg-[#161824]"
                             )}>
