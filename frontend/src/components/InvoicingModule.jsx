@@ -3925,16 +3925,6 @@ export default function InvoicingModule({ currentUser }) {
                     </div>
                   </th>
                   <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
-                  <th className="py-2.5 px-3 text-center min-w-[115px] whitespace-nowrap">Payment Date</th>
-                  <th className="py-2.5 px-3 text-center min-w-[130px] whitespace-nowrap">Acceptance Status</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">E-invoice Details</th>
-                  <th className="py-2.5 px-3 min-w-[125px] whitespace-nowrap">E-invoice Ack No</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">E-invoice Ack Date</th>
-                  <th className="py-2.5 px-3 min-w-[120px] whitespace-nowrap">E-way Bill No</th>
-                  <th className="py-2.5 px-3 min-w-[125px] whitespace-nowrap">E-way Bill Date</th>
-                  <th className="py-2.5 px-3 min-w-[120px] whitespace-nowrap">E-invoice Status</th>
-                  <th className="py-2.5 px-3 min-w-[155px] whitespace-nowrap">Invoice Email</th>
-                  <th className="py-2.5 px-2 text-center min-w-[95px] whitespace-nowrap">Reverse Charge</th>
                   <th
                     onClick={() => handleSort('subtotal')}
                     className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
@@ -3947,7 +3937,7 @@ export default function InvoicingModule({ currentUser }) {
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Invoice Amount in INR</th>
+                  <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Invoice Amount</th>
                   <th
                     onClick={() => handleSort('balance')}
                     className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-rose-300 transition-colors select-none whitespace-nowrap"
@@ -3961,10 +3951,7 @@ export default function InvoicingModule({ currentUser }) {
                     </div>
                   </th>
                   <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Scanned Documents</th>
-                  <th className="py-2.5 px-3 min-w-[135px] whitespace-nowrap">Workflow Name</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Current Assignee</th>
-                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tax Name</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
                   <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
                     Actions
                   </th>
@@ -5343,99 +5330,17 @@ export default function InvoicingModule({ currentUser }) {
                             </div>
                           </td>
 
-                          {/* Col 9: Payment Date */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono text-gray-400 text-xs">
-                            {inv.payment_date ? formatDate(inv.payment_date) : isPaid ? formatDate(inv.paid_at || inv.created_at) : 'Payment Due'}
-                          </td>
-
-                          {/* Col 10: Acceptance Status */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                            <span className={cn(
-                              "px-2.5 py-0.5 rounded-full text-[10px] font-bold",
-                              isAccepted
-                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                : isSeen
-                                ? "bg-purple-500/15 text-purple-300 border border-purple-500/30"
-                                : "bg-blue-400/10 text-blue-300 border border-blue-400/25"
-                            )}>
-                              {isAccepted ? 'Accepted' : isSeen ? 'Awaiting Client' : 'Pending Review'}
-                            </span>
-                          </td>
-
-                          {/* Col 11: E-invoice Details */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => showToast(`E-Invoice IRN portal opened for ${inv.id}.`)}
-                              className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/20 transition-colors cursor-pointer"
-                            >
-                              Generate E-Invoice
-                            </button>
-                          </td>
-
-                          {/* Col 12: E-invoice Ack No */}
-                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
-                            —
-                          </td>
-
-                          {/* Col 13: E-invoice Ack Date */}
-                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
-                            —
-                          </td>
-
-                          {/* Col 14: E-way Bill No */}
-                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
-                            —
-                          </td>
-
-                          {/* Col 15: E-way Bill Date */}
-                          <td className="py-2.5 px-3 font-mono text-gray-500 whitespace-nowrap text-xs">
-                            —
-                          </td>
-
-                          {/* Col 16: E-invoice Status */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <span className="text-[10px] text-gray-400 font-mono bg-white/[0.04] px-2 py-0.5 rounded border border-white/5">
-                              Not Generated
-                            </span>
-                          </td>
-
-                          {/* Col 17: Invoice Email */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            {isSeen ? (
-                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                                <CheckCheck className="w-3.5 h-3.5" />
-                                <span>Your Email is opened</span>
-                              </span>
-                            ) : isSent ? (
-                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Email Delivered</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-gray-500 bg-white/[0.03] px-2 py-0.5 rounded-md border border-white/5">
-                                <Clock className="w-3.5 h-3.5" />
-                                <span>Not Sent</span>
-                              </span>
-                            )}
-                          </td>
-
-                          {/* Col 18: Reverse Charge */}
-                          <td className="py-2.5 px-2 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
-                            No
-                          </td>
-
-                          {/* Col 19: Sub Total */}
+                          {/* Sub Total */}
                           <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
                             {formatINR(subtotalAmount)}
                           </td>
 
-                          {/* Col 20: Invoice Amount in INR */}
+                          {/* Invoice Amount */}
                           <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
                             {formatINR(inv.grand_total)}
                           </td>
 
-                          {/* Col 21: Balance Due */}
+                          {/* Balance Due */}
                           <td className="py-2.5 px-3 text-right font-mono font-black text-rose-400 whitespace-nowrap text-xs">
                             {formatINR(inv.outstanding_balance != null ? inv.outstanding_balance : (isPaid ? 0 : inv.grand_total))}
                           </td>
@@ -5482,29 +5387,12 @@ export default function InvoicingModule({ currentUser }) {
                             </div>
                           </td>
 
-                          {/* Col 23: Scanned Documents */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <span className="text-[10px] text-gray-400 bg-white/[0.04] px-2 py-0.5 rounded border border-white/5">
-                              0 Attached
-                            </span>
-                          </td>
-
-                          {/* Col 24: Workflow Name */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
-                            Tax Invoicing & GST Flow
-                          </td>
-
-                          {/* Col 25: Current Assignee */}
+                          {/* Canvasser */}
                           <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
                             <div className="flex items-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
                               <span>{inv.canvasser_name || 'Admin'}</span>
                             </div>
-                          </td>
-
-                          {/* Col 26: Tax Name */}
-                          <td className="py-2.5 px-3 text-gray-400 font-mono text-[10px] whitespace-nowrap">
-                            GST 18% (CGST 9% + SGST 9%)
                           </td>
 
                           {/* Col 27: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
@@ -5879,10 +5767,10 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
                         </tr>
 
-                        {/* ── Expandable Line Items Breakdown (Colspan 27) ──── */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 14) ──── */}
                         {isExpanded && (
                           <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={27} className="p-0">
+                            <td colSpan={14} className="p-0">
                               <div className="p-4 sm:p-5 border-l-4 border-blue-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <div className="flex items-center gap-2">
