@@ -8354,7 +8354,7 @@ export default function InvoicingModule({ currentUser }) {
                         <ChevronDown className="w-3 h-3 text-pink-400" />
                       </div>
                     </th>
-                    <th className="py-3 px-2 text-center w-12">+ Expand Purchases</th>
+                    <th className="py-3 px-2 text-center w-12" title="Expand Purchases">+</th>
                     <th className="py-3 px-3 cursor-pointer hover:text-white transition-colors">
                       <div className="flex items-center gap-1">
                         <span>Receipt No</span>
@@ -8375,8 +8375,6 @@ export default function InvoicingModule({ currentUser }) {
                     </th>
                     <th className="py-3 px-3 text-center">Type</th>
                     <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 px-3 text-center">Email Vendor</th>
-                    <th className="py-3 px-3 text-center">Tax Name</th>
                     <th className="py-3 px-4 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)]">
                       Actions
                     </th>
@@ -8386,7 +8384,7 @@ export default function InvoicingModule({ currentUser }) {
                 <tbody className="divide-y divide-white/[0.04]">
                   {filteredPayouts.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="py-12 text-center text-gray-400">
+                      <td colSpan={10} className="py-12 text-center text-gray-400">
                         <CreditCard className="w-8 h-8 text-white/20 mx-auto mb-2" />
                         <div className="text-sm font-bold text-white">No Payout Receipts Found</div>
                         <div className="text-xs text-gray-400 mt-1">No outward payment vouchers match current filters or search query.</div>
@@ -8486,32 +8484,6 @@ export default function InvoicingModule({ currentUser }) {
                               )}>
                                 {po.status}
                               </span>
-                            </td>
-
-                            {/* Email Vendor */}
-                            <td className="py-3.5 px-3 text-center whitespace-nowrap text-[11px]">
-                              {po.emailVendor === 'Sent' ? (
-                                <span className="text-emerald-400 font-semibold flex items-center justify-center gap-1">
-                                  <CheckCircle2 className="w-3 h-3" />
-                                  <span>Sent</span>
-                                </span>
-                              ) : (
-                                <span className="text-gray-400">
-                                  Not Sent{' '}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSendEmailPayout(po)}
-                                    className="text-blue-400 hover:text-blue-300 font-semibold underline cursor-pointer"
-                                  >
-                                    (Send)
-                                  </button>
-                                </span>
-                              )}
-                            </td>
-
-                            {/* Tax Name */}
-                            <td className="py-3.5 px-3 text-center font-mono text-gray-400 text-xs">
-                              {po.taxName}
                             </td>
 
                             {/* Sticky Dedicated Actions Column (PDF Page 15 & 16) */}
@@ -8699,7 +8671,7 @@ export default function InvoicingModule({ currentUser }) {
                           {/* ── Expandable Linked Purchases Drawer (PDF Page 15) ── */}
                           {isExpanded && (
                             <tr className="bg-[#08090f]/90 border-y border-pink-500/20">
-                              <td colSpan={12} className="p-4 sm:p-5">
+                              <td colSpan={10} className="p-4 sm:p-5">
                                 <div className="space-y-3">
                                   <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
