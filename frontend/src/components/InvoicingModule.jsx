@@ -4008,10 +4008,7 @@ export default function InvoicingModule({ currentUser }) {
                     </div>
                   </th>
                   <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
-                  <th className="py-2.5 px-3 text-center min-w-[130px] whitespace-nowrap">Payment Mode</th>
-                  <th className="py-2.5 px-3 min-w-[155px] whitespace-nowrap">Receipt Email</th>
                   <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tax Name</th>
                   <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
                     Actions
                   </th>
@@ -5930,29 +5927,7 @@ export default function InvoicingModule({ currentUser }) {
                             </span>
                           </td>
 
-                          {/* Col 9: Payment Mode */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                            <div className="flex flex-col items-center">
-                              <span className="text-xs font-semibold text-gray-300">
-                                {p.payment_method || p.mode || 'Bank Transfer'}
-                              </span>
-                              {p.reference_number && (
-                                <span className="text-[10px] font-mono text-gray-500 mt-0.5">
-                                  Ref: {p.reference_number}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-
-                          {/* Col 10: Receipt Email */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
-                              <Check className="w-3.5 h-3.5" />
-                              <span>Email Delivered</span>
-                            </span>
-                          </td>
-
-                          {/* Col 11: Tags */}
+                          {/* Tags */}
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="flex items-center gap-1">
                               {(p.tags || []).map((t, tIdx) => (
@@ -5992,11 +5967,6 @@ export default function InvoicingModule({ currentUser }) {
                                 </button>
                               )}
                             </div>
-                          </td>
-
-                          {/* Col 12: Tax Name */}
-                          <td className="py-2.5 px-3 text-gray-400 font-mono text-[10px] whitespace-nowrap">
-                            GST 18% (Applicable on Invoice)
                           </td>
 
                           {/* Col 13: Actions (Dedicated Sticky Right Column) */}
@@ -6215,10 +6185,10 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
                         </tr>
 
-                        {/* ── Expandable Linked Invoices Row (Colspan 13) ────── */}
+                        {/* ── Expandable Linked Invoices Row (Colspan 10) ────── */}
                         {isExpanded && (
                           <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={13} className="p-0">
+                            <td colSpan={10} className="p-0">
                               <div className="p-4 sm:p-5 border-l-4 border-emerald-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <div className="flex items-center gap-2">
