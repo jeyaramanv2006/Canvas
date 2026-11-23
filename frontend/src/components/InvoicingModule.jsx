@@ -830,6 +830,224 @@ export default function InvoicingModule({ currentUser }) {
     notes: ''
   });
 
+  // Expanded row IDs for line items
+  const [expandedRows, setExpandedRows] = useState(new Set());
+  const [expandAll, setExpandAll] = useState(false);
+
+  // Batch 2: Refrens Quotations Module State
+  const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
+  const [quickPreviewQuote, setQuickPreviewQuote] = useState(null);
+  const [quickPreviewDocType, setQuickPreviewDocType] = useState('quote'); // 'quote' | 'proforma' | 'invoice'
+  const [activeActionMenuQuoteId, setActiveActionMenuQuoteId] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
+
+  // Batch 4: Proforma & Tax Invoices Enhancement State (PDF Pages 6-10)
+  const [selectedProformaIds, setSelectedProformaIds] = useState(new Set());
+  const [activeActionMenuProformaId, setActiveActionMenuProformaId] = useState(null);
+  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState(new Set());
+  const [activeActionMenuInvoiceId, setActiveActionMenuInvoiceId] = useState(null);
+  const [showInvoiceSummary, setShowInvoiceSummary] = useState(true);
+
+  // Batch 5: Payment Receipts (Sales Inward) State (PDF Pages 10-11 & 18)
+  const [selectedPaymentIds, setSelectedPaymentIds] = useState(new Set());
+  const [activeActionMenuPaymentId, setActiveActionMenuPaymentId] = useState(null);
+  const [showPaymentSummary, setShowPaymentSummary] = useState(true);
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(prev => (prev === msg ? null : prev));
+    }, 3500);
+  };
+
+  const toggleSelectQuote = (id) => {
+    setSelectedQuoteIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectProforma = (id) => {
+    setSelectedProformaIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectInvoice = (id) => {
+    setSelectedInvoiceIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectPayment = (id) => {
+    setSelectedPaymentIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  // ── Batch 7: Purchases & Expenses Register & Grouped Items State (PDF Pages 13-16) ──
+  const [purchases, setPurchases] = useState([]);
+  const [selectedPurchaseIds, setSelectedPurchaseIds] = useState(new Set());
+  const [expandedPurchaseIds, setExpandedPurchaseIds] = useState(new Set());
+  const [activeActionMenuPurchaseId, setActiveActionMenuPurchaseId] = useState(null);
+  const [quickPreviewPurchase, setQuickPreviewPurchase] = useState(null);
+  const [showPurchaseSummary, setShowPurchaseSummary] = useState(true);
+  const [showPurchaseGraph, setShowPurchaseGraph] = useState(false);
+  const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
+  const [editingPurchase, setEditingPurchase] = useState(null);
+  const [purchaseExpenditureTypeFilter, setPurchaseExpenditureTypeFilter] = useState('All');
+  const [purchaseAcknowledgementFilter, setPurchaseAcknowledgementFilter] = useState('All');
+  const [purchaseFormData, setPurchaseFormData] = useState({
+    vendor_name: '',
+    vendor_id: '',
+    invoice_number: '',
+    expense_date: new Date().toISOString().split('T')[0],
+    due_date: '',
+    payment_date: '',
+    status: 'Part Paid',
+    expenditure_type: 'Regular',
+    petty_expenditure: 'No',
+    reverse_charge: 'No',
+    acknowledged: 'Yes',
+    notes: '',
+    tags: ['Footwear', 'Inventory'],
+    amount_paid: 0,
+    groups: [
+      {
+        name: 'WOMENS',
+        items: [
+          { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280 }
+        ]
+      },
+      {
+        name: 'MENS',
+        items: [
+          { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280 }
+        ]
+      }
+    ]
+  });
+
+  const toggleSelectPurchase = (id) => {
+    setSelectedPurchaseIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleExpandPurchase = (id) => {
+    setExpandedPurchaseIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  // ── Batch 8: Payout Receipts & Reconciliation State (PDF Pages 15-16) ──────
+  const [payouts, setPayouts] = useState([]);
+  const [selectedPayoutIds, setSelectedPayoutIds] = useState(new Set());
+  const [expandedPayoutIds, setExpandedPayoutIds] = useState(new Set());
+  const [activeActionMenuPayoutId, setActiveActionMenuPayoutId] = useState(null);
+  const [quickPreviewPayout, setQuickPreviewPayout] = useState(null);
+  const [showPayoutSummary, setShowPayoutSummary] = useState(true);
+  const [showPayoutGraph, setShowPayoutGraph] = useState(false);
+  const [payoutModalOpen, setPayoutModalOpen] = useState(false);
+  const [editingPayout, setEditingPayout] = useState(null);
+  const [payoutFormData, setPayoutFormData] = useState({
+    receipt_no: '',
+    date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    vendor_name: '',
+    vendor_id: '',
+    amount: '',
+    type: 'Payout',
+    status: 'Settled',
+    payment_mode: 'Bank Transfer',
+    reference_no: '',
+    email_status: 'Not Sent',
+    tax_name: 'GST',
+    notes: '',
+    tags: ['Settlement'],
+    linked_purchases: []
+  });
+
+  const toggleSelectPayout = (id) => {
+    setSelectedPayoutIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleExpandPayout = (id) => {
+    setExpandedPayoutIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  // Collapsible cards for all sections
+  const [showQuoteGraph, setShowQuoteGraph] = useState(true);
+  const [showProformaSummary, setShowProformaSummary] = useState(true);
+  const [showProformaGraph, setShowProformaGraph] = useState(true);
+  const [showInvoiceGraph, setShowInvoiceGraph] = useState(true);
+  const [showPaymentGraph, setShowPaymentGraph] = useState(true);
+
+  // Filters & Search & Sort
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sortField, setSortField] = useState('date'); // 'date' | 'id' | 'subtotal' | 'grand_total' | 'balance'
+  const [sortDirection, setSortDirection] = useState('desc'); // 'asc' | 'desc'
+
+  // Modal controls
+  const [docModalOpen, setDocModalOpen] = useState(false);
+  const [docModalType, setDocModalType] = useState('quote'); // 'quote' | 'proforma' | 'invoice'
+  const [docModalMode, setDocModalMode] = useState('view'); // 'view' | 'create' | 'edit'
+  const [selectedDoc, setSelectedDoc] = useState(null);
+
+  // Payment Recording Modal State
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [selectedInvoiceForPay, setSelectedInvoiceForPay] = useState(null);
+  const [payAmount, setPayAmount] = useState('');
+  const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [payMode, setPayMode] = useState('Bank Transfer (NEFT)');
+  const [payRef, setPayRef] = useState('');
+  const [payNotes, setPayNotes] = useState('');
+  const [paySubmitting, setPaySubmitting] = useState(false);
+  const [payError, setPayError] = useState(null);
+
+  // Payment Receipt Viewer State
+  const [viewingReceipt, setViewingReceipt] = useState(null);
+
+  // Create menu popover state
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const createMenuRef = useRef(null);
+
+  // Delete Confirmation Modal
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Tag editing popover
+  const [tagInputDocId, setTagInputDocId] = useState(null);
+  const [tagInputValue, setTagInputValue] = useState('');
+
   // Computed Clients Directory from Database Invoices & Quotations
   const computedClients = useMemo(() => {
     const map = new Map();
@@ -1614,224 +1832,6 @@ export default function InvoicingModule({ currentUser }) {
     setViewVendorDrawerData(v);
     setVendorDrawerTab('details');
   };
-
-  // Expanded row IDs for line items
-  const [expandedRows, setExpandedRows] = useState(new Set());
-  const [expandAll, setExpandAll] = useState(false);
-
-  // Batch 2: Refrens Quotations Module State
-  const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
-  const [quickPreviewQuote, setQuickPreviewQuote] = useState(null);
-  const [quickPreviewDocType, setQuickPreviewDocType] = useState('quote'); // 'quote' | 'proforma' | 'invoice'
-  const [activeActionMenuQuoteId, setActiveActionMenuQuoteId] = useState(null);
-  const [toastMessage, setToastMessage] = useState(null);
-
-  // Batch 4: Proforma & Tax Invoices Enhancement State (PDF Pages 6-10)
-  const [selectedProformaIds, setSelectedProformaIds] = useState(new Set());
-  const [activeActionMenuProformaId, setActiveActionMenuProformaId] = useState(null);
-  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState(new Set());
-  const [activeActionMenuInvoiceId, setActiveActionMenuInvoiceId] = useState(null);
-  const [showInvoiceSummary, setShowInvoiceSummary] = useState(true);
-
-  // Batch 5: Payment Receipts (Sales Inward) State (PDF Pages 10-11 & 18)
-  const [selectedPaymentIds, setSelectedPaymentIds] = useState(new Set());
-  const [activeActionMenuPaymentId, setActiveActionMenuPaymentId] = useState(null);
-  const [showPaymentSummary, setShowPaymentSummary] = useState(true);
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(prev => (prev === msg ? null : prev));
-    }, 3500);
-  };
-
-  const toggleSelectQuote = (id) => {
-    setSelectedQuoteIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleSelectProforma = (id) => {
-    setSelectedProformaIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleSelectInvoice = (id) => {
-    setSelectedInvoiceIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleSelectPayment = (id) => {
-    setSelectedPaymentIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  // ── Batch 7: Purchases & Expenses Register & Grouped Items State (PDF Pages 13-16) ──
-  const [purchases, setPurchases] = useState([]);
-  const [selectedPurchaseIds, setSelectedPurchaseIds] = useState(new Set());
-  const [expandedPurchaseIds, setExpandedPurchaseIds] = useState(new Set());
-  const [activeActionMenuPurchaseId, setActiveActionMenuPurchaseId] = useState(null);
-  const [quickPreviewPurchase, setQuickPreviewPurchase] = useState(null);
-  const [showPurchaseSummary, setShowPurchaseSummary] = useState(true);
-  const [showPurchaseGraph, setShowPurchaseGraph] = useState(false);
-  const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
-  const [editingPurchase, setEditingPurchase] = useState(null);
-  const [purchaseExpenditureTypeFilter, setPurchaseExpenditureTypeFilter] = useState('All');
-  const [purchaseAcknowledgementFilter, setPurchaseAcknowledgementFilter] = useState('All');
-  const [purchaseFormData, setPurchaseFormData] = useState({
-    vendor_name: '',
-    vendor_id: '',
-    invoice_number: '',
-    expense_date: new Date().toISOString().split('T')[0],
-    due_date: '',
-    payment_date: '',
-    status: 'Part Paid',
-    expenditure_type: 'Regular',
-    petty_expenditure: 'No',
-    reverse_charge: 'No',
-    acknowledged: 'Yes',
-    notes: '',
-    tags: ['Footwear', 'Inventory'],
-    amount_paid: 0,
-    groups: [
-      {
-        name: 'WOMENS',
-        items: [
-          { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280 }
-        ]
-      },
-      {
-        name: 'MENS',
-        items: [
-          { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280 }
-        ]
-      }
-    ]
-  });
-
-  const toggleSelectPurchase = (id) => {
-    setSelectedPurchaseIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleExpandPurchase = (id) => {
-    setExpandedPurchaseIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  // ── Batch 8: Payout Receipts & Reconciliation State (PDF Pages 15-16) ──────
-  const [payouts, setPayouts] = useState([]);
-  const [selectedPayoutIds, setSelectedPayoutIds] = useState(new Set());
-  const [expandedPayoutIds, setExpandedPayoutIds] = useState(new Set());
-  const [activeActionMenuPayoutId, setActiveActionMenuPayoutId] = useState(null);
-  const [quickPreviewPayout, setQuickPreviewPayout] = useState(null);
-  const [showPayoutSummary, setShowPayoutSummary] = useState(true);
-  const [showPayoutGraph, setShowPayoutGraph] = useState(false);
-  const [payoutModalOpen, setPayoutModalOpen] = useState(false);
-  const [editingPayout, setEditingPayout] = useState(null);
-  const [payoutFormData, setPayoutFormData] = useState({
-    receipt_no: '',
-    date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-    vendor_name: '',
-    vendor_id: '',
-    amount: '',
-    type: 'Payout',
-    status: 'Settled',
-    payment_mode: 'Bank Transfer',
-    reference_no: '',
-    email_status: 'Not Sent',
-    tax_name: 'GST',
-    notes: '',
-    tags: ['Settlement'],
-    linked_purchases: []
-  });
-
-  const toggleSelectPayout = (id) => {
-    setSelectedPayoutIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleExpandPayout = (id) => {
-    setExpandedPayoutIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  // Collapsible cards for all sections
-  const [showQuoteGraph, setShowQuoteGraph] = useState(true);
-  const [showProformaSummary, setShowProformaSummary] = useState(true);
-  const [showProformaGraph, setShowProformaGraph] = useState(true);
-  const [showInvoiceGraph, setShowInvoiceGraph] = useState(true);
-  const [showPaymentGraph, setShowPaymentGraph] = useState(true);
-
-  // Filters & Search & Sort
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [sortField, setSortField] = useState('date'); // 'date' | 'id' | 'subtotal' | 'grand_total' | 'balance'
-  const [sortDirection, setSortDirection] = useState('desc'); // 'asc' | 'desc'
-
-  // Modal controls
-  const [docModalOpen, setDocModalOpen] = useState(false);
-  const [docModalType, setDocModalType] = useState('quote'); // 'quote' | 'proforma' | 'invoice'
-  const [docModalMode, setDocModalMode] = useState('view'); // 'view' | 'create' | 'edit'
-  const [selectedDoc, setSelectedDoc] = useState(null);
-
-  // Payment Recording Modal State
-  const [payModalOpen, setPayModalOpen] = useState(false);
-  const [selectedInvoiceForPay, setSelectedInvoiceForPay] = useState(null);
-  const [payAmount, setPayAmount] = useState('');
-  const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [payMode, setPayMode] = useState('Bank Transfer (NEFT)');
-  const [payRef, setPayRef] = useState('');
-  const [payNotes, setPayNotes] = useState('');
-  const [paySubmitting, setPaySubmitting] = useState(false);
-  const [payError, setPayError] = useState(null);
-
-  // Payment Receipt Viewer State
-  const [viewingReceipt, setViewingReceipt] = useState(null);
-
-  // Create menu popover state
-  const [createMenuOpen, setCreateMenuOpen] = useState(false);
-  const createMenuRef = useRef(null);
-
-  // Delete Confirmation Modal
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [itemToDelete, setItemToDelete] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-
-  // Tag editing popover
-  const [tagInputDocId, setTagInputDocId] = useState(null);
-  const [tagInputValue, setTagInputValue] = useState('');
 
   // Invoice options for Payment Recording dropdown
   const invoiceOptions = useMemo(() => {
@@ -3783,10 +3783,6 @@ export default function InvoicingModule({ currentUser }) {
                     </div>
                   </th>
                   <th className="py-2.5 px-3 text-center min-w-[95px] whitespace-nowrap">Status</th>
-                  <th className="py-2.5 px-3 text-center min-w-[115px] whitespace-nowrap">Payment Date</th>
-                  <th className="py-2.5 px-3 text-center min-w-[130px] whitespace-nowrap">Acceptance Status</th>
-                  <th className="py-2.5 px-3 min-w-[155px] whitespace-nowrap">Quotation Email</th>
-                  <th className="py-2.5 px-2 text-center min-w-[95px] whitespace-nowrap">Reverse Charge</th>
                   <th
                     onClick={() => handleSort('subtotal')}
                     className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
@@ -3801,10 +3797,7 @@ export default function InvoicingModule({ currentUser }) {
                   </th>
                   <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Quotation Amount (INR)</th>
                   <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 min-w-[135px] whitespace-nowrap">Workflow Name</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Current Assignee</th>
-                  <th className="py-2.5 px-3 min-w-[115px] whitespace-nowrap">Current Stage</th>
-                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tax Name</th>
+                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
                   <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
                     Actions
                   </th>
@@ -4070,7 +4063,8 @@ export default function InvoicingModule({ currentUser }) {
                       <React.Fragment key={q.id}>
                         <tr className={cn(
                           "hover:bg-white/[0.02] transition-colors group text-xs",
-                          isSelected && "bg-amber-400/[0.04]"
+                          isSelected && "bg-amber-400/[0.04]",
+                          activeActionMenuQuoteId === q.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
                           <td className="py-2.5 px-2 text-center w-8 shrink-0">
@@ -4157,61 +4151,17 @@ export default function InvoicingModule({ currentUser }) {
                             </span>
                           </td>
 
-                          {/* Col 9: Payment Date */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap font-mono text-gray-400 text-xs">
-                            {q.payment_date ? formatDate(q.payment_date) : 'Within 15 Days'}
-                          </td>
-
-                          {/* Col 10: Acceptance Status */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                            <span className={cn(
-                              "px-2.5 py-0.5 rounded-full text-[10px] font-bold",
-                              isAccepted
-                                ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                                : isSeen
-                                ? "bg-purple-500/15 text-purple-300 border border-purple-500/30"
-                                : "bg-amber-400/10 text-amber-300 border border-amber-400/25"
-                            )}>
-                              {isAccepted ? 'Accepted' : isSeen ? 'Awaiting Client' : 'Pending Review'}
-                            </span>
-                          </td>
-
-                          {/* Col 11: Quotation Email */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            {isSeen ? (
-                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                                <CheckCheck className="w-3.5 h-3.5" />
-                                <span>Your Email is opened</span>
-                              </span>
-                            ) : isSent ? (
-                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20">
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Email Delivered</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-gray-500 bg-white/[0.03] px-2 py-0.5 rounded-md border border-white/5">
-                                <Clock className="w-3.5 h-3.5" />
-                                <span>Not Sent</span>
-                              </span>
-                            )}
-                          </td>
-
-                          {/* Col 12: Reverse Charge */}
-                          <td className="py-2.5 px-2 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
-                            No
-                          </td>
-
-                          {/* Col 13: Sub Total */}
+                          {/* Sub Total */}
                           <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
                             {formatINR(subtotalAmount)}
                           </td>
 
-                          {/* Col 14: Quotation Amount (INR) */}
+                          {/* Quotation Amount (INR) */}
                           <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
                             {formatINR(q.grand_total)}
                           </td>
 
-                          {/* Col 15: Tags */}
+                          {/* Tags */}
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="flex items-center gap-1">
                               {(q.tags || []).map((t, tIdx) => (
@@ -4253,12 +4203,7 @@ export default function InvoicingModule({ currentUser }) {
                             </div>
                           </td>
 
-                          {/* Col 16: Workflow Name */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
-                            Standard Sales Flow
-                          </td>
-
-                          {/* Col 17: Current Assignee */}
+                          {/* Canvasser */}
                           <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
                             <div className="flex items-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
@@ -4266,21 +4211,10 @@ export default function InvoicingModule({ currentUser }) {
                             </div>
                           </td>
 
-                          {/* Col 18: Current Stage */}
-                          <td className="py-2.5 px-3 whitespace-nowrap text-xs">
-                            <span className="text-gray-400 font-medium">
-                              {isAccepted ? 'Closed Won' : isSeen ? 'Negotiation' : 'Proposal Sent'}
-                            </span>
-                          </td>
-
-                          {/* Col 19: Tax Name */}
-                          <td className="py-2.5 px-3 text-gray-400 font-mono text-[10px] whitespace-nowrap">
-                            GST 18% (CGST 9% + SGST 9%)
-                          </td>
-
                           {/* Col 20: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            activeActionMenuQuoteId === q.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#1d1b18] group-hover:bg-[#25221b]"
                               : "bg-[#0c0d15] group-hover:bg-[#161824]"
@@ -4582,10 +4516,10 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
                         </tr>
 
-                        {/* ── Expandable Line Items Breakdown (Colspan 20) ──── */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 13) ──── */}
                         {isExpanded && (
                           <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={20} className="p-0">
+                            <td colSpan={13} className="p-0">
                               <div className="p-4 sm:p-5 border-l-4 border-amber-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <div className="flex items-center gap-2">
@@ -4659,7 +4593,8 @@ export default function InvoicingModule({ currentUser }) {
                       <React.Fragment key={p.id}>
                         <tr className={cn(
                           "hover:bg-white/[0.02] transition-colors group text-xs",
-                          isSelected && "bg-purple-500/[0.05]"
+                          isSelected && "bg-purple-500/[0.05]",
+                          activeActionMenuProformaId === p.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
                           <td className="py-2.5 px-2 text-center w-8 shrink-0">
@@ -4890,7 +4825,8 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* Col 21: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            activeActionMenuProformaId === p.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#1f192b] group-hover:bg-[#282138]"
                               : "bg-[#0c0d15] group-hover:bg-[#161824]"
@@ -5381,7 +5317,8 @@ export default function InvoicingModule({ currentUser }) {
                       <React.Fragment key={inv.id}>
                         <tr className={cn(
                           "hover:bg-white/[0.02] transition-colors group text-xs",
-                          isSelected && "bg-blue-500/[0.05]"
+                          isSelected && "bg-blue-500/[0.05]",
+                          activeActionMenuInvoiceId === inv.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
                           <td className="py-2.5 px-2 text-center w-8 shrink-0">
@@ -5648,7 +5585,8 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* Col 27: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            activeActionMenuInvoiceId === inv.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#141b2b] group-hover:bg-[#1c2438]"
                               : "bg-[#0c0d15] group-hover:bg-[#161824]"
@@ -6094,7 +6032,8 @@ export default function InvoicingModule({ currentUser }) {
                       <React.Fragment key={p.id}>
                         <tr className={cn(
                           "hover:bg-white/[0.02] transition-colors group text-xs",
-                          isSelected && "bg-emerald-500/[0.05]"
+                          isSelected && "bg-emerald-500/[0.05]",
+                          activeActionMenuPaymentId === p.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
                           <td className="py-2.5 px-2 text-center w-8 shrink-0">
@@ -6250,7 +6189,8 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* Col 13: Actions (Dedicated Sticky Right Column) */}
                           <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 z-20 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/[0.08] shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                            activeActionMenuPaymentId === p.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#14231f] group-hover:bg-[#1a2e29]"
                               : "bg-[#0c0d15] group-hover:bg-[#161824]"
@@ -6794,7 +6734,8 @@ export default function InvoicingModule({ currentUser }) {
                         key={cl.id}
                         className={cn(
                           "transition-colors group",
-                          isSelected ? "bg-amber-400/5 hover:bg-amber-400/10" : "hover:bg-white/[0.02]"
+                          isSelected ? "bg-amber-400/5 hover:bg-amber-400/10" : "hover:bg-white/[0.02]",
+                          isMenuOpen && "relative z-[60]"
                         )}
                       >
                         {/* Checkbox */}
@@ -6934,7 +6875,10 @@ export default function InvoicingModule({ currentUser }) {
                         </td>
 
                         {/* Actions: The 5 Refrens Shortcut Icons (Image 2) */}
-                        <td className="py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors">
+                        <td className={cn(
+                          "py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors",
+                          isMenuOpen ? "z-[60]" : "z-20"
+                        )}>
                           <div className="flex items-center justify-center gap-1.5 text-gray-400">
                             
                             {/* 1. Eye (View Profile Drawer) */}
@@ -7283,7 +7227,8 @@ export default function InvoicingModule({ currentUser }) {
                         key={v.id}
                         className={cn(
                           "transition-colors group",
-                          isSelected ? "bg-emerald-400/5 hover:bg-emerald-400/10" : "hover:bg-white/[0.02]"
+                          isSelected ? "bg-emerald-400/5 hover:bg-emerald-400/10" : "hover:bg-white/[0.02]",
+                          isMenuOpen && "relative z-[60]"
                         )}
                       >
                         {/* Checkbox */}
@@ -7398,7 +7343,10 @@ export default function InvoicingModule({ currentUser }) {
                         </td>
 
                         {/* Actions: The 5 Shortcuts (PDF Page 12) + 13-Action Popover (PDF Page 13) */}
-                        <td className="py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors">
+                        <td className={cn(
+                          "py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] shadow-[-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors",
+                          isMenuOpen ? "z-[60]" : "z-20"
+                        )}>
                           <div className="flex items-center justify-center gap-1.5 text-gray-400 relative">
                             
                             {/* 1. Eye (View Vendor Profile Drawer) */}
@@ -7898,7 +7846,8 @@ export default function InvoicingModule({ currentUser }) {
                         <React.Fragment key={pb.id}>
                           <tr className={cn(
                             "hover:bg-white/[0.02] transition-colors group",
-                            isSelected && "bg-emerald-500/[0.06]"
+                            isSelected && "bg-emerald-500/[0.06]",
+                            activeActionMenuPurchaseId === pb.id && "relative z-[60]"
                           )}>
                             {/* Checkbox */}
                             <td className="py-3.5 px-3 text-center">
@@ -8089,7 +8038,10 @@ export default function InvoicingModule({ currentUser }) {
                             <td className="py-3.5 px-3 text-center font-mono text-gray-400">{pb.taxName || 'GST'}</td>
 
                             {/* ── Sticky Right Action Column (Zero Overlap) ─────────── */}
-                            <td className="py-3.5 px-3 text-center sticky right-0 bg-[#0c0d15] group-hover:bg-[#141522] transition-colors z-20 shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px] whitespace-nowrap">
+                            <td className={cn(
+                              "py-3.5 px-3 text-center sticky right-0 bg-[#0c0d15] group-hover:bg-[#141522] transition-colors shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px] whitespace-nowrap",
+                              activeActionMenuPurchaseId === pb.id ? "z-[60]" : "z-20"
+                            )}>
                               <div className="flex items-center justify-center gap-1 text-gray-400 relative">
                                 
                                 {/* Quick Preview shortcut */}
@@ -8763,7 +8715,8 @@ export default function InvoicingModule({ currentUser }) {
                           <tr
                             className={cn(
                               "transition-colors group",
-                              isSelected ? "bg-pink-500/[0.08]" : isExpanded ? "bg-white/[0.03]" : "hover:bg-white/[0.02]"
+                              isSelected ? "bg-pink-500/[0.08]" : isExpanded ? "bg-white/[0.03]" : "hover:bg-white/[0.02]",
+                              isActionMenuOpen && "relative z-[60]"
                             )}
                           >
                             {/* Checkbox */}
@@ -8874,7 +8827,8 @@ export default function InvoicingModule({ currentUser }) {
 
                             {/* Sticky Dedicated Actions Column (PDF Page 15 & 16) */}
                             <td className={cn(
-                              "py-3.5 px-3 text-center whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 z-20 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                              "py-3.5 px-3 text-center whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 shadow-[-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                              isActionMenuOpen ? "z-[60]" : "z-20",
                               isSelected ? "bg-[#14231f] group-hover:bg-[#1a2e29]" : "bg-[#0c0d15] group-hover:bg-[#161824]"
                             )}>
                               <div className="flex items-center justify-center gap-1 relative">
