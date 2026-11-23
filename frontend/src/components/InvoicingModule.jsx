@@ -7575,28 +7575,14 @@ export default function InvoicingModule({ currentUser }) {
                     </th>
                     <th className="py-3 px-2 text-center w-8">#</th>
                     <th className="py-3 px-3">Expense Date ↑ ∇</th>
-                    <th className="py-3 px-3 text-center">+ Expand Line Items</th>
+                    <th className="py-3 px-3 text-center" title="Expand Line Items">+</th>
                     <th className="py-3 px-3">Invoice # ↑ ∇</th>
                     <th className="py-3 px-4">Vendor ∇</th>
                     <th className="py-3 px-3 text-right">Amount ↑ ∇</th>
                     <th className="py-3 px-3 text-center">Status ∇</th>
-                    <th className="py-3 px-3">Payment Date ↑ ∇</th>
-                    <th className="py-3 px-3">Expenditure ID ∇</th>
-                    <th className="py-3 px-3">Created At ↓ ∇</th>
-                    <th className="py-3 px-3 text-center">Acknowledged ∇</th>
-                    <th className="py-3 px-3 text-center">Petty Expenditure ∇</th>
-                    <th className="py-3 px-3 text-center">Acceptance Status ∇</th>
-                    <th className="py-3 px-3 text-center">Email Vendor</th>
-                    <th className="py-3 px-3 text-center">Reverse Charge ∇</th>
                     <th className="py-3 px-3 text-right">Sub Total ↑ ∇</th>
                     <th className="py-3 px-3 text-right">Expenditure Amount in INR</th>
                     <th className="py-3 px-3">Tags ∇</th>
-                    <th className="py-3 px-3 text-center">Scanned Documents</th>
-                    <th className="py-3 px-3 text-center">Workflow Name</th>
-                    <th className="py-3 px-3 text-center">Current Assignee</th>
-                    <th className="py-3 px-3 text-center">Current Stage</th>
-                    <th className="py-3 px-3 text-center">Current Status</th>
-                    <th className="py-3 px-3 text-center">Tax Name</th>
                     <th className="py-3 px-3 text-center sticky right-0 bg-[#0c0d15] z-20 shadow-[-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px]">
                       Actions
                     </th>
@@ -7605,7 +7591,7 @@ export default function InvoicingModule({ currentUser }) {
                 <tbody className="divide-y divide-white/[0.04]">
                   {filteredPurchases.length === 0 ? (
                     <tr>
-                      <td colSpan={26} className="py-12 text-center text-gray-500">
+                      <td colSpan={12} className="py-12 text-center text-gray-500">
                         <ShoppingBag className="w-10 h-10 mx-auto text-gray-600 mb-2 opacity-50" />
                         <div className="text-sm font-semibold text-gray-400">No purchases or expense bills found</div>
                         <div className="text-xs text-gray-600 mt-1">Try adjusting your filters or record a new expense bill.</div>
@@ -7712,54 +7698,6 @@ export default function InvoicingModule({ currentUser }) {
                               </div>
                             </td>
 
-                            {/* Payment Date */}
-                            <td className="py-3.5 px-3 text-gray-300 font-medium whitespace-nowrap">{pb.paymentDate || '-'}</td>
-
-                            {/* Expenditure ID */}
-                            <td className="py-3.5 px-3 whitespace-nowrap">
-                              <div className="font-mono font-bold text-white text-xs">#{pb.id}</div>
-                              <div className="text-[10px] text-gray-500">Created on {pb.expenseDate}</div>
-                            </td>
-
-                            {/* Created At */}
-                            <td className="py-3.5 px-3 text-gray-400 whitespace-nowrap">{pb.expenseDate}</td>
-
-                            {/* Acknowledged */}
-                            <td className="py-3.5 px-3 text-center">
-                              <span className="inline-flex items-center justify-center p-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" title="Acknowledged">
-                                <FileCheck className="w-3.5 h-3.5" />
-                              </span>
-                            </td>
-
-                            {/* Petty Expenditure */}
-                            <td className="py-3.5 px-3 text-center text-gray-400">{pb.pettyExpenditure || 'No'}</td>
-
-                            {/* Acceptance Status */}
-                            <td className="py-3.5 px-3 text-center text-gray-400">{pb.acceptanceStatus || '-'}</td>
-
-                            {/* Email Vendor */}
-                            <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                              {pb.emailStatus === 'Sent' ? (
-                                <span className="text-emerald-400 font-medium flex items-center justify-center gap-1">
-                                  <Check className="w-3 h-3" />
-                                  <span>Sent</span>
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    showToast(`Expense statement dispatched to ${pb.vendorName}`);
-                                  }}
-                                  className="text-gray-400 hover:text-emerald-300 font-medium cursor-pointer"
-                                >
-                                  Not Sent <span className="text-emerald-400 underline">(Send)</span>
-                                </button>
-                              )}
-                            </td>
-
-                            {/* Reverse Charge */}
-                            <td className="py-3.5 px-3 text-center text-gray-400">{pb.reverseCharge || 'No'}</td>
-
                             {/* Sub Total */}
                             <td className="py-3.5 px-3 text-right font-mono text-gray-300 whitespace-nowrap">
                               {formatINR(pb.subtotal || pb.amount)}
@@ -7787,37 +7725,6 @@ export default function InvoicingModule({ currentUser }) {
                                 </button>
                               </div>
                             </td>
-
-                            {/* Scanned Documents */}
-                            <td className="py-3.5 px-3 text-center text-gray-400 whitespace-nowrap">
-                              {pb.scannedDocuments && pb.scannedDocuments !== '-' ? (
-                                <span className="px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] font-mono">
-                                  {pb.scannedDocuments}
-                                </span>
-                              ) : '-'}
-                            </td>
-
-                            {/* Workflow Name */}
-                            <td className="py-3.5 px-3 text-center text-gray-500">{pb.workflowName || '-'}</td>
-
-                            {/* Current Assignee */}
-                            <td className="py-3.5 px-3 text-center text-gray-500">{pb.currentAssignee || '-'}</td>
-
-                            {/* Current Stage */}
-                            <td className="py-3.5 px-3 text-center text-gray-500">{pb.currentStage || '-'}</td>
-
-                            {/* Current Status */}
-                            <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                              <span className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-bold border",
-                                pb.currentStatus === 'Approved' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" : "bg-amber-500/20 text-amber-300 border-amber-500/30"
-                              )}>
-                                {pb.currentStatus || 'Pending'}
-                              </span>
-                            </td>
-
-                            {/* Tax Name */}
-                            <td className="py-3.5 px-3 text-center font-mono text-gray-400">{pb.taxName || 'GST'}</td>
 
                             {/* ── Sticky Right Action Column (Zero Overlap) ─────────── */}
                             <td className={cn(
@@ -8093,7 +8000,7 @@ export default function InvoicingModule({ currentUser }) {
                           {/* ── 6.5 Expandable Line Items Drawer (Item Grouping Engine) ──── */}
                           {isExpanded && (
                             <tr className="bg-black/40 border-b border-white/10">
-                              <td colSpan={26} className="p-4 sm:p-5">
+                              <td colSpan={12} className="p-4 sm:p-5">
                                 <div className="space-y-4">
                                   
                                   {/* Drawer Header with Item Count & Groups */}
