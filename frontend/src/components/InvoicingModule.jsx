@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { mockApi } from '../mockApi';
 import InvoiceDocumentModal from './InvoiceDocumentModal';
+import SchoolPortfolioModal from './SchoolPortfolioModal';
 import AestheticSelect from './AestheticSelect';
 import { cn } from '../lib/utils';
 import {
@@ -36,6 +37,7 @@ import {
   Minus,
   X,
   Eye,
+  EyeOff,
   Edit2,
   Copy,
   Trash2,
@@ -749,11 +751,13 @@ export default function InvoicingModule({ currentUser }) {
   const [invoices, setInvoices] = useState([]);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [portfolioSchool, setPortfolioSchool] = useState(null);
 
   // Navigation State (Sales & Invoices + Purchases & Expenses)
   const [salesExpanded, setSalesExpanded] = useState(true);
   const [purchasesExpanded, setPurchasesExpanded] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showActionsColumn, setShowActionsColumn] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState('overview');
 
@@ -3242,7 +3246,7 @@ export default function InvoicingModule({ currentUser }) {
         </div>
 
         {/* ── C3. Dynamic Filters Dropdown Bar (PDF Pages 16-18) ─────────────── */}
-        <div className="relative z-20 bg-[#0c0d15]/85 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="relative z-50 bg-[#0c0d15]/95 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold">
               <Filter className="w-3.5 h-3.5 text-amber-400" />
@@ -3250,7 +3254,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Status Filter */}
-            <div className="w-36">
+            <div className="w-36 relative z-30">
               <AestheticSelect
                 value={statusFilter}
                 onChange={setStatusFilter}
@@ -3261,7 +3265,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Client / Vendor Filter */}
-            <div className="w-40">
+            <div className="w-40 relative z-30">
               <AestheticSelect
                 value={filterClientVendor}
                 onChange={setFilterClientVendor}
@@ -3272,7 +3276,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Contact Filter (PDF Pages 16-18) */}
-            <div className="w-36">
+            <div className="w-36 relative z-30">
               <AestheticSelect
                 value={filterContact}
                 onChange={setFilterContact}
@@ -3283,7 +3287,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Date Range Filter */}
-            <div className="w-36">
+            <div className="w-36 relative z-30">
               <AestheticSelect
                 value={filterDateRange}
                 onChange={setFilterDateRange}
@@ -3303,7 +3307,7 @@ export default function InvoicingModule({ currentUser }) {
             {/* Batch 7: Purchases Specific Filters (PDF Page 16) */}
             {activeTab === 'purchases' && (
               <>
-                <div className="w-40">
+                <div className="w-40 relative z-30">
                   <AestheticSelect
                     value={purchaseExpenditureTypeFilter}
                     onChange={setPurchaseExpenditureTypeFilter}
@@ -3317,7 +3321,7 @@ export default function InvoicingModule({ currentUser }) {
                     buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs"
                   />
                 </div>
-                <div className="w-48">
+                <div className="w-48 relative z-30">
                   <AestheticSelect
                     value={purchaseAcknowledgementFilter}
                     onChange={setPurchaseAcknowledgementFilter}
@@ -3379,7 +3383,7 @@ export default function InvoicingModule({ currentUser }) {
 
       {/* ── 2a. Quotation Graph & Collapsible Analytics ────────────────────── */}
       {activeTab === 'quotes' && (
-        <div className="space-y-3">
+        <div className="space-y-3 relative z-10">
           <RefrensFinancialGraph
             title="Quotation Graph"
             records={quotations}
@@ -3443,7 +3447,7 @@ export default function InvoicingModule({ currentUser }) {
 
       {/* ── 2b. TAX INVOICE COLLAPSIBLE ANALYTICS ──────────────────────────── */}
       {activeTab === 'invoices' && (
-        <div className="space-y-3">
+        <div className="space-y-3 relative z-10">
           <RefrensFinancialGraph
             title="Invoice Graph"
             records={invoices}
@@ -3507,7 +3511,7 @@ export default function InvoicingModule({ currentUser }) {
 
       {/* ── 2b. PROFORMA INVOICE COLLAPSIBLE ANALYTICS (Obsidian Lucid Block) ─ */}
       {activeTab === 'proforma' && (
-        <div className="space-y-3">
+        <div className="space-y-3 relative z-10">
           <RefrensFinancialGraph
             title="Proforma Invoice Graph"
             records={proformaInvoices}
@@ -3571,7 +3575,7 @@ export default function InvoicingModule({ currentUser }) {
 
       {/* ── 2c. PAYMENT RECEIPT COLLAPSIBLE ANALYTICS (PDF Pages 11 & 18) ───── */}
       {activeTab === 'payments' && (
-        <div className="space-y-3">
+        <div className="space-y-3 relative z-10">
           <RefrensFinancialGraph
             title="Payment Receipt Graph"
             records={payments}
@@ -3718,27 +3722,27 @@ export default function InvoicingModule({ currentUser }) {
               )}
             </button>
 
-            {/* Sidebar Fullscreen View Toggle */}
+            {/* Actions Sidebar Toggle */}
             <button
               type="button"
-              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              onClick={() => setShowActionsColumn(!showActionsColumn)}
               className={cn(
-                "hidden lg:flex px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition items-center gap-1.5 cursor-pointer",
-                sidebarCollapsed
+                "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer select-none",
+                showActionsColumn
                   ? "bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-sm shadow-amber-400/10 font-bold"
                   : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-white/70 hover:text-white"
               )}
-              title={sidebarCollapsed ? "Expand Navigation Sidebar" : "Hide Sidebar to stretch table to full width"}
+              title={showActionsColumn ? "Hide Actions Sidebar to expand table view" : "Show Actions Sidebar"}
             >
-              {sidebarCollapsed ? (
+              {showActionsColumn ? (
                 <>
-                  <PanelLeftOpen className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Show Sidebar</span>
+                  <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Actions Bar: Visible</span>
                 </>
               ) : (
                 <>
-                  <PanelLeftClose className="w-3.5 h-3.5 text-gray-400" />
-                  <span>Full Screen Table</span>
+                  <Eye className="w-3.5 h-3.5 text-gray-400" />
+                  <span>Actions Bar: Hidden</span>
                 </>
               )}
             </button>
@@ -3762,12 +3766,19 @@ export default function InvoicingModule({ currentUser }) {
 
         {/* ── 4. Refrens Standard Table ─────────────────────────────────────── */}
         <div className="overflow-x-auto rounded-2xl border border-white/5 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
-          <table className={cn("w-full text-left text-xs border-separate border-spacing-0", activeTab === 'invoices' ? "min-w-[2600px]" : activeTab === 'payments' ? "min-w-[1800px]" : "min-w-[2100px]")}>
+          <table className={cn(
+            "w-full text-left text-xs border-separate border-spacing-0",
+            activeTab === 'invoices'
+              ? (showActionsColumn ? "min-w-[2600px]" : "min-w-[2420px]")
+              : activeTab === 'payments'
+                ? (showActionsColumn ? "min-w-[1800px]" : "min-w-[1620px]")
+                : (showActionsColumn ? "min-w-[2100px]" : "min-w-[1920px]")
+          )}>
             <thead>
               {activeTab === 'quotes' ? (
                 /* ── Refrens Quotation 20-Column Header (PDF Page 4 & 17) ────── */
                 <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0">
                     <input
                       type="checkbox"
                       checked={filteredQuotes.length > 0 && selectedQuoteIds.size === filteredQuotes.length}
@@ -3776,69 +3787,71 @@ export default function InvoicingModule({ currentUser }) {
                       title="Select All Quotations"
                     />
                   </th>
-                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
+                  <th className="py-3.5 px-2 w-10 text-center shrink-0">#</th>
                   <th
                     onClick={() => handleSort('date')}
-                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[100px] text-center cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Date"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Date</span>
                       {sortField === 'date' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
                   <th
                     onClick={() => handleSort('id')}
-                    className="py-2.5 px-3 min-w-[150px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[150px] text-center cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Quotation Number"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Quotation #</span>
                       {sortField === 'id' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Quoted To</th>
+                  <th className="py-3.5 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center whitespace-nowrap">Quoted To</th>
                   <th
                     onClick={() => handleSort('grand_total')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Amount"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Amount</span>
                       {sortField === 'grand_total' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-center min-w-[95px] whitespace-nowrap">Status</th>
+                  <th className="py-3.5 px-3 text-center min-w-[95px] whitespace-nowrap">Status</th>
                   <th
                     onClick={() => handleSort('subtotal')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-amber-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Sub Total"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Sub Total</span>
                       {sortField === 'subtotal' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-amber-400" /> : <ArrowDown className="w-3 h-3 text-amber-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Quotation Amount (INR)</th>
-                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
-                    Actions
-                  </th>
+                  <th className="py-3.5 px-3 text-center min-w-[145px] whitespace-nowrap">Quotation Amount (INR)</th>
+                  <th className="py-3.5 px-3 text-center min-w-[140px] whitespace-nowrap">Tags</th>
+                  <th className="py-3.5 px-3 text-center min-w-[130px] whitespace-nowrap">Canvasser</th>
+                  {showActionsColumn && (
+                    <th className="py-3.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                      Actions
+                    </th>
+                  )}
                 </tr>
               ) : activeTab === 'proforma' ? (
                 /* ── Refrens Proforma Invoice 20-Column Header (PDF Page 6 & 17) ────── */
                 <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0">
                     <input
                       type="checkbox"
                       checked={filteredProforma.length > 0 && selectedProformaIds.size === filteredProforma.length}
@@ -3847,69 +3860,71 @@ export default function InvoicingModule({ currentUser }) {
                       title="Select All Proforma Invoices"
                     />
                   </th>
-                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
+                  <th className="py-3.5 px-2 w-10 text-center shrink-0">#</th>
                   <th
                     onClick={() => handleSort('date')}
-                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[100px] text-center cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Date"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Date</span>
                       {sortField === 'date' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
                   <th
                     onClick={() => handleSort('id')}
-                    className="py-2.5 px-3 min-w-[160px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[160px] text-center cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Proforma Invoice Number"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Proforma Invoice #</span>
                       {sortField === 'id' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Billed To</th>
+                  <th className="py-3.5 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center whitespace-nowrap">Billed To</th>
                   <th
                     onClick={() => handleSort('grand_total')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Amount"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Amount</span>
                       {sortField === 'grand_total' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
+                  <th className="py-3.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
                   <th
                     onClick={() => handleSort('subtotal')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-purple-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Sub Total"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Sub Total</span>
                       {sortField === 'subtotal' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-right min-w-[155px] whitespace-nowrap">Proforma Amount</th>
-                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
-                    Actions
-                  </th>
+                  <th className="py-3.5 px-3 text-center min-w-[155px] whitespace-nowrap">Proforma Amount</th>
+                  <th className="py-3.5 px-3 text-center min-w-[140px] whitespace-nowrap">Tags</th>
+                  <th className="py-3.5 px-3 text-center min-w-[130px] whitespace-nowrap">Canvasser</th>
+                  {showActionsColumn && (
+                    <th className="py-3.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                      Actions
+                    </th>
+                  )}
                 </tr>
               ) : activeTab === 'invoices' ? (
                 /* ── Refrens Tax Invoice 26-Column Header (PDF Page 8) ─────────────── */
                 <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0">
                     <input
                       type="checkbox"
                       checked={filteredInvoices.length > 0 && selectedInvoiceIds.size === filteredInvoices.length}
@@ -3918,81 +3933,83 @@ export default function InvoicingModule({ currentUser }) {
                       title="Select All Invoices"
                     />
                   </th>
-                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
+                  <th className="py-3.5 px-2 w-10 text-center shrink-0">#</th>
                   <th
                     onClick={() => handleSort('date')}
-                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[100px] text-center cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Date"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Date</span>
                       {sortField === 'date' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0" title="Expand Line Items">+</th>
                   <th
                     onClick={() => handleSort('id')}
-                    className="py-2.5 px-3 min-w-[150px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[150px] text-center cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Invoice Number"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Invoice #</span>
                       {sortField === 'id' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Billed To</th>
+                  <th className="py-3.5 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center whitespace-nowrap">Billed To</th>
                   <th
                     onClick={() => handleSort('grand_total')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Amount"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Amount</span>
                       {sortField === 'grand_total' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
+                  <th className="py-3.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
                   <th
                     onClick={() => handleSort('subtotal')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-blue-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Sub Total"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Sub Total</span>
                       {sortField === 'subtotal' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-400" /> : <ArrowDown className="w-3 h-3 text-blue-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-right min-w-[145px] whitespace-nowrap">Invoice Amount</th>
+                  <th className="py-3.5 px-3 text-center min-w-[145px] whitespace-nowrap">Invoice Amount</th>
                   <th
                     onClick={() => handleSort('balance')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-rose-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-rose-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Balance Due"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Balance Due</span>
                       {sortField === 'balance' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-rose-400" /> : <ArrowDown className="w-3 h-3 text-rose-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 min-w-[130px] whitespace-nowrap">Canvasser</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
-                    Actions
-                  </th>
+                  <th className="py-3.5 px-3 text-center min-w-[140px] whitespace-nowrap">Tags</th>
+                  <th className="py-3.5 px-3 text-center min-w-[130px] whitespace-nowrap">Canvasser</th>
+                  {showActionsColumn && (
+                    <th className="py-3.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                      Actions
+                    </th>
+                  )}
                 </tr>
               ) : (
                 /* ── Refrens Payment Receipts Header (PDF Pages 10-11 & 18) ──────── */
                 <tr className="bg-[#0e1017] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0">
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0">
                     <input
                       type="checkbox"
                       checked={filteredPayments.length > 0 && selectedPaymentIds.size === filteredPayments.length}
@@ -4001,50 +4018,52 @@ export default function InvoicingModule({ currentUser }) {
                       title="Select All Payment Receipts"
                     />
                   </th>
-                  <th className="py-2.5 px-2 w-10 text-center shrink-0">#</th>
+                  <th className="py-3.5 px-2 w-10 text-center shrink-0">#</th>
                   <th
                     onClick={() => handleSort('date')}
-                    className="py-2.5 px-3 min-w-[95px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[100px] text-center cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Date"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Date</span>
                       {sortField === 'date' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-2 w-8 text-center shrink-0" title="Expand Linked Invoices">+</th>
+                  <th className="py-3.5 px-2 w-8 text-center shrink-0" title="Expand Linked Invoices">+</th>
                   <th
                     onClick={() => handleSort('id')}
-                    className="py-2.5 px-3 min-w-[160px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[160px] text-center cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Receipt Number"
                   >
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Receipt #</span>
                       {sortField === 'id' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">Billed To</th>
+                  <th className="py-3.5 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center whitespace-nowrap">Billed To</th>
                   <th
                     onClick={() => handleSort('grand_total')}
-                    className="py-2.5 px-3 text-right min-w-[110px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Amount Received"
                   >
-                    <div className="flex items-center justify-end gap-1">
+                    <div className="flex items-center justify-center gap-1">
                       <span>Amount Received</span>
                       {sortField === 'grand_total' && (
                         sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
                       )}
                     </div>
                   </th>
-                  <th className="py-2.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
-                  <th className="py-2.5 px-3 min-w-[140px] whitespace-nowrap">Tags</th>
-                  <th className="py-2.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
-                    Actions
-                  </th>
+                  <th className="py-3.5 px-3 text-center min-w-[110px] whitespace-nowrap">Status</th>
+                  <th className="py-3.5 px-3 text-center min-w-[140px] whitespace-nowrap">Tags</th>
+                  {showActionsColumn && (
+                    <th className="py-3.5 px-3 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] whitespace-nowrap">
+                      Actions
+                    </th>
+                  )}
                 </tr>
               )}
             </thead>
@@ -4076,7 +4095,7 @@ export default function InvoicingModule({ currentUser }) {
                           activeActionMenuQuoteId === q.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -4086,21 +4105,21 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 2: Row Index */}
-                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+                          <td className="py-6 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
 
                           {/* Col 3: Date */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                          <td className="py-6 px-3 text-center text-gray-300 whitespace-nowrap font-medium text-xs">
                             {formatDate(q.created_at || q.date)}
                           </td>
 
                           {/* Col 4: + Line items expand toggle */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <button
                               type="button"
                               onClick={() => toggleRowExpand(q.id)}
                               title={isExpanded ? "Collapse Line Items" : "Expand Line Items"}
                               className={cn(
-                                "p-1 rounded-md transition-colors cursor-pointer",
+                                "p-1 rounded-md transition-colors cursor-pointer inline-flex items-center justify-center",
                                 isExpanded ? "bg-amber-400/20 text-amber-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
                               )}
                             >
@@ -4109,11 +4128,11 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 5: Quotation # (Opens Quick Preview Drawer on Click) */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setQuickPreviewQuote(q)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-amber-400/10 border border-amber-400/50 text-amber-300 hover:bg-amber-400/20 shadow-sm shadow-amber-400/10 tracking-wider cursor-pointer group/qnum"
+                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-amber-400/10 border border-amber-400/50 text-amber-300 hover:bg-amber-400/20 shadow-sm shadow-amber-400/10 tracking-wider cursor-pointer group/qnum"
                               title="Click to Open Quick Preview Drawer"
                             >
                               <span>{q.id}</span>
@@ -4122,57 +4141,60 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 6: Quoted To */}
-                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
-                            <div className="font-bold text-xs text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight">
-                              {q.school_name}
-                            </div>
-                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
+                          <td className="py-6 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPortfolioSchool({
+                                  id: q.school_id || q.school_name,
+                                  school_name: q.school_name,
+                                  district: q.district
+                                });
+                              }}
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              title="Click to view School Portfolio"
+                            >
+                              <span className="line-clamp-2 break-words text-ellipsis">{q.school_name}</span>
+                            </button>
+                            <div className="text-[11px] text-gray-400 flex items-center justify-center gap-1 mt-1 font-medium">
+                              <MapPin className="w-3 h-3 text-gray-500 shrink-0" />
                               <span>{q.district || 'Tamil Nadu'}</span>
-                              {q.contact_person && <span>· {q.contact_person}</span>}
-                              <span className="text-gray-600">·</span>
-                              <span className={cn(
-                                "px-1.5 py-0.2 rounded text-[9px] font-bold",
-                                q.canvasser_name === 'Refrens Import' || Number(q.canvasser_id) === 99
-                                  ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
-                                  : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                              )}>
-                                Canvasser: {q.canvasser_name || 'Murugan Rep'}
-                              </span>
                             </div>
                           </td>
 
                           {/* Col 7: Amount */}
-                          <td className="py-2.5 px-3 text-right font-mono font-black text-white whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-black text-white whitespace-nowrap text-xs">
                             {formatINR(q.grand_total)}
                           </td>
 
                           {/* Col 8: Status */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <span className={cn(
-                              "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
-                              isSeen ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
-                              isSent ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30' :
-                              isAccepted ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30' :
-                              q.status === 'Draft' ? 'bg-gray-500/15 text-gray-300 border border-gray-500/30' :
-                              'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                              "text-xs font-bold uppercase tracking-wider",
+                              isSeen ? 'text-emerald-400' :
+                              isSent ? 'text-blue-400' :
+                              isAccepted ? 'text-purple-400' :
+                              q.status === 'Draft' ? 'text-gray-400' :
+                              'text-amber-400'
                             )}>
                               {q.status || 'Pending'}
                             </span>
                           </td>
 
                           {/* Sub Total */}
-                          <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
                             {formatINR(subtotalAmount)}
                           </td>
 
                           {/* Quotation Amount (INR) */}
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-bold text-white whitespace-nowrap text-xs">
                             {formatINR(q.grand_total)}
                           </td>
 
                           {/* Tags */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <div className="flex items-center gap-1">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
                               {(q.tags || []).map((t, tIdx) => (
                                 <span key={tIdx} className="inline-flex items-center gap-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
@@ -4187,7 +4209,7 @@ export default function InvoicingModule({ currentUser }) {
                                 </span>
                               ))}
                               {tagInputDocId === q.id ? (
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center justify-center gap-1">
                                   <input
                                     type="text"
                                     autoFocus
@@ -4213,16 +4235,17 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Canvasser */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
-                            <div className="flex items-center gap-1.5">
+                          <td className="py-6 px-3 text-center text-gray-300 whitespace-nowrap font-medium text-xs">
+                            <div className="flex items-center justify-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
                               <span>{q.canvasser_name || 'Admin'}</span>
                             </div>
                           </td>
 
                           {/* Col 20: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
-                          <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                          {showActionsColumn && (
+                            <td className={cn(
+                              "py-6 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuQuoteId === q.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#1d1b18] group-hover:bg-[#25221b]"
@@ -4487,13 +4510,14 @@ export default function InvoicingModule({ currentUser }) {
                               )}
                             </div>
                           </td>
+                          )}
                         </tr>
 
-                        {/* ── Expandable Line Items Breakdown (Colspan 13) ──── */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 12 + Sticky Right Cell to Prevent Actions Breakage) ──── */}
                         {isExpanded && (
                           <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={13} className="p-0">
-                              <div className="p-4 sm:p-5 border-l-4 border-amber-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                            <td colSpan={showActionsColumn ? 12 : 11} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-amber-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-5xl">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-black text-amber-400 uppercase tracking-wider">Line Items Specification</span>
@@ -4501,41 +4525,37 @@ export default function InvoicingModule({ currentUser }) {
                                       {lineItems.length} Products
                                     </span>
                                   </div>
-                                  <div className="text-[11px] text-gray-400 flex items-center gap-4">
-                                    <span>Place of Supply: <strong className="text-white font-mono">33 - Tamil Nadu</strong></span>
-                                    <span>Payment Terms: <strong className="text-white">Net 30 Days</strong></span>
-                                  </div>
                                 </div>
 
                                 <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
                                   <table className="w-full text-left text-xs">
                                     <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
                                       <tr>
-                                        <th className="py-2.5 px-3 w-8 text-center">#</th>
-                                        <th className="py-2.5 px-3 min-w-[200px]">Item &amp; Description</th>
-                                        <th className="py-2.5 px-3 text-center">HSN/SAC</th>
-                                        <th className="py-2.5 px-3 text-center">Size / Spec</th>
-                                        <th className="py-2.5 px-3 text-right">Qty</th>
-                                        <th className="py-2.5 px-3 text-center">Unit</th>
-                                        <th className="py-2.5 px-3 text-right">Rate</th>
-                                        <th className="py-2.5 px-3 text-right">Discount</th>
-                                        <th className="py-2.5 px-3 text-center">GST %</th>
-                                        <th className="py-2.5 px-3 text-right">Amount</th>
+                                        <th className="py-3 px-3 w-10 text-center">#</th>
+                                        <th className="py-3 px-3 min-w-[220px]">Item &amp; Description</th>
+                                        <th className="py-3 px-3 w-24 text-center">HSN/SAC</th>
+                                        <th className="py-3 px-3 w-28 text-center">Size / Spec</th>
+                                        <th className="py-3 px-3 w-20 text-center">Qty</th>
+                                        <th className="py-3 px-3 w-20 text-center">Unit</th>
+                                        <th className="py-3 px-3 w-28 text-center">Rate</th>
+                                        <th className="py-3 px-3 w-20 text-center">Discount</th>
+                                        <th className="py-3 px-3 w-20 text-center">GST %</th>
+                                        <th className="py-3 px-3 w-28 text-center">Amount</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-white/[0.04]">
                                       {lineItems.map((it, lIdx) => (
                                         <tr key={it.id || lIdx} className="hover:bg-white/[0.02]">
-                                          <td className="py-2 px-3 text-center text-gray-500 font-mono">{lIdx + 1}</td>
-                                          <td className="py-2 px-3 text-white font-medium">{it.description}</td>
-                                          <td className="py-2 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
-                                          <td className="py-2 px-3 text-center text-gray-300">{it.size}</td>
-                                          <td className="py-2 px-3 text-right font-mono text-white font-bold">{it.qty}</td>
-                                          <td className="py-2 px-3 text-center text-gray-400">{it.unit}</td>
-                                          <td className="py-2 px-3 text-right font-mono text-gray-300">{formatINR(it.rate)}</td>
-                                          <td className="py-2 px-3 text-right font-mono text-gray-400">{it.discountPercent}%</td>
-                                          <td className="py-2 px-3 text-center font-mono text-amber-400">{it.gstRate}%</td>
-                                          <td className="py-2 px-3 text-right font-mono font-bold text-white">{formatINR(it.amount)}</td>
+                                          <td className="py-3.5 px-3 text-center text-gray-500 font-mono">{lIdx + 1}</td>
+                                          <td className="py-3.5 px-3 text-white font-medium">{it.description}</td>
+                                          <td className="py-3.5 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
+                                          <td className="py-3.5 px-3 text-center text-gray-300">{it.size}</td>
+                                          <td className="py-3.5 px-3 text-center font-mono text-white font-bold">{it.qty}</td>
+                                          <td className="py-3.5 px-3 text-center text-gray-400">{it.unit}</td>
+                                          <td className="py-3.5 px-3 text-center font-mono text-gray-300">{formatINR(it.rate)}</td>
+                                          <td className="py-3.5 px-3 text-center font-mono text-gray-400">{it.discountPercent}%</td>
+                                          <td className="py-3.5 px-3 text-center font-mono text-amber-400">{it.gstRate}%</td>
+                                          <td className="py-3.5 px-3 text-center font-mono font-bold text-white">{formatINR(it.amount)}</td>
                                         </tr>
                                       ))}
                                     </tbody>
@@ -4543,6 +4563,10 @@ export default function InvoicingModule({ currentUser }) {
                                 </div>
                               </div>
                             </td>
+                            {/* Sticky 13th cell preserves solid Actions column on the right without breakage */}
+                            {showActionsColumn && (
+                              <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
+                            )}
                           </tr>
                         )}
                       </React.Fragment>
@@ -4570,7 +4594,7 @@ export default function InvoicingModule({ currentUser }) {
                           activeActionMenuProformaId === p.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -4580,21 +4604,21 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 2: Row Index */}
-                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+                          <td className="py-6 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
 
                           {/* Col 3: Date */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                          <td className="py-6 px-3 text-center text-gray-300 whitespace-nowrap font-medium text-xs">
                             {formatDate(p.created_at || p.date)}
                           </td>
 
                           {/* Col 4: + Line items expand toggle */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <button
                               type="button"
                               onClick={() => toggleRowExpand(p.id)}
                               title={isExpanded ? "Collapse Line Items" : "Expand Line Items"}
                               className={cn(
-                                "p-1 rounded-md transition-colors cursor-pointer",
+                                "p-1 rounded-md transition-colors cursor-pointer inline-flex items-center justify-center",
                                 isExpanded ? "bg-purple-400/20 text-purple-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
                               )}
                             >
@@ -4603,14 +4627,14 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 5: Proforma Invoice # (Opens Quick Preview Drawer on Click) */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => {
                                 setQuickPreviewQuote(p);
                                 setQuickPreviewDocType('proforma');
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-purple-400/10 border border-purple-400/50 text-purple-300 hover:bg-purple-400/20 shadow-sm shadow-purple-400/10 tracking-wider cursor-pointer group/pnum"
+                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-purple-400/10 border border-purple-400/50 text-purple-300 hover:bg-purple-400/20 shadow-sm shadow-purple-400/10 tracking-wider cursor-pointer group/pnum"
                               title="Click to Open Quick Preview Drawer"
                             >
                               <span>{p.id}</span>
@@ -4619,39 +4643,43 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 6: Billed To */}
-                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
-                            <div className="font-bold text-xs text-white group-hover:text-purple-300 transition-colors uppercase tracking-tight">
-                              {p.school_name}
-                            </div>
-                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
+                          <td className="py-6 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPortfolioSchool({
+                                  id: p.school_id || p.school_name,
+                                  school_name: p.school_name,
+                                  district: p.district
+                                });
+                              }}
+                              className="font-bold text-xs text-white hover:text-purple-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              title="Click to view School Portfolio"
+                            >
+                              <span className="line-clamp-2 break-words text-ellipsis">{p.school_name}</span>
+                            </button>
+                            <div className="text-[11px] text-gray-400 flex items-center justify-center gap-1 mt-1 font-medium">
+                              <MapPin className="w-3 h-3 text-gray-500 shrink-0" />
                               <span>{p.district || 'Tamil Nadu'}</span>
-                              {p.contact_person && <span>· {p.contact_person}</span>}
-                              <span className="text-gray-600">·</span>
-                              <span className={cn(
-                                "px-1.5 py-0.2 rounded text-[9px] font-bold",
-                                p.canvasser_name === 'Refrens Import' || Number(p.canvasser_id) === 99
-                                  ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
-                                  : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                              )}>
-                                Canvasser: {p.canvasser_name || 'Murugan Rep'}
-                              </span>
                             </div>
                           </td>
 
                           {/* Col 7: Amount */}
-                          <td className="py-2.5 px-3 text-right font-mono font-black text-white whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-black text-white whitespace-nowrap text-xs">
                             {formatINR(p.grand_total)}
                           </td>
 
                           {/* Col 8: Status (Refrens Badges: Paid, Part Paid, Overdue, Pending) */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <div className="flex flex-col items-center">
                               <span className={cn(
-                                "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
-                                isPaid ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
-                                isOverdue ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' :
-                                isPartPaid ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' :
-                                'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                                "text-xs font-bold uppercase tracking-wider",
+                                isPaid ? 'text-emerald-400' :
+                                isOverdue ? 'text-rose-400' :
+                                isPartPaid ? 'text-amber-400' :
+                                (p.status || '').toLowerCase().includes('sent') ? 'text-blue-400' :
+                                'text-purple-400'
                               )}>
                                 {p.status || 'Pending'}
                               </span>
@@ -4669,18 +4697,18 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Sub Total */}
-                          <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
                             {formatINR(subtotalAmount)}
                           </td>
 
                           {/* Proforma Amount */}
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-bold text-white whitespace-nowrap text-xs">
                             {formatINR(p.grand_total)}
                           </td>
 
                           {/* Tags */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <div className="flex items-center gap-1">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
                               {(p.tags || []).map((t, tIdx) => (
                                 <span key={tIdx} className="inline-flex items-center gap-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
@@ -4695,7 +4723,7 @@ export default function InvoicingModule({ currentUser }) {
                                 </span>
                               ))}
                               {tagInputDocId === p.id ? (
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center justify-center gap-1">
                                   <input
                                     type="text"
                                     autoFocus
@@ -4721,16 +4749,17 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Canvasser */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
-                            <div className="flex items-center gap-1.5">
+                          <td className="py-6 px-3 text-center text-gray-300 whitespace-nowrap font-medium text-xs">
+                            <div className="flex items-center justify-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-purple-400 shrink-0" />
                               <span>{p.canvasser_name || 'Admin'}</span>
                             </div>
                           </td>
 
                           {/* Col 21: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
-                          <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                          {showActionsColumn && (
+                            <td className={cn(
+                              "py-6 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuProformaId === p.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#1f192b] group-hover:bg-[#282138]"
@@ -5077,13 +5106,14 @@ export default function InvoicingModule({ currentUser }) {
                               )}
                             </div>
                           </td>
+                          )}
                         </tr>
 
-                        {/* ── Expandable Line Items Breakdown (Colspan 13) ──── */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 12 + Sticky Right Cell to Prevent Actions Breakage) ──── */}
                         {isExpanded && (
                           <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={13} className="p-0">
-                              <div className="p-4 sm:p-5 border-l-4 border-purple-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                            <td colSpan={showActionsColumn ? 12 : 11} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-purple-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-5xl">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-black text-purple-400 uppercase tracking-wider">Line Items Specification</span>
@@ -5091,44 +5121,44 @@ export default function InvoicingModule({ currentUser }) {
                                       {lineItems.length} Products
                                     </span>
                                   </div>
-                                  <div className="text-[11px] text-gray-400 flex items-center gap-4">
-                                    <span>Place of Supply: <strong className="text-white font-mono">33 - Tamil Nadu</strong></span>
-                                    <span>Payment Terms: <strong className="text-white">Net 15 Days</strong></span>
-                                  </div>
                                 </div>
 
                                 <div className="overflow-x-auto rounded-xl border border-white/5">
                                   <table className="w-full text-left text-xs">
                                     <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
                                       <tr>
-                                        <th className="py-2 px-3 w-10 text-center">#</th>
-                                        <th className="py-2 px-3">Item & Description</th>
-                                        <th className="py-2 px-3">HSN/SAC</th>
-                                        <th className="py-2 px-3 text-right">Qty</th>
-                                        <th className="py-2 px-3 text-right">Rate</th>
-                                        <th className="py-2 px-3 text-right">GST</th>
-                                        <th className="py-2 px-3 text-right">Amount</th>
+                                        <th className="py-3 px-3 w-10 text-center">#</th>
+                                        <th className="py-3 px-3 min-w-[220px]">Item &amp; Description</th>
+                                        <th className="py-3 px-3 w-24 text-center">HSN/SAC</th>
+                                        <th className="py-3 px-3 w-28 text-center">Size / Spec</th>
+                                        <th className="py-3 px-3 w-20 text-center">Qty</th>
+                                        <th className="py-3 px-3 w-20 text-center">Unit</th>
+                                        <th className="py-3 px-3 w-28 text-center">Rate</th>
+                                        <th className="py-3 px-3 w-20 text-center">GST %</th>
+                                        <th className="py-3 px-3 w-28 text-center">Amount</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-white/5 font-mono text-xs">
                                       {lineItems.map((it, iIdx) => {
-                                        const qty = Number(it.quantity || 1);
+                                        const qty = Number(it.quantity || it.qty || 1);
                                         const rate = Number(it.rate || it.unit_rate || 0);
-                                        const itemTotal = Number(it.total || (qty * rate * 1.05));
+                                        const itemTotal = Number(it.total || it.amount || (qty * rate * 1.05));
                                         return (
                                           <tr key={iIdx} className="hover:bg-white/[0.02]">
-                                            <td className="py-2 px-3 text-center text-gray-500">{iIdx + 1}</td>
-                                            <td className="py-2 px-3 font-sans">
-                                              <div className="font-bold text-white">{it.name || it.item_name || 'Standard School Uniform'}</div>
+                                            <td className="py-3.5 px-3 text-center text-gray-500">{iIdx + 1}</td>
+                                            <td className="py-3.5 px-3 font-sans">
+                                              <div className="font-bold text-white">{it.name || it.item_name || it.description || 'Standard School Uniform'}</div>
                                               {it.size && it.size !== '-' && (
                                                 <div className="text-[10px] text-gray-400">Size: {it.size}</div>
                                               )}
                                             </td>
-                                            <td className="py-2 px-3 text-gray-400">{it.hsn || '6203'}</td>
-                                            <td className="py-2 px-3 text-right text-gray-300">{qty} {it.unit || 'pcs'}</td>
-                                            <td className="py-2 px-3 text-right text-gray-300">{formatINR(rate)}</td>
-                                            <td className="py-2 px-3 text-right text-gray-400">{it.gst_rate || 5}%</td>
-                                            <td className="py-2 px-3 text-right font-black text-white">{formatINR(itemTotal)}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.hsn || it.hsnSac || '6203'}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-300">{it.size || '-'}</td>
+                                            <td className="py-3.5 px-3 text-center font-bold text-white">{qty}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.unit || 'pcs'}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-300">{formatINR(rate)}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.gst_rate || it.gstRate || 5}%</td>
+                                            <td className="py-3.5 px-3 text-center font-black text-white">{formatINR(itemTotal)}</td>
                                           </tr>
                                         );
                                       })}
@@ -5137,6 +5167,10 @@ export default function InvoicingModule({ currentUser }) {
                                 </div>
                               </div>
                             </td>
+                            {/* Sticky 13th cell preserves solid Actions column on the right without breakage */}
+                            {showActionsColumn && (
+                              <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
+                            )}
                           </tr>
                         )}
                       </React.Fragment>
@@ -5164,7 +5198,7 @@ export default function InvoicingModule({ currentUser }) {
                           activeActionMenuInvoiceId === inv.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -5174,21 +5208,21 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 2: Row Index */}
-                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+                          <td className="py-6 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
 
                           {/* Col 3: Date */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                          <td className="py-6 px-3 text-center text-gray-300 whitespace-nowrap font-medium text-xs">
                             {formatDate(inv.created_at || inv.date)}
                           </td>
 
                           {/* Col 4: + Line items expand toggle */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <button
                               type="button"
                               onClick={() => toggleRowExpand(inv.id)}
                               title={isExpanded ? "Collapse Line Items" : "Expand Line Items"}
                               className={cn(
-                                "p-1 rounded-md transition-colors cursor-pointer",
+                                "p-1 rounded-md transition-colors cursor-pointer inline-flex items-center justify-center",
                                 isExpanded ? "bg-blue-400/20 text-blue-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
                               )}
                             >
@@ -5197,14 +5231,14 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 5: Invoice # (Opens Quick Preview Drawer on Click) */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => {
                                 setQuickPreviewQuote(inv);
                                 setQuickPreviewDocType('invoice');
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-blue-400/10 border border-blue-400/50 text-blue-300 hover:bg-blue-400/20 shadow-sm shadow-blue-400/10 tracking-wider cursor-pointer group/inum"
+                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-blue-400/10 border border-blue-400/50 text-blue-300 hover:bg-blue-400/20 shadow-sm shadow-blue-400/10 tracking-wider cursor-pointer group/inum"
                               title="Click to Open Quick Preview Drawer"
                             >
                               <span>{inv.id}</span>
@@ -5213,41 +5247,45 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 6: Billed To */}
-                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
-                            <div className="font-bold text-xs text-white group-hover:text-blue-300 transition-colors uppercase tracking-tight">
-                              {inv.school_name}
-                            </div>
-                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
+                          <td className="py-6 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPortfolioSchool({
+                                  id: inv.school_id || inv.school_name,
+                                  school_name: inv.school_name,
+                                  district: inv.district
+                                });
+                              }}
+                              className="font-bold text-xs text-white hover:text-blue-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              title="Click to view School Portfolio"
+                            >
+                              <span className="line-clamp-2 break-words text-ellipsis">{inv.school_name}</span>
+                            </button>
+                            <div className="text-[11px] text-gray-400 flex items-center justify-center gap-1 mt-1 font-medium">
+                              <MapPin className="w-3 h-3 text-gray-500 shrink-0" />
                               <span>{inv.district || 'Tamil Nadu'}</span>
-                              {inv.contact_person && <span>· {inv.contact_person}</span>}
-                              <span className="text-gray-600">·</span>
-                              <span className={cn(
-                                "px-1.5 py-0.2 rounded text-[9px] font-bold",
-                                inv.canvasser_name === 'Refrens Import' || Number(inv.canvasser_id) === 99
-                                  ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
-                                  : 'bg-amber-400/15 text-amber-300 border border-amber-400/30'
-                              )}>
-                                Canvasser: {inv.canvasser_name || 'Murugan Rep'}
-                              </span>
                             </div>
                           </td>
 
                           {/* Col 7: Amount */}
-                          <td className="py-2.5 px-3 text-right font-mono font-black text-white whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-black text-white whitespace-nowrap text-xs">
                             {formatINR(inv.grand_total)}
                           </td>
 
                           {/* Col 8: Status (Refrens Badges: Paid, Part Paid, Overdue, Unpaid) */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <div className="flex flex-col items-center">
                               <span className={cn(
-                                "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider",
-                                isPaid ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' :
-                                isOverdue ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30' :
-                                isPartPaid ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' :
-                                'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                                "text-xs font-bold uppercase tracking-wider",
+                                isPaid ? 'text-emerald-400' :
+                                isOverdue ? 'text-rose-400' :
+                                isPartPaid ? 'text-amber-400' :
+                                (inv.status || '').toLowerCase().includes('sent') ? 'text-blue-400' :
+                                'text-rose-400'
                               )}>
-                                {isPaid ? 'Paid' : isOverdue ? 'Overdue' : isPartPaid ? 'Part Paid' : 'Unpaid'}
+                                {isPaid ? 'Paid' : isOverdue ? 'Overdue' : isPartPaid ? 'Part Paid' : (inv.status || 'Unpaid')}
                               </span>
                               {isOverdue && inv.due_date && (
                                 <span className="text-[9px] text-rose-400/90 mt-0.5 font-mono">
@@ -5263,23 +5301,23 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Sub Total */}
-                          <td className="py-2.5 px-3 text-right font-mono text-gray-400 whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono text-gray-400 whitespace-nowrap text-xs">
                             {formatINR(subtotalAmount)}
                           </td>
 
                           {/* Invoice Amount */}
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-bold text-white whitespace-nowrap text-xs">
                             {formatINR(inv.grand_total)}
                           </td>
 
                           {/* Balance Due */}
-                          <td className="py-2.5 px-3 text-right font-mono font-black text-rose-400 whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-black text-rose-400 whitespace-nowrap text-xs">
                             {formatINR(inv.outstanding_balance != null ? inv.outstanding_balance : (isPaid ? 0 : inv.grand_total))}
                           </td>
 
                           {/* Col 22: Tags */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <div className="flex items-center gap-1">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
                               {(inv.tags || []).map((t, tIdx) => (
                                 <span key={tIdx} className="inline-flex items-center gap-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
@@ -5294,7 +5332,7 @@ export default function InvoicingModule({ currentUser }) {
                                 </span>
                               ))}
                               {tagInputDocId === inv.id ? (
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center justify-center gap-1">
                                   <input
                                     type="text"
                                     autoFocus
@@ -5320,16 +5358,17 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Canvasser */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
-                            <div className="flex items-center gap-1.5">
+                          <td className="py-6 px-3 text-center text-gray-300 whitespace-nowrap font-medium text-xs">
+                            <div className="flex items-center justify-center gap-1.5">
                               <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
                               <span>{inv.canvasser_name || 'Admin'}</span>
                             </div>
                           </td>
 
                           {/* Col 27: Actions (Dedicated Sticky Right Column with 100% Solid Opaque Background & Deep Drop Shadow) */}
-                          <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                          {showActionsColumn && (
+                            <td className={cn(
+                              "py-6 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuInvoiceId === inv.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#141b2b] group-hover:bg-[#1c2438]"
@@ -5648,13 +5687,14 @@ export default function InvoicingModule({ currentUser }) {
                               )}
                             </div>
                           </td>
+                          )}
                         </tr>
 
-                        {/* ── Expandable Line Items Breakdown (Colspan 14) ──── */}
+                        {/* ── Expandable Line Items Breakdown (Colspan 13 + Sticky Right Cell to Prevent Actions Breakage) ──── */}
                         {isExpanded && (
                           <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={14} className="p-0">
-                              <div className="p-4 sm:p-5 border-l-4 border-blue-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                            <td colSpan={showActionsColumn ? 13 : 12} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-blue-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-5xl">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-black text-blue-400 uppercase tracking-wider">Line Items Specification</span>
@@ -5662,44 +5702,44 @@ export default function InvoicingModule({ currentUser }) {
                                       {lineItems.length} Products
                                     </span>
                                   </div>
-                                  <div className="text-[11px] text-gray-400 flex items-center gap-4">
-                                    <span>Place of Supply: <strong className="text-white font-mono">33 - Tamil Nadu</strong></span>
-                                    <span>Payment Terms: <strong className="text-white">Net 30 Days</strong></span>
-                                  </div>
                                 </div>
 
                                 <div className="overflow-x-auto rounded-xl border border-white/5">
                                   <table className="w-full text-left text-xs">
                                     <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
                                       <tr>
-                                        <th className="py-2 px-3 w-10 text-center">#</th>
-                                        <th className="py-2 px-3">Item & Description</th>
-                                        <th className="py-2 px-3">HSN/SAC</th>
-                                        <th className="py-2 px-3 text-right">Qty</th>
-                                        <th className="py-2 px-3 text-right">Rate</th>
-                                        <th className="py-2 px-3 text-right">GST</th>
-                                        <th className="py-2 px-3 text-right">Amount</th>
+                                        <th className="py-3 px-3 w-10 text-center">#</th>
+                                        <th className="py-3 px-3 min-w-[220px]">Item &amp; Description</th>
+                                        <th className="py-3 px-3 w-24 text-center">HSN/SAC</th>
+                                        <th className="py-3 px-3 w-28 text-center">Size / Spec</th>
+                                        <th className="py-3 px-3 w-20 text-center">Qty</th>
+                                        <th className="py-3 px-3 w-20 text-center">Unit</th>
+                                        <th className="py-3 px-3 w-28 text-center">Rate</th>
+                                        <th className="py-3 px-3 w-20 text-center">GST %</th>
+                                        <th className="py-3 px-3 w-28 text-center">Amount</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-white/5 font-mono text-xs">
                                       {lineItems.map((it, iIdx) => {
-                                        const qty = Number(it.quantity || 1);
+                                        const qty = Number(it.quantity || it.qty || 1);
                                         const rate = Number(it.rate || it.unit_rate || 0);
-                                        const itemTotal = Number(it.total || (qty * rate * 1.05));
+                                        const itemTotal = Number(it.total || it.amount || (qty * rate * 1.05));
                                         return (
                                           <tr key={iIdx} className="hover:bg-white/[0.02]">
-                                            <td className="py-2 px-3 text-center text-gray-500">{iIdx + 1}</td>
-                                            <td className="py-2 px-3 font-sans">
-                                              <div className="font-bold text-white">{it.name || it.item_name || 'Standard School Uniform'}</div>
+                                            <td className="py-3.5 px-3 text-center text-gray-500">{iIdx + 1}</td>
+                                            <td className="py-3.5 px-3 font-sans">
+                                              <div className="font-bold text-white">{it.name || it.item_name || it.description || 'Standard School Uniform'}</div>
                                               {it.size && it.size !== '-' && (
                                                 <div className="text-[10px] text-gray-400">Size: {it.size}</div>
                                               )}
                                             </td>
-                                            <td className="py-2 px-3 text-gray-400">{it.hsn || '6203'}</td>
-                                            <td className="py-2 px-3 text-right text-gray-300">{qty} {it.unit || 'pcs'}</td>
-                                            <td className="py-2 px-3 text-right text-gray-300">{formatINR(rate)}</td>
-                                            <td className="py-2 px-3 text-right text-gray-400">{it.gst_rate || 5}%</td>
-                                            <td className="py-2 px-3 text-right font-black text-white">{formatINR(itemTotal)}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.hsn || it.hsnSac || '6203'}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-300">{it.size || '-'}</td>
+                                            <td className="py-3.5 px-3 text-center font-bold text-white">{qty}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.unit || 'pcs'}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-300">{formatINR(rate)}</td>
+                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.gst_rate || it.gstRate || 5}%</td>
+                                            <td className="py-3.5 px-3 text-center font-black text-white">{formatINR(itemTotal)}</td>
                                           </tr>
                                         );
                                       })}
@@ -5708,6 +5748,10 @@ export default function InvoicingModule({ currentUser }) {
                                 </div>
                               </div>
                             </td>
+                            {/* Sticky 14th cell preserves solid Actions column on the right without breakage */}
+                            {showActionsColumn && (
+                              <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
+                            )}
                           </tr>
                         )}
                       </React.Fragment>
@@ -5731,7 +5775,7 @@ export default function InvoicingModule({ currentUser }) {
                           activeActionMenuPaymentId === p.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -5741,21 +5785,21 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 2: Row Index */}
-                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
+                          <td className="py-6 px-2 text-center text-gray-500 font-mono text-xs w-10 shrink-0">{idx + 1}</td>
 
                           {/* Col 3: Date */}
-                          <td className="py-2.5 px-3 text-gray-300 whitespace-nowrap font-medium text-xs">
+                          <td className="py-6 px-3 text-center text-gray-300 whitespace-nowrap font-medium text-xs">
                             {formatDate(p.recorded_at || p.date || p.payment_date)}
                           </td>
 
                           {/* Col 4: + Expand Linked Invoices toggle */}
-                          <td className="py-2.5 px-2 text-center w-8 shrink-0">
+                          <td className="py-6 px-2 text-center w-8 shrink-0">
                             <button
                               type="button"
                               onClick={() => toggleRowExpand(p.id)}
                               title={isExpanded ? "Collapse Linked Invoices" : "Expand Linked Invoices"}
                               className={cn(
-                                "p-1 rounded-md transition-colors cursor-pointer",
+                                "p-1 rounded-md transition-colors cursor-pointer inline-flex items-center justify-center",
                                 isExpanded ? "bg-emerald-400/20 text-emerald-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
                               )}
                             >
@@ -5764,11 +5808,11 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 5: Payment Receipt # (Opens Receipt Modal on Click) */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => setViewingReceipt(p)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-emerald-400/10 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400/20 shadow-sm shadow-emerald-400/10 tracking-wider cursor-pointer group/recnum"
+                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-emerald-400/10 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400/20 shadow-sm shadow-emerald-400/10 tracking-wider cursor-pointer group/recnum"
                               title="Click to Open Official Payment Receipt"
                             >
                               <span>{p.id}</span>
@@ -5777,11 +5821,24 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 6: Billed To / School */}
-                          <td className="py-2.5 px-3 min-w-[240px] whitespace-nowrap">
-                            <div className="font-bold text-xs text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight">
-                              {p.school_name}
-                            </div>
-                            <div className="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
+                          <td className="py-6 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPortfolioSchool({
+                                  id: p.school_id || p.school_name,
+                                  school_name: p.school_name,
+                                  district: p.district
+                                });
+                              }}
+                              className="font-bold text-xs text-white hover:text-emerald-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              title="Click to view School Portfolio"
+                            >
+                              <span className="line-clamp-2 break-words text-ellipsis">{p.school_name}</span>
+                            </button>
+                            <div className="text-[11px] text-gray-400 flex items-center justify-center gap-1.5 mt-1 font-medium">
+                              <MapPin className="w-3 h-3 text-gray-500 shrink-0" />
                               <span>{p.district || 'Tamil Nadu'}</span>
                               {p.invoice_id && (
                                 <>
@@ -5789,33 +5846,29 @@ export default function InvoicingModule({ currentUser }) {
                                   <span className="text-emerald-400 font-mono font-semibold">Inv: {p.invoice_id}</span>
                                 </>
                               )}
-                              <span className="text-gray-600">·</span>
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                Rep: {p.canvasser_name || 'Murugan Rep'}
-                              </span>
                             </div>
                           </td>
 
                           {/* Col 7: Amount Received */}
-                          <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-400 whitespace-nowrap text-xs">
+                          <td className="py-6 px-3 text-center font-mono font-black text-emerald-400 whitespace-nowrap text-xs">
                             {formatINR(p.amount)}
                           </td>
 
                           {/* Col 8: Status (Refrens Badges: Settled, Pending Clearance, Cancelled) */}
-                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
                             <span className={cn(
-                              "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border",
-                              isSettled && "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-                              isPending && "bg-amber-500/15 text-amber-300 border-amber-500/30",
-                              isCancelled && "bg-rose-500/15 text-rose-400 border-rose-500/30"
+                              "text-xs font-bold uppercase tracking-wider",
+                              isSettled && "text-emerald-400",
+                              isPending && "text-amber-400",
+                              isCancelled && "text-rose-400"
                             )}>
                               {isSettled ? 'Settled' : isPending ? 'Pending Clearance' : 'Cancelled'}
                             </span>
                           </td>
 
                           {/* Tags */}
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <div className="flex items-center gap-1">
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
                               {(p.tags || []).map((t, tIdx) => (
                                 <span key={tIdx} className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
@@ -5830,7 +5883,7 @@ export default function InvoicingModule({ currentUser }) {
                                 </span>
                               ))}
                               {tagInputDocId === p.id ? (
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center justify-center gap-1">
                                   <input
                                     type="text"
                                     autoFocus
@@ -5856,8 +5909,9 @@ export default function InvoicingModule({ currentUser }) {
                           </td>
 
                           {/* Col 13: Actions (Dedicated Sticky Right Column) */}
-                          <td className={cn(
-                            "py-2.5 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                          {showActionsColumn && (
+                            <td className={cn(
+                              "py-4 px-3 text-center whitespace-nowrap sticky right-0 w-[170px] min-w-[170px] max-w-[170px] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                             activeActionMenuPaymentId === p.id ? "z-[60]" : "z-20",
                             isSelected
                               ? "bg-[#14231f] group-hover:bg-[#1a2e29]"
@@ -6046,13 +6100,14 @@ export default function InvoicingModule({ currentUser }) {
                               )}
                             </div>
                           </td>
+                          )}
                         </tr>
 
-                        {/* ── Expandable Linked Invoices Row (Colspan 10) ────── */}
+                        {/* ── Expandable Linked Invoices Row (Colspan + Sticky Right Cell to Prevent Actions Breakage) ────── */}
                         {isExpanded && (
                           <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={10} className="p-0">
-                              <div className="p-4 sm:p-5 border-l-4 border-emerald-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner">
+                            <td colSpan={showActionsColumn ? 9 : 8} className="p-0">
+                              <div className="p-4 sm:p-5 border-l-4 border-emerald-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-5xl">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">
@@ -6073,34 +6128,34 @@ export default function InvoicingModule({ currentUser }) {
                                   <table className="w-full text-left text-xs">
                                     <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
                                       <tr>
-                                        <th className="py-2 px-3 w-10 text-center">#</th>
-                                        <th className="py-2 px-3">Linked Invoice #</th>
-                                        <th className="py-2 px-3">Invoice Date</th>
-                                        <th className="py-2 px-3 text-right">Invoice Total</th>
-                                        <th className="py-2 px-3 text-right">Payment Received</th>
-                                        <th className="py-2 px-3 text-right">Remaining Balance</th>
-                                        <th className="py-2 px-3 text-center">Invoice Status</th>
+                                        <th className="py-3 px-3 w-10 text-center">#</th>
+                                        <th className="py-3 px-3 min-w-[160px]">Linked Invoice #</th>
+                                        <th className="py-3 px-3 w-28 text-center">Invoice Date</th>
+                                        <th className="py-3 px-3 w-28 text-center">Invoice Total</th>
+                                        <th className="py-3 px-3 w-28 text-center">Payment Received</th>
+                                        <th className="py-3 px-3 w-28 text-center">Remaining Balance</th>
+                                        <th className="py-3 px-3 w-28 text-center">Invoice Status</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-white/5 font-mono text-xs">
                                       <tr className="hover:bg-white/[0.02]">
-                                        <td className="py-2.5 px-3 text-center text-gray-500">1</td>
-                                        <td className="py-2.5 px-3 font-sans">
+                                        <td className="py-3.5 px-3 text-center text-gray-500">1</td>
+                                        <td className="py-3.5 px-3 font-sans">
                                           <span className="font-bold text-white font-mono">{p.invoice_id || 'Direct Advance'}</span>
                                         </td>
-                                        <td className="py-2.5 px-3 text-gray-400">
+                                        <td className="py-3.5 px-3 text-center text-gray-400">
                                           {linkedInv ? formatDate(linkedInv.created_at || linkedInv.date) : formatDate(p.recorded_at || p.date)}
                                         </td>
-                                        <td className="py-2.5 px-3 text-right text-gray-300">
+                                        <td className="py-3.5 px-3 text-center text-gray-300">
                                           {linkedInv ? formatINR(linkedInv.grand_total) : formatINR(p.amount)}
                                         </td>
-                                        <td className="py-2.5 px-3 text-right font-black text-emerald-400">
+                                        <td className="py-3.5 px-3 text-center font-black text-emerald-400">
                                           {formatINR(p.amount)}
                                         </td>
-                                        <td className="py-2.5 px-3 text-right font-mono text-rose-400 font-bold">
+                                        <td className="py-3.5 px-3 text-center font-mono text-rose-400 font-bold">
                                           {linkedInv ? formatINR(linkedInv.outstanding_balance || 0) : '₹0.00'}
                                         </td>
-                                        <td className="py-2.5 px-3 text-center">
+                                        <td className="py-3.5 px-3 text-center">
                                           <span className={cn(
                                             "px-2 py-0.5 rounded-full text-[10px] font-bold",
                                             linkedInv && (linkedInv.payment_status === 'Fully Paid' || linkedInv.status === 'Paid')
@@ -6116,6 +6171,10 @@ export default function InvoicingModule({ currentUser }) {
                                 </div>
                               </div>
                             </td>
+                            {/* Sticky 10th cell preserves solid Actions column on the right without breakage */}
+                            {showActionsColumn && (
+                              <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
+                            )}
                           </tr>
                         )}
                       </React.Fragment>
@@ -8636,6 +8695,16 @@ export default function InvoicingModule({ currentUser }) {
             setSelectedDoc(null);
             handleOpenPayModal(null);
           }}
+        />
+      )}
+
+      {/* ── Institutional School Portfolio Modal ── */}
+      {portfolioSchool && (
+        <SchoolPortfolioModal
+          isOpen={Boolean(portfolioSchool)}
+          onClose={() => setPortfolioSchool(null)}
+          schoolId={portfolioSchool.id}
+          schoolName={portfolioSchool.school_name}
         />
       )}
 

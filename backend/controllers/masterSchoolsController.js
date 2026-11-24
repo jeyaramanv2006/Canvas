@@ -178,7 +178,32 @@ export async function getMasterSchoolById(req, res) {
 export async function getSchoolPortfolio(req, res) {
   try {
     const schoolId = req.params.id;
-    const school = await db.prepare('SELECT * FROM master_schools WHERE id = ?').get(schoolId);
+    let school = await db.prepare('SELECT * FROM master_schools WHERE id = ?').get(schoolId);
+    if (!school) {
+      school = await db.prepare('SELECT * FROM master_schools WHERE LOWER(TRIM(school_name)) = LOWER(TRIM(?)) LIMIT 1').get(schoolId);
+    }
+    if (!school) {
+      school = await db.prepare('SELECT * FROM master_schools WHERE LOWER(school_name) LIKE ? LIMIT 1').get(`%${schoolId.toLowerCase().trim()}%`);
+    }
+    if (!school) {
+      // Fallback from visits, quotations, or invoices if school was created on-the-fly
+      const v = await db.prepare('SELECT school_name, district, contact_person, phone FROM visits WHERE LOWER(TRIM(school_name)) = LOWER(TRIM(?)) LIMIT 1').get(schoolId);
+      const q = !v ? await db.prepare('SELECT school_name, district, contact_person, phone FROM quotations WHERE LOWER(TRIM(school_name)) = LOWER(TRIM(?)) LIMIT 1').get(schoolId) : null;
+      const inv = (!v && !q) ? await db.prepare('SELECT school_name, district, contact_person, phone FROM invoices WHERE LOWER(TRIM(school_name)) = LOWER(TRIM(?)) LIMIT 1').get(schoolId) : null;
+      const fallback = v || q || inv;
+      if (fallback) {
+        school = {
+          id: schoolId,
+          school_name: fallback.school_name,
+          district: fallback.district || 'Tamil Nadu',
+          contact_person: fallback.contact_person || 'Principal',
+          phone: fallback.phone || '-',
+          board: 'State Board',
+          status: 'Active',
+          priority: 'High'
+        };
+      }
+    }
     if (!school) {
       return res.status(404).json({ error: 'School not found in master database' });
     }

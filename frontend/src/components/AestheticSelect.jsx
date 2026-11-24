@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Check, Search } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -6,6 +7,7 @@ import { cn } from '../lib/utils';
 /**
  * AestheticSelect - Premium dark glassmorphic custom dropdown
  * Replaces plain HTML <select> with fluid animations, custom search, and Lucid Block styling.
+ * Portalled to document.body so it NEVER clips or renders behind background containers.
  */
 export default function AestheticSelect({
   value,
@@ -23,12 +25,45 @@ export default function AestheticSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [coords, setCoords] = useState(null);
   const containerRef = useRef(null);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  // Position calculation and viewport awareness
+  useEffect(() => {
+    if (isOpen && buttonRef.current) {
+      const updatePosition = () => {
+        if (!buttonRef.current) return;
+        const rect = buttonRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const openUpwards = spaceBelow < 260 && rect.top > 260;
+
+        setCoords({
+          top: openUpwards ? rect.top - 6 : rect.bottom + 6,
+          left: Math.max(8, Math.min(rect.left, window.innerWidth - 240)),
+          width: Math.max(rect.width, 210),
+          openUpwards
+        });
+      };
+
+      updatePosition();
+      window.addEventListener('scroll', updatePosition, true);
+      window.addEventListener('resize', updatePosition);
+      return () => {
+        window.removeEventListener('scroll', updatePosition, true);
+        window.removeEventListener('resize', updatePosition);
+      };
+    }
+  }, [isOpen]);
 
   // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (
+        buttonRef.current && !buttonRef.current.contains(e.target) &&
+        menuRef.current && !menuRef.current.contains(e.target)
+      ) {
         setIsOpen(false);
       }
     };
@@ -77,7 +112,7 @@ export default function AestheticSelect({
   };
 
   return (
-    <div ref={containerRef} className={cn("relative inline-block w-full text-left", isOpen ? "z-[100]" : "z-10", className)}>
+    <div ref={containerRef} className={cn("relative inline-block w-full text-left", className)}>
       {label && (
         <label className="block text-[11px] font-bold uppercase tracking-wider text-white/50 mb-1.5">
           {label}
@@ -86,6 +121,7 @@ export default function AestheticSelect({
 
       {/* Trigger Button */}
       <button
+        ref={buttonRef}
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
@@ -118,20 +154,30 @@ export default function AestheticSelect({
         </motion.div>
       </button>
 
-      {/* Popover Dropdown Menu */}
-      <AnimatePresence>
-        {isOpen && (
+      {/* Popover Dropdown Menu (Portalled to document.body so it NEVER renders behind any container) */}
+      {isOpen && coords && createPortal(
+        <AnimatePresence>
           <motion.div
-            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            ref={menuRef}
+            initial={{ opacity: 0, y: coords.openUpwards ? 6 : -6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.97 }}
+            exit={{ opacity: 0, y: coords.openUpwards ? 6 : -6, scale: 0.98 }}
             transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              position: 'fixed',
+              top: coords.openUpwards ? 'auto' : `${coords.top}px`,
+              bottom: coords.openUpwards ? `${window.innerHeight - coords.top}px` : 'auto',
+              left: `${coords.left}px`,
+              width: `${coords.width}px`,
+              backgroundColor: '#0c0d15',
+            }}
             className={cn(
-              "absolute z-[999] mt-1.5 w-full min-w-[180px] max-h-64 overflow-hidden rounded-2xl",
-              "bg-[#0f1118] border border-white/[0.15] shadow-2xl flex flex-col",
-              "ring-1 ring-black/80 p-1.5",
+              "z-[99999] max-h-64 overflow-hidden rounded-2xl",
+              "border border-white/20 shadow-2xl shadow-black/90 flex flex-col",
+              "ring-1 ring-white/10 p-1.5 backdrop-blur-3xl",
               dropdownClassName
             )}
+            onClick={(e) => e.stopPropagation()}
           >
             {/* Search Input if enabled */}
             {searchable && (
@@ -183,8 +229,9 @@ export default function AestheticSelect({
               )}
             </div>
           </motion.div>
-        )}
-      </AnimatePresence>
+        </AnimatePresence>,
+        document.body
+      )}
     </div>
   );
 }
