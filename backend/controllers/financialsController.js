@@ -362,6 +362,37 @@ export async function getProformaInvoices(req, res) {
   }
 }
 
+function normalizeDueDateAndStatus(dueDateRaw, statusRaw, isPaid = false) {
+  let dueDate = dueDateRaw || null;
+  let status = statusRaw || 'Pending';
+
+  if (dueDate && typeof dueDate === 'string') {
+    const trimmed = dueDate.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      dueDate = trimmed;
+    } else {
+      const parsed = new Date(trimmed);
+      if (!isNaN(parsed.getTime())) {
+        dueDate = parsed.toISOString().split('T')[0];
+      }
+    }
+  }
+
+  if (status === 'Overdue' && dueDate) {
+    const dueTime = new Date(dueDate).getTime();
+    const todayStart = new Date().setHours(0, 0, 0, 0);
+    if (dueTime >= todayStart) {
+      status = 'Pending';
+    }
+  }
+
+  if (isPaid) {
+    status = 'Paid';
+  }
+
+  return { dueDate, status };
+}
+
 export async function createProformaInvoice(req, res) {
   try {
     const user = req.user;
@@ -371,6 +402,8 @@ export async function createProformaInvoice(req, res) {
 
     const canvasserId = (body.canvasser_id !== undefined && body.canvasser_id !== null && body.canvasser_id !== '') ? Number(body.canvasser_id) : user.id;
     const canvasserName = body.canvasser_name || user.name || 'Sales Representative';
+
+    const normalized = normalizeDueDateAndStatus(body.due_date, body.status, (body.status || '').toLowerCase() === 'paid');
 
     await db.prepare(`
       INSERT INTO proforma_invoices (
@@ -394,9 +427,9 @@ export async function createProformaInvoice(req, res) {
       Number(body.tax_amount || 0),
       Number(body.discount_amount || 0),
       Number(body.grand_total || 0),
-      body.status || 'Pending',
+      normalized.status,
       body.payment_status || 'Unpaid',
-      body.due_date || null,
+      normalized.dueDate,
       JSON.stringify(body.tags || []),
       now
     );
@@ -420,6 +453,12 @@ export async function updateProformaInvoice(req, res) {
     const updates = [];
     const params = [];
 
+    const normalized = normalizeDueDateAndStatus(
+      body.due_date,
+      body.status,
+      (body.status || body.payment_status || '').toLowerCase() === 'paid'
+    );
+
     if (body.canvasser_id !== undefined) { updates.push('canvasser_id = ?'); params.push(body.canvasser_id ? Number(body.canvasser_id) : 99); }
     if (body.canvasser_name !== undefined) { updates.push('canvasser_name = ?'); params.push(body.canvasser_name); }
     if (body.quotation_id !== undefined) { updates.push('quotation_id = ?'); params.push(body.quotation_id); }
@@ -432,10 +471,10 @@ export async function updateProformaInvoice(req, res) {
     if (body.tax_amount !== undefined) { updates.push('tax_amount = ?'); params.push(Number(body.tax_amount)); }
     if (body.discount_amount !== undefined) { updates.push('discount_amount = ?'); params.push(Number(body.discount_amount)); }
     if (body.grand_total !== undefined) { updates.push('grand_total = ?'); params.push(Number(body.grand_total)); }
-    if (body.status !== undefined) { updates.push('status = ?'); params.push(body.status); }
+    if (body.status !== undefined) { updates.push('status = ?'); params.push(normalized.status); }
     if (body.payment_status !== undefined) { updates.push('payment_status = ?'); params.push(body.payment_status); }
-    else if (body.status !== undefined) { updates.push('payment_status = ?'); params.push(body.status); }
-    if (body.due_date !== undefined) { updates.push('due_date = ?'); params.push(body.due_date); }
+    else if (body.status !== undefined) { updates.push('payment_status = ?'); params.push(normalized.status); }
+    if (body.due_date !== undefined) { updates.push('due_date = ?'); params.push(normalized.dueDate); }
     if (body.tags !== undefined) { updates.push('tags = ?'); params.push(typeof body.tags === 'string' ? body.tags : JSON.stringify(body.tags)); }
 
     if (updates.length > 0) {
@@ -506,7 +545,10 @@ export async function createInvoice(req, res) {
     const grandTotal = Number(body.grand_total || 0);
     const paidAmount = Number(body.paid_amount || 0);
     const outstanding = Math.max(0, grandTotal - paidAmount);
-    const paymentStatus = body.status || body.payment_status || (outstanding === 0 ? 'Fully Paid' : paidAmount > 0 ? 'Partially Paid' : 'Unpaid');
+    const rawPaymentStatus = body.status || body.payment_status || (outstanding === 0 ? 'Fully Paid' : paidAmount > 0 ? 'Partially Paid' : 'Unpaid');
+
+    const normalized = normalizeDueDateAndStatus(body.due_date, rawPaymentStatus, outstanding === 0 || rawPaymentStatus === 'Paid' || rawPaymentStatus === 'Fully Paid');
+    const paymentStatus = normalized.status;
 
     const canvasserId = (body.canvasser_id !== undefined && body.canvasser_id !== null && body.canvasser_id !== '') ? Number(body.canvasser_id) : user.id;
     const canvasserName = body.canvasser_name || user.name || 'Sales Representative';
@@ -537,7 +579,7 @@ export async function createInvoice(req, res) {
       paidAmount,
       outstanding,
       paymentStatus,
-      body.due_date || null,
+      normalized.dueDate,
       JSON.stringify(body.tags || []),
       now
     );
@@ -578,6 +620,12 @@ export async function updateInvoice(req, res) {
     const updates = [];
     const params = [];
 
+    const normalized = normalizeDueDateAndStatus(
+      body.due_date,
+      body.status || body.payment_status,
+      (body.status || body.payment_status || '').toLowerCase() === 'paid' || (body.status || body.payment_status || '').toLowerCase() === 'fully paid'
+    );
+
     if (body.canvasser_id !== undefined) { updates.push('canvasser_id = ?'); params.push(body.canvasser_id ? Number(body.canvasser_id) : 99); }
     if (body.canvasser_name !== undefined) { updates.push('canvasser_name = ?'); params.push(body.canvasser_name); }
     if (body.quotation_id !== undefined) { updates.push('quotation_id = ?'); params.push(body.quotation_id); }
@@ -593,9 +641,9 @@ export async function updateInvoice(req, res) {
     if (body.grand_total !== undefined) { updates.push('grand_total = ?'); params.push(Number(body.grand_total)); }
     if (body.paid_amount !== undefined) { updates.push('paid_amount = ?'); params.push(Number(body.paid_amount)); }
     if (body.outstanding_balance !== undefined) { updates.push('outstanding_balance = ?'); params.push(Number(body.outstanding_balance)); }
-    if (body.payment_status !== undefined) { updates.push('payment_status = ?'); params.push(body.payment_status); }
-    else if (body.status !== undefined) { updates.push('payment_status = ?'); params.push(body.status); }
-    if (body.due_date !== undefined) { updates.push('due_date = ?'); params.push(body.due_date); }
+    if (body.payment_status !== undefined) { updates.push('payment_status = ?'); params.push(normalized.status); }
+    else if (body.status !== undefined) { updates.push('payment_status = ?'); params.push(normalized.status); }
+    if (body.due_date !== undefined) { updates.push('due_date = ?'); params.push(normalized.dueDate); }
     if (body.tags !== undefined) { updates.push('tags = ?'); params.push(typeof body.tags === 'string' ? body.tags : JSON.stringify(body.tags)); }
 
     // If grand_total or paid_amount were provided and outstanding wasn't explicitly set, calculate it

@@ -18,6 +18,7 @@ import { mockApi } from '../mockApi';
 import InvoiceDocumentModal from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
 import AestheticSelect from './AestheticSelect';
+import AestheticDatePicker from './AestheticDatePicker';
 import { cn } from '../lib/utils';
 import {
   FileText,
@@ -2068,7 +2069,10 @@ export default function InvoicingModule({ currentUser }) {
       id: undefined, // Will receive new next sequential invoice number
       quotation_id: fromType === 'quote' ? sourceDoc.id : (sourceDoc.quotation_id || undefined),
       proforma_id: fromType === 'proforma' ? sourceDoc.id : undefined,
-      doc_type: 'Tax Invoice'
+      doc_type: 'Tax Invoice',
+      status: 'Draft',
+      payment_status: 'Unpaid',
+      paid_amount: 0
     });
     setDocModalType('invoice');
     setDocModalMode('create');
@@ -2080,7 +2084,10 @@ export default function InvoicingModule({ currentUser }) {
       ...sourceDoc,
       id: undefined,
       quotation_id: sourceDoc.id,
-      doc_type: 'Proforma Invoice'
+      doc_type: 'Proforma Invoice',
+      status: 'Sent',
+      payment_status: 'Unpaid',
+      paid_amount: 0
     });
     setDocModalType('proforma');
     setDocModalMode('create');
@@ -2994,7 +3001,10 @@ export default function InvoicingModule({ currentUser }) {
       <div className="flex-1 w-full min-w-0 space-y-5">
 
         {/* ── C1. Top Breadcrumbs, Title & Primary Action Header ──────────────── */}
-        <div className="relative z-50 bg-[#0e1017]/90 border border-white/[0.08] p-3 sm:p-4 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div className={cn(
+          "bg-[#0e1017]/90 border border-white/[0.08] p-3 sm:p-4 rounded-2xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shadow-lg transition-all",
+          createMenuOpen ? "relative z-[70]" : "relative z-30"
+        )}>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -3035,7 +3045,7 @@ export default function InvoicingModule({ currentUser }) {
             </button>
 
             {/* Create new button with multi-document dropdown */}
-            <div className="relative z-50" ref={createMenuRef}>
+            <div className={cn("relative", createMenuOpen ? "z-[70]" : "z-10")} ref={createMenuRef}>
               <div className="inline-flex rounded-xl bg-white/[0.06] border border-white/15 hover:border-amber-400/40 shadow-none transition-all">
                 <button
                   type="button"
@@ -3091,7 +3101,7 @@ export default function InvoicingModule({ currentUser }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.96 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 top-full mt-2 w-64 bg-[#12131c] border border-white/20 rounded-2xl shadow-2xl shadow-black/90 p-1.5 z-[100] backdrop-blur-2xl text-left"
+                    className="absolute right-0 top-full mt-2 w-64 bg-[#0c0d15] border border-white/20 rounded-2xl shadow-2xl shadow-black/90 p-1.5 z-[100] backdrop-blur-3xl text-left ring-1 ring-white/10"
                   >
                     <div className="text-[10px] font-bold text-white/40 px-3 py-1.5 uppercase tracking-wider">
                       Create Document / Action
@@ -3246,7 +3256,7 @@ export default function InvoicingModule({ currentUser }) {
         </div>
 
         {/* ── C3. Dynamic Filters Dropdown Bar (PDF Pages 16-18) ─────────────── */}
-        <div className="relative z-50 bg-[#0c0d15]/95 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="relative z-10 bg-[#0c0d15]/95 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold">
               <Filter className="w-3.5 h-3.5 text-amber-400" />
@@ -4581,7 +4591,11 @@ export default function InvoicingModule({ currentUser }) {
                     const subtotalAmount = Number(p.subtotal != null ? p.subtotal : (p.grand_total ? p.grand_total * 0.8475 : 0));
                     const isPaid = (p.status || '').toLowerCase() === 'paid';
                     const isPartPaid = (p.status || '').toLowerCase().includes('part');
-                    const isOverdue = (p.status || '').toLowerCase().includes('overdue');
+                    const rawDueDate = p.due_date || p.dueDate;
+                    const dueDateTime = rawDueDate ? new Date(rawDueDate).getTime() : NaN;
+                    const isDueInPast = !isNaN(dueDateTime) && dueDateTime < new Date().setHours(0, 0, 0, 0);
+                    const isOverdue = !isPaid && (isDueInPast || (!rawDueDate && (p.status || '').toLowerCase().includes('overdue')));
+                    const displayStatus = isPaid ? 'Paid' : isOverdue ? 'Overdue' : isPartPaid ? 'Part Paid' : (p.status === 'Overdue' ? 'Pending' : (p.status || 'Pending'));
                     const isAccepted = (p.acceptance_status || '').toLowerCase().includes('accept');
                     const isSeen = (p.status || '').toLowerCase().includes('seen');
                     const isSent = (p.status || '').toLowerCase().includes('sent') || isSeen || isPaid;
@@ -4678,10 +4692,10 @@ export default function InvoicingModule({ currentUser }) {
                                 isPaid ? 'text-emerald-400' :
                                 isOverdue ? 'text-rose-400' :
                                 isPartPaid ? 'text-amber-400' :
-                                (p.status || '').toLowerCase().includes('sent') ? 'text-blue-400' :
+                                (displayStatus || '').toLowerCase().includes('sent') ? 'text-blue-400' :
                                 'text-purple-400'
                               )}>
-                                {p.status || 'Pending'}
+                                {displayStatus}
                               </span>
                               {isOverdue && p.due_date && (
                                 <span className="text-[9px] text-rose-400/90 mt-0.5 font-mono">
@@ -5184,8 +5198,12 @@ export default function InvoicingModule({ currentUser }) {
                     const isSelected = selectedInvoiceIds.has(inv.id);
                     const subtotalAmount = Number(inv.subtotal != null ? inv.subtotal : (inv.grand_total ? inv.grand_total * 0.8475 : 0));
                     const isPaid = inv.payment_status === 'Fully Paid' || inv.status === 'Paid' || inv.outstanding_balance === 0;
-                    const isOverdue = (inv.status || '').toLowerCase().includes('overdue');
+                    const rawDueDate = inv.due_date || inv.dueDate;
+                    const dueDateTime = rawDueDate ? new Date(rawDueDate).getTime() : NaN;
+                    const isDueInPast = !isNaN(dueDateTime) && dueDateTime < new Date().setHours(0, 0, 0, 0);
+                    const isOverdue = !isPaid && (isDueInPast || (!rawDueDate && (inv.status || '').toLowerCase().includes('overdue')));
                     const isPartPaid = (inv.paid_amount > 0 && !isPaid);
+                    const displayStatus = isPaid ? 'Paid' : isOverdue ? 'Overdue' : isPartPaid ? 'Part Paid' : (inv.status === 'Overdue' ? 'Unpaid' : (inv.status || 'Unpaid'));
                     const isAccepted = (inv.acceptance_status || '').toLowerCase().includes('accept');
                     const isSeen = (inv.status || '').toLowerCase().includes('seen');
                     const isSent = (inv.status || '').toLowerCase().includes('sent') || isSeen || isPaid;
@@ -5282,10 +5300,10 @@ export default function InvoicingModule({ currentUser }) {
                                 isPaid ? 'text-emerald-400' :
                                 isOverdue ? 'text-rose-400' :
                                 isPartPaid ? 'text-amber-400' :
-                                (inv.status || '').toLowerCase().includes('sent') ? 'text-blue-400' :
+                                (displayStatus || '').toLowerCase().includes('sent') ? 'text-blue-400' :
                                 'text-rose-400'
                               )}>
-                                {isPaid ? 'Paid' : isOverdue ? 'Overdue' : isPartPaid ? 'Part Paid' : (inv.status || 'Unpaid')}
+                                {displayStatus}
                               </span>
                               {isOverdue && inv.due_date && (
                                 <span className="text-[9px] text-rose-400/90 mt-0.5 font-mono">
@@ -8402,12 +8420,11 @@ export default function InvoicingModule({ currentUser }) {
                 </div>
                 <div className="col-span-2 sm:col-span-1">
                   <label className="block text-xs font-bold text-gray-300 mb-1.5">Receipt Date *</label>
-                  <input
-                    type="date"
-                    required
+                  <AestheticDatePicker
                     value={payDate}
-                    onChange={(e) => setPayDate(e.target.value)}
-                    className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all"
+                    onChange={(val) => setPayDate(val)}
+                    placeholder="Pick receipt date..."
+                    allowClear={false}
                   />
                 </div>
               </div>
@@ -10457,34 +10474,33 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Expense Date <span className="text-rose-400">*</span>
                   </label>
-                  <input
-                    type="date"
-                    required
+                  <AestheticDatePicker
                     value={purchaseFormData.expense_date}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expense_date: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    onChange={(val) => setPurchaseFormData(prev => ({ ...prev, expense_date: val }))}
+                    placeholder="Pick expense date..."
+                    allowClear={false}
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Due Date
                   </label>
-                  <input
-                    type="date"
+                  <AestheticDatePicker
                     value={purchaseFormData.due_date}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, due_date: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    onChange={(val) => setPurchaseFormData(prev => ({ ...prev, due_date: val }))}
+                    placeholder="Pick due date..."
+                    allowClear={true}
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Payment Date (if paid)
                   </label>
-                  <input
-                    type="date"
+                  <AestheticDatePicker
                     value={purchaseFormData.payment_date}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, payment_date: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    onChange={(val) => setPurchaseFormData(prev => ({ ...prev, payment_date: val }))}
+                    placeholder="Pick payment date..."
+                    allowClear={true}
                   />
                 </div>
               </div>

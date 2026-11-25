@@ -30,6 +30,7 @@ import { mockApi } from '../mockApi';
 import { cn } from '../lib/utils';
 import { searchMasterSchoolsLocal } from '../data/masterSchools';
 import AestheticSelect from './AestheticSelect';
+import AestheticDatePicker from './AestheticDatePicker';
 
 // ── Indian Number to Words Helper ─────────────────────────────────────────────
 function numberToWordsIndian(num) {
@@ -183,12 +184,33 @@ export default function InvoiceDocumentModal({
     setShowSchoolDropdown(false);
   };
 
-  // Helper date formatter
+  // Helper date formatter for HTML date input (YYYY-MM-DD)
+  const formatForDateInput = (val) => {
+    if (!val) return '';
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+      // Handle "dec 08, 2026" or "Nov 08, 2026" or "Oct 24, 2026"
+      try {
+        const parsed = new Date(trimmed);
+        if (!isNaN(parsed.getTime())) {
+          return parsed.toISOString().split('T')[0];
+        }
+      } catch {}
+      return '';
+    }
+    try {
+      const parsed = new Date(val);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString().split('T')[0];
+      }
+    } catch {}
+    return '';
+  };
+
+  // Helper date formatter for display / print
   const formatDisplayDate = (d) => {
     if (!d) return '';
-    if (typeof d === 'string' && (d.includes('Aug') || d.includes('Jun') || d.includes('Sep') || d.includes('Jul') || d.includes('Jan') || d.includes('Feb') || d.includes('Mar') || d.includes('Apr') || d.includes('May') || d.includes('Oct') || d.includes('Nov') || d.includes('Dec'))) {
-      return d;
-    }
     try {
       const parsed = new Date(d);
       if (isNaN(parsed.getTime())) return d;
@@ -219,8 +241,12 @@ export default function InvoiceDocumentModal({
         setDistrict(data.district || 'Tamil Nadu, India');
         setContactPerson(data.contact_person || '');
         setPhone(data.phone || '');
-        setDocDate(formatDisplayDate(data.date || data.invoice_date || data.quotation_date || data.created_at || new Date()));
-        setDueDate(formatDisplayDate(data.due_date || data.valid_until || new Date(Date.now() + 86400000 * 15)));
+        setDocDate(formatForDateInput(data.date || data.invoice_date || data.quotation_date || data.created_at || new Date()));
+        
+        const rawDueDate = data.due_date || data.valid_until;
+        const parsedDueDate = formatForDateInput(rawDueDate || new Date(Date.now() + 86400000 * 15));
+        setDueDate(parsedDueDate);
+
         setExtraCharges(Number(data.extra_charges !== undefined ? data.extra_charges : 0));
         setDeliveryCharges(Number(data.delivery_charges !== undefined ? data.delivery_charges : 0));
         setDiscountAmount(Number(data.discount_amount) || 0);
@@ -235,7 +261,16 @@ export default function InvoiceDocumentModal({
         }
 
         // Status, Payment & Tags
-        setDocStatus(data.status || (resolvedCategory === 'quote' ? 'Sent' : resolvedCategory === 'proforma' ? 'Sent' : 'Draft'));
+        let initialStatus = data.status || (resolvedCategory === 'quote' ? 'Sent' : resolvedCategory === 'proforma' ? 'Sent' : 'Draft');
+        // Prevent showing 'Overdue' if due date is in the future
+        if (initialStatus === 'Overdue' && parsedDueDate) {
+          const dueTime = new Date(parsedDueDate).getTime();
+          const todayStart = new Date().setHours(0, 0, 0, 0);
+          if (dueTime >= todayStart) {
+            initialStatus = resolvedCategory === 'quote' ? 'Sent' : resolvedCategory === 'proforma' ? 'Sent' : 'Draft';
+          }
+        }
+        setDocStatus(initialStatus);
         setDocPaymentStatus(data.payment_status || (data.paid_amount >= data.grand_total ? 'Paid' : data.paid_amount > 0 ? 'Part Paid' : 'Unpaid'));
         setDocPaidAmount(Number(data.paid_amount) || 0);
         setDocTags(Array.isArray(data.tags) ? data.tags : (typeof data.tags === 'string' ? JSON.parse(data.tags || '[]') : []));
@@ -282,8 +317,8 @@ export default function InvoiceDocumentModal({
         setDistrict('Tamil Nadu, India');
         setContactPerson('');
         setPhone('');
-        setDocDate(formatDisplayDate(new Date()));
-        setDueDate(formatDisplayDate(new Date(Date.now() + 86400000 * 15)));
+        setDocDate(formatForDateInput(new Date()));
+        setDueDate(formatForDateInput(new Date(Date.now() + 86400000 * 15)));
         setExtraCharges(0);
         setDeliveryCharges(0);
         setDiscountAmount(0);
@@ -406,6 +441,16 @@ export default function InvoiceDocumentModal({
 
     setSaving(true);
     try {
+      // Check overdue validity: if dueDate is today or in future, status cannot be Overdue
+      let finalStatus = docStatus;
+      if (finalStatus === 'Overdue' && dueDate) {
+        const dueTime = new Date(dueDate).getTime();
+        const todayStart = new Date().setHours(0, 0, 0, 0);
+        if (dueTime >= todayStart) {
+          finalStatus = isQuoteType ? 'Sent' : isProformaType ? 'Sent' : 'Draft';
+        }
+      }
+
       const payload = {
         doc_type: docTypeTitle,
         id: docNumber || undefined,
@@ -433,7 +478,7 @@ export default function InvoiceDocumentModal({
         canvasser_id: canvasserId ? Number(canvasserId) : (currentUser?.id || 99),
         canvasser_name: canvasserName || currentUser?.name || 'Refrens Import',
         visit_id: data?.visit_id || data?.id,
-        status: docStatus,
+        status: finalStatus,
         tags: docTags,
         ...(isInvoiceType ? {
           payment_status: docPaymentStatus,
@@ -728,7 +773,10 @@ export default function InvoiceDocumentModal({
               MODE 1: REFRENS-STYLED INTERACTIVE DOCUMENT CANVAS EDITOR
              ════════════════════════════════════════════════════════════════════ */}
           {!previewTab && (
-            <div className="w-full max-w-6xl xl:max-w-[1240px] bg-[#14151f] border border-white/10 rounded-3xl p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5 shadow-2xl relative">
+            <div className={cn(
+              "w-full max-w-6xl xl:max-w-[1240px] bg-[#14151f] border border-white/10 rounded-3xl p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5 shadow-2xl relative",
+              isInvoiceType ? "min-h-[101vh]" : "min-h-[90vh]"
+            )}>
 
               {/* Error Alert */}
               {docError && (
@@ -796,369 +844,374 @@ export default function InvoiceDocumentModal({
                 </div>
               </div>
 
-              {/* ── 2. Top Metadata (Number, Date, Valid Till / Due Date) ─────── */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-black/30 border border-white/5 p-4 rounded-2xl">
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-400 mb-1">
-                    {isQuoteType ? 'Quotation No*' : isProformaType ? 'Proforma Invoice No*' : 'Invoice No*'}
-                  </label>
-                  <input
-                    type="text"
-                    value={docNumber}
-                    onChange={(e) => setDocNumber(e.target.value)}
-                    placeholder={isQuoteType ? "ME-QTN-26-27/0025 (Auto-assigned)" : isProformaType ? "ME-PR-INV-26-27/0025 (Auto-assigned)" : "ME-TX-INV-26-27/0025 (Auto-assigned)"}
-                    className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-mono font-bold focus:outline-none focus:border-amber-400"
-                  />
-                  <span className="text-[9px] text-gray-500 mt-0.5 block">
-                    Leave blank to auto-generate next sequential company ID
-                  </span>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-400 mb-1">
-                    {isQuoteType ? 'Quotation Date*' : isProformaType ? 'Proforma Date*' : 'Invoice Date*'}
-                  </label>
-                  <div className="relative">
+              {/* ── 2. Top Metadata (Number, Date, Valid Till / Due Date, Status) ─────── */}
+              <div className="bg-black/30 border border-white/5 p-4 rounded-2xl space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
+                      {isQuoteType ? 'Quotation No*' : isProformaType ? 'Proforma Invoice No*' : 'Invoice No*'}
+                    </label>
                     <input
                       type="text"
-                      value={docDate}
-                      onChange={(e) => setDocDate(e.target.value)}
-                      placeholder="Oct 24, 2026"
-                      className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-amber-400 pr-8"
+                      value={docNumber}
+                      onChange={(e) => setDocNumber(e.target.value)}
+                      placeholder={isQuoteType ? "ME-QTN-26-27/0025 (Auto-assigned)" : isProformaType ? "ME-PR-INV-26-27/0025 (Auto-assigned)" : "ME-TX-INV-26-27/0025 (Auto-assigned)"}
+                      className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-mono font-bold focus:outline-none focus:border-amber-400"
                     />
-                    <Calendar className="w-3.5 h-3.5 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-gray-400 mb-1">
-                    {isQuoteType ? 'Valid Till*' : 'Payment Due Date*'}
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                      placeholder="Nov 08, 2026"
-                      className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-amber-400 pr-8"
-                    />
-                    <Calendar className="w-3.5 h-3.5 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
-
-              {/* ── 3. Billed By & Billed To Cards (Refrens Side-by-Side) ─────── */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-
-                {/* CARD 1: BILLED BY (MURUGAN ENTERPRISES) */}
-                <div className="bg-black/30 border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
-                  <div className="space-y-2.5">
-                    <div className="border-b border-white/10 pb-1.5">
-                      <h3 className="text-xs font-black text-gray-300 uppercase tracking-wider border-b-2 border-dashed border-amber-400/40 inline-block pb-0.5">
-                        Billed By (Your Details)
-                      </h3>
-                    </div>
-
-                    <div className="space-y-1.5 text-xs text-gray-300 pt-0.5">
-                      <div className="font-black text-white text-sm">MURUGAN ENTERPRISES</div>
-                      <p className="text-gray-400 text-[11px] leading-relaxed">
-                        36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI, Tamil Nadu, India - 627412
-                      </p>
-                      <div className="pt-1 space-y-1 text-[11px]">
-                        <div className="flex items-center gap-2">
-                          <span className="text-gray-500 w-12 font-medium">GSTIN:</span>
-                          <span className="font-mono font-bold text-gray-200">33KRQPS8169P1ZE</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-gray-500 w-12 font-medium">PAN:</span>
-                          <span className="font-mono font-bold text-gray-200">KRQPS8169P</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-gray-500 w-12 font-medium">Phone:</span>
-                          <span className="font-mono text-gray-200">+91 90252 68869</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 mt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-gray-400">
-                    <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Verified Business Entity
+                    <span className="text-[9px] text-gray-500 mt-0.5 block truncate">
+                      Auto-generates sequential ID if blank
                     </span>
-                    <span className="font-mono text-gray-500">State Code: 33 (TN)</span>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
+                      {isQuoteType ? 'Quotation Date*' : isProformaType ? 'Proforma Date*' : 'Invoice Date*'}
+                    </label>
+                    <AestheticDatePicker
+                      value={docDate}
+                      onChange={(val) => setDocDate(val)}
+                      placeholder="Pick date..."
+                      allowClear={false}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
+                      {isQuoteType ? 'Valid Till*' : 'Payment Due Date*'}
+                    </label>
+                    <AestheticDatePicker
+                      value={dueDate}
+                      onChange={(val) => {
+                        setDueDate(val);
+                        if (docStatus === 'Overdue' && val) {
+                          const dueTime = new Date(val).getTime();
+                          const todayStart = new Date().setHours(0, 0, 0, 0);
+                          if (dueTime >= todayStart) {
+                            setDocStatus(isQuoteType ? 'Sent' : isProformaType ? 'Sent' : 'Draft');
+                          }
+                        }
+                      }}
+                      placeholder="Pick due date..."
+                      allowClear={false}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
+                      Document Status
+                    </label>
+                    <select
+                      value={docStatus}
+                      onChange={(e) => setDocStatus(e.target.value)}
+                      className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-bold focus:outline-none focus:border-amber-400 cursor-pointer"
+                    >
+                      {isQuoteType && (
+                        <>
+                          <option value="Draft">Draft</option>
+                          <option value="Sent">Sent</option>
+                          <option value="Seen">Seen</option>
+                          <option value="Accepted">Accepted</option>
+                          <option value="Declined">Declined</option>
+                        </>
+                      )}
+                      {isProformaType && (
+                        <>
+                          <option value="Draft">Draft</option>
+                          <option value="Sent">Sent</option>
+                          <option value="Seen">Seen</option>
+                          <option value="Advance Received">Advance Received</option>
+                          <option value="Converted">Converted</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </>
+                      )}
+                      {isInvoiceType && (
+                        <>
+                          <option value="Draft">Draft</option>
+                          <option value="Sent">Sent</option>
+                          <option value="Seen">Seen</option>
+                          <option value="Part Paid">Part Paid</option>
+                          <option value="Paid">Paid</option>
+                          <option value="Overdue">Overdue</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </>
+                      )}
+                    </select>
+                    <span className="text-[9px] text-gray-500 mt-0.5 block">
+                      Current workflow state
+                    </span>
                   </div>
                 </div>
 
-                {/* CARD 2: BILLED TO (CLIENT DETAILS + CANVASSER FIELD) */}
-                <div className="bg-black/30 border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
-                  <div className="space-y-2.5">
-                    <div className="border-b border-white/10 pb-1.5 flex items-center justify-between">
-                      <h3 className="text-xs font-black text-gray-300 uppercase tracking-wider border-b-2 border-dashed border-purple-400/40 inline-block pb-0.5">
-                        Billed To (Client's Details)
-                      </h3>
-                      <span className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" /> Master DB Connected
-                      </span>
+                {/* If Tax Invoice: Second Row for Payment Status & Paid Amount */}
+                {isInvoiceType && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-white/5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-400 mb-1">
+                        Payment Status
+                      </label>
+                      <select
+                        value={docPaymentStatus}
+                        onChange={(e) => setDocPaymentStatus(e.target.value)}
+                        className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-bold focus:outline-none focus:border-emerald-400 cursor-pointer"
+                      >
+                        <option value="Unpaid">Unpaid</option>
+                        <option value="Part Paid">Part Paid</option>
+                        <option value="Paid">Paid</option>
+                        <option value="Overdue">Overdue</option>
+                      </select>
                     </div>
 
-                    {/* Searchable School Dropdown */}
-                    <div className="relative" ref={schoolDropdownRef}>
-                      <label className="block text-[11px] font-bold text-gray-400 mb-1">Select Client / Institution *</label>
-                      <div className="relative">
-                        <input
-                          type="text"
-                          required
-                          value={schoolName}
-                          onChange={(e) => {
-                            setSchoolName(e.target.value);
-                            setShowSchoolDropdown(true);
-                          }}
-                          onFocus={() => {
-                            if (schoolName && schoolName.trim().length >= 2) {
-                              setShowSchoolDropdown(true);
-                            }
-                          }}
-                          placeholder="Search institution name in Master DB..."
-                          className="w-full px-3 py-1.5 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-bold focus:outline-none focus:border-amber-400 pr-8"
-                        />
-                        <Search className="w-3.5 h-3.5 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-bold text-gray-400">
+                          Paid Amount (₹)
+                        </label>
+                        <span className="text-[10px] text-emerald-400 font-mono font-bold">
+                          Outstanding: {formatINR(Math.max(0, grandTotal - (Number(docPaidAmount) || 0)))}
+                        </span>
                       </div>
-
-                      {/* Autocomplete Dropdown */}
-                      {showSchoolDropdown && matchingSchools.length > 0 && (
-                        <div className="absolute left-0 right-0 top-full mt-1.5 bg-[#161722] border border-amber-500/40 rounded-2xl shadow-2xl z-[100] max-h-52 overflow-y-auto divide-y divide-white/5 backdrop-blur-xl">
-                          <div className="p-2 bg-amber-500/10 border-b border-white/5 flex items-center justify-between text-[10px] text-amber-300 font-bold px-3">
-                            <span>⚡ AUTOFILL CLIENT</span>
-                            <span className="text-gray-400 font-normal">Click to apply</span>
-                          </div>
-                          {matchingSchools.map(school => (
-                            <div
-                              key={school.id}
-                              onMouseDown={() => handleSelectMasterSchool(school)}
-                              className="p-2.5 px-3 hover:bg-white/10 cursor-pointer transition-colors text-xs flex justify-between items-center"
-                            >
-                              <div>
-                                <div className="font-bold text-white uppercase">{school.school_name}</div>
-                                <div className="text-[10px] text-gray-400">{school.district} • {school.area || school.block_or_cluster || ''}</div>
-                              </div>
-                              <span className="text-[10px] font-mono text-gray-500">{school.id}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Client Address & Contact Fields */}
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>
-                        <input
-                          type="text"
-                          value={contactPerson}
-                          onChange={(e) => setContactPerson(e.target.value)}
-                          placeholder="Contact Person (Principal)"
-                          className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
-                        />
-                      </div>
-                      <div>
-                        <input
-                          type="text"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="Phone Number"
-                          className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] font-mono focus:outline-none focus:border-amber-400"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="text-xs">
                       <input
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Street / Area Address"
-                        className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
+                        type="number"
+                        step="any"
+                        min="0"
+                        max={grandTotal}
+                        value={docPaidAmount}
+                        onChange={(e) => {
+                          const val = Number(e.target.value) || 0;
+                          setDocPaidAmount(val);
+                          if (val >= grandTotal && grandTotal > 0) {
+                            setDocPaymentStatus('Paid');
+                          } else if (val > 0) {
+                            setDocPaymentStatus('Part Paid');
+                          } else {
+                            setDocPaymentStatus('Unpaid');
+                          }
+                        }}
+                        className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-emerald-400"
+                        placeholder="0.00"
                       />
                     </div>
                   </div>
+                )}
+              </div>
 
-                  {/* ── CANVASSER FIELD (CREDITED FOR TEAM LEADERBOARD) ────── */}
-                  <div className="pt-2 mt-2 border-t border-white/10 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5" />
-                        <span>Canvasser (Credited for Team Leaderboard)*</span>
-                      </label>
-                      <span className="text-[9px] text-gray-400 bg-white/5 px-2 py-0.5 rounded-md border border-white/5">Team Commission Link</span>
+              {/* ── 3. Billing Parties Container (Refrens Billed By & Billed To Enclosed Together) ─────── */}
+              <div className="bg-black/30 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+
+                  {/* CARD 1: BILLED BY (MURUGAN ENTERPRISES) */}
+                  <div className="bg-black/40 border border-white/10 rounded-xl p-4 flex flex-col justify-between h-full">
+                    <div className="space-y-2.5">
+                      <div className="border-b border-white/10 pb-1.5 flex items-center justify-between">
+                        <h3 className="text-xs font-black text-gray-300 uppercase tracking-wider border-b-2 border-dashed border-amber-400/40 inline-block pb-0.5">
+                          Billed By (Your Details)
+                        </h3>
+                        <span className="text-[10px] text-amber-400 font-bold">Seller</span>
+                      </div>
+
+                      <div className="space-y-1.5 text-xs text-gray-300 pt-0.5">
+                        <div className="font-black text-white text-sm">MURUGAN ENTERPRISES</div>
+                        <p className="text-gray-400 text-[11px] leading-relaxed">
+                          36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI, Tamil Nadu, India - 627412
+                        </p>
+                        <div className="pt-1 space-y-1 text-[11px]">
+                          <div className="flex items-center gap-2">
+                            <span className="text-gray-500 w-12 font-medium">GSTIN:</span>
+                            <span className="font-mono font-bold text-gray-200">33KRQPS8169P1ZE</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-gray-500 w-12 font-medium">PAN:</span>
+                            <span className="font-mono font-bold text-gray-200">KRQPS8169P</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-gray-500 w-12 font-medium">Phone:</span>
+                            <span className="font-mono text-gray-200">+91 90252 68869</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
-                    <AestheticSelect
-                      value={String(canvasserId || '99')}
-                      onChange={handleCanvasserChange}
-                      options={canvasserOptions}
-                      size="sm"
-                      placeholder="Select assigned canvasser..."
-                    />
-
-                    <div className="text-[10px] text-gray-400 flex items-center gap-1.5 leading-tight pt-0.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span>Assigned to <strong className="text-white">{canvasserName || 'Canvasser'}</strong>. Revenue & won orders will count toward their leaderboard score.</span>
+                    <div className="pt-3 mt-4 border-t border-white/10 flex items-center justify-between text-[10px] text-gray-400">
+                      <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Verified Business Entity
+                      </span>
+                      <span className="font-mono text-gray-500">State Code: 33 (TN)</span>
                     </div>
                   </div>
 
-                  {/* ── STATUS, PAYMENT & TAGS (100% COLUMN PARITY) ────── */}
-                  <div className="pt-3 mt-2 border-t border-white/10 space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-bold text-gray-300 block mb-1">
-                          Document Status
-                        </label>
-                        <select
-                          value={docStatus}
-                          onChange={(e) => setDocStatus(e.target.value)}
-                          className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400/80 cursor-pointer"
-                        >
-                          {isQuoteType && (
-                            <>
-                              <option value="Draft">Draft</option>
-                              <option value="Sent">Sent</option>
-                              <option value="Seen">Seen</option>
-                              <option value="Accepted">Accepted</option>
-                              <option value="Declined">Declined</option>
-                            </>
-                          )}
-                          {isProformaType && (
-                            <>
-                              <option value="Draft">Draft</option>
-                              <option value="Sent">Sent</option>
-                              <option value="Seen">Seen</option>
-                              <option value="Advance Received">Advance Received</option>
-                              <option value="Converted">Converted</option>
-                              <option value="Cancelled">Cancelled</option>
-                            </>
-                          )}
-                          {isInvoiceType && (
-                            <>
-                              <option value="Draft">Draft</option>
-                              <option value="Sent">Sent</option>
-                              <option value="Seen">Seen</option>
-                              <option value="Part Paid">Part Paid</option>
-                              <option value="Paid">Paid</option>
-                              <option value="Overdue">Overdue</option>
-                              <option value="Cancelled">Cancelled</option>
-                            </>
-                          )}
-                        </select>
+                  {/* CARD 2: BILLED TO (CLIENT DETAILS + CANVASSER FIELD) */}
+                  <div className="bg-black/40 border border-white/10 rounded-xl p-4 flex flex-col justify-between h-full">
+                    <div className="space-y-2.5">
+                      <div className="border-b border-white/10 pb-1.5 flex items-center justify-between">
+                        <h3 className="text-xs font-black text-gray-300 uppercase tracking-wider border-b-2 border-dashed border-purple-400/40 inline-block pb-0.5">
+                          Billed To (Client's Details)
+                        </h3>
+                        <span className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" /> Master DB Connected
+                        </span>
                       </div>
 
-                      {isInvoiceType && (
+                      {/* Searchable School Dropdown */}
+                      <div className="relative" ref={schoolDropdownRef}>
+                        <label className="block text-[11px] font-bold text-gray-400 mb-1">Select Client / Institution *</label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            required
+                            value={schoolName}
+                            onChange={(e) => {
+                              setSchoolName(e.target.value);
+                              setShowSchoolDropdown(true);
+                            }}
+                            onFocus={() => {
+                              if (schoolName && schoolName.trim().length >= 2) {
+                                setShowSchoolDropdown(true);
+                              }
+                            }}
+                            placeholder="Search institution name in Master DB..."
+                            className="w-full px-3 py-1.5 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-bold focus:outline-none focus:border-amber-400 pr-8"
+                          />
+                          <Search className="w-3.5 h-3.5 text-gray-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        </div>
+
+                        {/* Autocomplete Dropdown */}
+                        {showSchoolDropdown && matchingSchools.length > 0 && (
+                          <div className="absolute left-0 right-0 top-full mt-1.5 bg-[#161722] border border-amber-500/40 rounded-2xl shadow-2xl z-[100] max-h-52 overflow-y-auto divide-y divide-white/5 backdrop-blur-xl">
+                            <div className="p-2 bg-amber-500/10 border-b border-white/5 flex items-center justify-between text-[10px] text-amber-300 font-bold px-3">
+                              <span>⚡ AUTOFILL CLIENT</span>
+                              <span className="text-gray-400 font-normal">Click to apply</span>
+                            </div>
+                            {matchingSchools.map(school => (
+                              <div
+                                key={school.id}
+                                onMouseDown={() => handleSelectMasterSchool(school)}
+                                className="p-2.5 px-3 hover:bg-white/10 cursor-pointer transition-colors text-xs flex justify-between items-center"
+                              >
+                                <div>
+                                  <div className="font-bold text-white uppercase">{school.school_name}</div>
+                                  <div className="text-[10px] text-gray-400">{school.district} • {school.area || school.block_or_cluster || ''}</div>
+                                </div>
+                                <span className="text-[10px] font-mono text-gray-500">{school.id}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Client Address & Contact Fields */}
+                      <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
-                          <label className="text-[11px] font-bold text-gray-300 block mb-1">
-                            Payment Status
-                          </label>
-                          <select
-                            value={docPaymentStatus}
-                            onChange={(e) => setDocPaymentStatus(e.target.value)}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-400/80 cursor-pointer"
-                          >
-                            <option value="Unpaid">Unpaid</option>
-                            <option value="Part Paid">Part Paid</option>
-                            <option value="Paid">Paid</option>
-                            <option value="Overdue">Overdue</option>
-                          </select>
+                          <input
+                            type="text"
+                            value={contactPerson}
+                            onChange={(e) => setContactPerson(e.target.value)}
+                            placeholder="Contact Person (Principal)"
+                            className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
+                          />
                         </div>
-                      )}
-                    </div>
-
-                    {isInvoiceType && (
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-[11px] font-bold text-gray-300">
-                            Paid Amount (₹)
-                          </label>
-                          <span className="text-[10px] text-gray-400">
-                            Outstanding: {formatINR(Math.max(0, grandTotal - (Number(docPaidAmount) || 0)))}
-                          </span>
+                        <div>
+                          <input
+                            type="text"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="Phone Number"
+                            className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] font-mono focus:outline-none focus:border-amber-400"
+                          />
                         </div>
-                        <input
-                          type="number"
-                          step="any"
-                          min="0"
-                          max={grandTotal}
-                          value={docPaidAmount}
-                          onChange={(e) => {
-                            const val = Number(e.target.value) || 0;
-                            setDocPaidAmount(val);
-                            if (val >= grandTotal && grandTotal > 0) {
-                              setDocPaymentStatus('Paid');
-                            } else if (val > 0) {
-                              setDocPaymentStatus('Part Paid');
-                            } else {
-                              setDocPaymentStatus('Unpaid');
-                            }
-                          }}
-                          className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-400/80"
-                          placeholder="0.00"
-                        />
                       </div>
-                    )}
 
-                    {/* Tags Chip Editor */}
-                    <div>
-                      <label className="text-[11px] font-bold text-gray-300 block mb-1">
-                        Tags &amp; Labels
-                      </label>
-                      <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                        {docTags.map((tag, tIdx) => (
-                          <span
-                            key={tIdx}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-[10px] font-bold text-amber-300"
-                          >
-                            {tag}
-                            <button
-                              type="button"
-                              onClick={() => setDocTags(prev => prev.filter((_, i) => i !== tIdx))}
-                              className="hover:text-rose-400 ml-0.5 cursor-pointer"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-2">
+                      <div className="text-xs">
                         <input
                           type="text"
-                          value={newTagInput}
-                          onChange={(e) => setNewTagInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              if (newTagInput.trim() && !docTags.includes(newTagInput.trim())) {
-                                setDocTags(prev => [...prev, newTagInput.trim()]);
-                                setNewTagInput('');
-                              }
-                            }
-                          }}
-                          placeholder="Add tag and press Enter..."
-                          className="flex-1 bg-black/40 border border-white/10 rounded-xl px-3 py-1 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/80"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          placeholder="Street / Area Address"
+                          className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
                         />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (newTagInput.trim() && !docTags.includes(newTagInput.trim())) {
-                              setDocTags(prev => [...prev, newTagInput.trim()]);
-                              setNewTagInput('');
-                            }
-                          }}
-                          className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          + Add
-                        </button>
+                      </div>
+                    </div>
+
+                    {/* Canvasser Field */}
+                    <div className="pt-2 mt-3 border-t border-white/10 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
+                          <UserCheck className="w-3.5 h-3.5" />
+                          <span>Canvasser (Credited for Team Leaderboard)*</span>
+                        </label>
+                        <span className="text-[9px] text-gray-400 bg-white/5 px-2 py-0.5 rounded-md border border-white/5">Team Commission Link</span>
+                      </div>
+
+                      <AestheticSelect
+                        value={String(canvasserId || '99')}
+                        onChange={handleCanvasserChange}
+                        options={canvasserOptions}
+                        size="sm"
+                        placeholder="Select assigned canvasser..."
+                      />
+
+                      <div className="text-[10px] text-gray-400 flex items-center gap-1.5 leading-tight pt-0.5">
+                        <span className="text-emerald-400 font-bold shrink-0">✓</span>
+                        <span>Assigned to <strong className="text-white">{canvasserName || 'Canvasser'}</strong>. Revenue & won orders will count toward their leaderboard score.</span>
                       </div>
                     </div>
                   </div>
 
                 </div>
 
+                {/* Tags & Labels Spanning Full Width of the Billing Container */}
+                <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider shrink-0">Tags &amp; Labels:</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {docTags.length === 0 && <span className="text-[10px] text-gray-500 italic">No tags added</span>}
+                      {docTags.map((tag, tIdx) => (
+                        <span
+                          key={tIdx}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-[10px] font-bold text-amber-300"
+                        >
+                          {tag}
+                          <button
+                            type="button"
+                            onClick={() => setDocTags(prev => prev.filter((_, i) => i !== tIdx))}
+                            className="hover:text-rose-400 ml-0.5 cursor-pointer text-xs"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newTagInput}
+                      onChange={(e) => setNewTagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (newTagInput.trim() && !docTags.includes(newTagInput.trim())) {
+                            setDocTags(prev => [...prev, newTagInput.trim()]);
+                            setNewTagInput('');
+                          }
+                        }
+                      }}
+                      placeholder="Add tag and press Enter..."
+                      className="w-48 bg-black/40 border border-white/10 rounded-xl px-3 py-1 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/80"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (newTagInput.trim() && !docTags.includes(newTagInput.trim())) {
+                          setDocTags(prev => [...prev, newTagInput.trim()]);
+                          setNewTagInput('');
+                        }
+                      }}
+                      className="px-2.5 py-1 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* ── 4. Refrens Style Currency & Column Toolbar ────────────────── */}
