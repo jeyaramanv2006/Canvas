@@ -649,17 +649,6 @@ export default function InvoiceDocumentModal({
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-[10px] text-gray-400 mt-0.5">
-                <span className={`inline-flex items-center gap-1 font-bold ${
-                  isQuoteType ? 'text-amber-400' : isProformaType ? 'text-purple-400' : 'text-blue-400'
-                }`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${
-                    isQuoteType ? 'bg-amber-400' : isProformaType ? 'bg-purple-400' : 'bg-blue-400'
-                  }`} /> Step 1: Add Details
-                </span>
-                <span>•</span>
-                <span>Step 2: Review & Save</span>
-              </div>
             </div>
           </div>
 
@@ -838,7 +827,6 @@ export default function InvoiceDocumentModal({
                   />
                   <div>
                     <div className="text-xs font-black text-white tracking-wide">MURUGAN ENTERPRISES</div>
-                    <div className="text-[10px] text-amber-400 font-bold">Apparel & Footwear Mfr.</div>
                     <div className="text-[9px] text-gray-400">Alwarkurichi, Tamil Nadu</div>
                   </div>
                 </div>
@@ -900,42 +888,39 @@ export default function InvoiceDocumentModal({
                     <label className="block text-[11px] font-bold text-gray-400 mb-1">
                       Document Status
                     </label>
-                    <select
+                    <AestheticSelect
                       value={docStatus}
-                      onChange={(e) => setDocStatus(e.target.value)}
-                      className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-bold focus:outline-none focus:border-amber-400 cursor-pointer"
-                    >
-                      {isQuoteType && (
-                        <>
-                          <option value="Draft">Draft</option>
-                          <option value="Sent">Sent</option>
-                          <option value="Seen">Seen</option>
-                          <option value="Accepted">Accepted</option>
-                          <option value="Declined">Declined</option>
-                        </>
-                      )}
-                      {isProformaType && (
-                        <>
-                          <option value="Draft">Draft</option>
-                          <option value="Sent">Sent</option>
-                          <option value="Seen">Seen</option>
-                          <option value="Advance Received">Advance Received</option>
-                          <option value="Converted">Converted</option>
-                          <option value="Cancelled">Cancelled</option>
-                        </>
-                      )}
-                      {isInvoiceType && (
-                        <>
-                          <option value="Draft">Draft</option>
-                          <option value="Sent">Sent</option>
-                          <option value="Seen">Seen</option>
-                          <option value="Part Paid">Part Paid</option>
-                          <option value="Paid">Paid</option>
-                          <option value="Overdue">Overdue</option>
-                          <option value="Cancelled">Cancelled</option>
-                        </>
-                      )}
-                    </select>
+                      onChange={(val) => setDocStatus(val)}
+                      size="sm"
+                      options={
+                        isQuoteType
+                          ? [
+                              { value: 'Draft', label: 'Draft' },
+                              { value: 'Sent', label: 'Sent' },
+                              { value: 'Seen', label: 'Seen' },
+                              { value: 'Accepted', label: 'Accepted' },
+                              { value: 'Declined', label: 'Declined' }
+                            ]
+                          : isProformaType
+                          ? [
+                              { value: 'Draft', label: 'Draft' },
+                              { value: 'Sent', label: 'Sent' },
+                              { value: 'Seen', label: 'Seen' },
+                              { value: 'Advance Received', label: 'Advance Received' },
+                              { value: 'Converted', label: 'Converted' },
+                              { value: 'Cancelled', label: 'Cancelled' }
+                            ]
+                          : [
+                              { value: 'Draft', label: 'Draft' },
+                              { value: 'Sent', label: 'Sent' },
+                              { value: 'Seen', label: 'Seen' },
+                              { value: 'Part Paid', label: 'Part Paid' },
+                              { value: 'Paid', label: 'Paid' },
+                              { value: 'Overdue', label: 'Overdue' },
+                              { value: 'Cancelled', label: 'Cancelled' }
+                            ]
+                      }
+                    />
                     <span className="text-[9px] text-gray-500 mt-0.5 block">
                       Current workflow state
                     </span>
@@ -949,16 +934,17 @@ export default function InvoiceDocumentModal({
                       <label className="block text-[11px] font-bold text-gray-400 mb-1">
                         Payment Status
                       </label>
-                      <select
+                      <AestheticSelect
                         value={docPaymentStatus}
-                        onChange={(e) => setDocPaymentStatus(e.target.value)}
-                        className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-bold focus:outline-none focus:border-emerald-400 cursor-pointer"
-                      >
-                        <option value="Unpaid">Unpaid</option>
-                        <option value="Part Paid">Part Paid</option>
-                        <option value="Paid">Paid</option>
-                        <option value="Overdue">Overdue</option>
-                      </select>
+                        onChange={(val) => setDocPaymentStatus(val)}
+                        size="sm"
+                        options={[
+                          { value: 'Unpaid', label: 'Unpaid' },
+                          { value: 'Part Paid', label: 'Part Paid' },
+                          { value: 'Paid', label: 'Paid' },
+                          { value: 'Overdue', label: 'Overdue' }
+                        ]}
+                      />
                     </div>
 
                     <div>
@@ -1031,10 +1017,7 @@ export default function InvoiceDocumentModal({
                       </div>
                     </div>
 
-                    <div className="pt-3 mt-4 border-t border-white/10 flex items-center justify-between text-[10px] text-gray-400">
-                      <span className="inline-flex items-center gap-1.5 text-emerald-400 font-bold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Verified Business Entity
-                      </span>
+                    <div className="pt-3 mt-4 border-t border-white/10 flex items-center justify-end text-[10px] text-gray-400">
                       <span className="font-mono text-gray-500">State Code: 33 (TN)</span>
                     </div>
                   </div>
@@ -1046,9 +1029,6 @@ export default function InvoiceDocumentModal({
                         <h3 className="text-xs font-black text-gray-300 uppercase tracking-wider border-b-2 border-dashed border-purple-400/40 inline-block pb-0.5">
                           Billed To (Client's Details)
                         </h3>
-                        <span className="text-[10px] text-amber-400 font-bold flex items-center gap-1">
-                          <Sparkles className="w-3 h-3" /> Master DB Connected
-                        </span>
                       </div>
 
                       {/* Searchable School Dropdown */}
@@ -1136,7 +1116,7 @@ export default function InvoiceDocumentModal({
                       <div className="flex items-center justify-between">
                         <label className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5">
                           <UserCheck className="w-3.5 h-3.5" />
-                          <span>Canvasser (Credited for Team Leaderboard)*</span>
+                          <span>Canvasser</span>
                         </label>
                         <span className="text-[9px] text-gray-400 bg-white/5 px-2 py-0.5 rounded-md border border-white/5">Team Commission Link</span>
                       </div>
@@ -1151,7 +1131,7 @@ export default function InvoiceDocumentModal({
 
                       <div className="text-[10px] text-gray-400 flex items-center gap-1.5 leading-tight pt-0.5">
                         <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                        <span>Assigned to <strong className="text-white">{canvasserName || 'Canvasser'}</strong>. Revenue & won orders will count toward their leaderboard score.</span>
+                        <span>Assigned to <strong className="text-white">{canvasserName || 'Canvasser'}</strong>.</span>
                       </div>
                     </div>
                   </div>
@@ -1262,7 +1242,7 @@ export default function InvoiceDocumentModal({
                               type="text"
                               value={item.name}
                               onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
-                              placeholder="e.g. Socks (Combed Cotton)"
+                              placeholder="e.g. Socks"
                               className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-xs font-bold focus:outline-none focus:border-amber-400"
                             />
                           </td>
@@ -1285,16 +1265,62 @@ export default function InvoiceDocumentModal({
                             />
                           </td>
                           <td className="py-2 px-1">
-                            <select
-                              value={item.gst_rate}
-                              onChange={(e) => handleItemChange(idx, 'gst_rate', Number(e.target.value))}
-                              className="w-full px-1 py-1 bg-black/60 hover:bg-black/80 border border-white/10 hover:border-white/20 rounded-lg text-white text-center text-xs focus:outline-none focus:border-amber-400 cursor-pointer transition-colors"
-                            >
-                              <option value="0" className="bg-[#101118] text-white">0%</option>
-                              <option value="5" className="bg-[#101118] text-white">5%</option>
-                              <option value="12" className="bg-[#101118] text-white">12%</option>
-                              <option value="18" className="bg-[#101118] text-white">18%</option>
-                            </select>
+                            {(item.isCustomGst || ![0, 5, 12, 18, 28].includes(Number(item.gst_rate))) ? (
+                              <div className="flex items-center gap-0.5 bg-black/60 border border-amber-400/50 rounded-lg px-1 py-0.5">
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  max="100"
+                                  value={item.gst_rate}
+                                  onChange={(e) => handleItemChange(idx, 'gst_rate', Number(e.target.value))}
+                                  className="w-full bg-transparent text-white text-center text-xs font-mono focus:outline-none min-w-[32px]"
+                                  placeholder="%"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setItems(prev => {
+                                      const updated = [...prev];
+                                      updated[idx] = { ...updated[idx], isCustomGst: false, gst_rate: 5 };
+                                      return updated;
+                                    });
+                                  }}
+                                  title="Back to GST presets"
+                                  className="text-gray-400 hover:text-white text-[10px] px-0.5 cursor-pointer shrink-0"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ) : (
+                              <AestheticSelect
+                                value={String(item.gst_rate)}
+                                onChange={(val) => {
+                                  if (val === 'custom') {
+                                    setItems(prev => {
+                                      const updated = [...prev];
+                                      updated[idx] = { ...updated[idx], isCustomGst: true };
+                                      return updated;
+                                    });
+                                  } else {
+                                    setItems(prev => {
+                                      const updated = [...prev];
+                                      updated[idx] = { ...updated[idx], isCustomGst: false, gst_rate: Number(val) };
+                                      return updated;
+                                    });
+                                  }
+                                }}
+                                size="sm"
+                                options={[
+                                  { value: '0', label: '0%' },
+                                  { value: '5', label: '5%' },
+                                  { value: '12', label: '12%' },
+                                  { value: '18', label: '18%' },
+                                  { value: '28', label: '28%' },
+                                  { value: 'custom', label: 'Custom %' }
+                                ]}
+                              />
+                            )}
                           </td>
                           <td className="py-2 px-1">
                             <input
@@ -1306,18 +1332,19 @@ export default function InvoiceDocumentModal({
                             />
                           </td>
                           <td className="py-2 px-1">
-                            <select
+                            <AestheticSelect
                               value={item.unit}
-                              onChange={(e) => handleItemChange(idx, 'unit', e.target.value)}
-                              className="w-full px-1 py-1 bg-black/60 hover:bg-black/80 border border-white/10 hover:border-white/20 rounded-lg text-white text-center text-xs focus:outline-none focus:border-amber-400 cursor-pointer transition-colors"
-                            >
-                              <option value="prs" className="bg-[#101118] text-white">prs</option>
-                              <option value="pcs" className="bg-[#101118] text-white">pcs</option>
-                              <option value="box" className="bg-[#101118] text-white">box</option>
-                              <option value="set" className="bg-[#101118] text-white">set</option>
-                              <option value="mtr" className="bg-[#101118] text-white">mtr</option>
-                              <option value="units" className="bg-[#101118] text-white">units</option>
-                            </select>
+                              onChange={(val) => handleItemChange(idx, 'unit', val)}
+                              size="sm"
+                              options={[
+                                { value: 'prs', label: 'prs' },
+                                { value: 'pcs', label: 'pcs' },
+                                { value: 'box', label: 'box' },
+                                { value: 'set', label: 'set' },
+                                { value: 'mtr', label: 'mtr' },
+                                { value: 'units', label: 'units' }
+                              ]}
+                            />
                           </td>
                           <td className="py-2 px-1">
                             <input
