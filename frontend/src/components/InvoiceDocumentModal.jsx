@@ -119,6 +119,8 @@ export default function InvoiceDocumentModal({
   const [extraCharges, setExtraCharges] = useState(0);
   const [deliveryCharges, setDeliveryCharges] = useState(0);
   const [discountAmount, setDiscountAmount] = useState(0);
+  const [showSizeColumn, setShowSizeColumn] = useState(false);
+  const [supplyTypeOverride, setSupplyTypeOverride] = useState(null); // null = auto from district, 'intra' | 'inter'
 
   // Canvasser Attribution (Credited on Leaderboard)
   const [canvasserId, setCanvasserId] = useState('');
@@ -277,15 +279,17 @@ export default function InvoiceDocumentModal({
 
         // Normalizing items
         if (data.items && Array.isArray(data.items) && data.items.length > 0) {
-          setItems(data.items.map(i => ({
+          const normalizedItems = data.items.map(i => ({
             name: i.name || i.item_name || i.product || (i.description ? `${i.product ? i.product + ' ' : ''}${i.description}` : 'Custom Product'),
             size: i.size || i['items.SIZE'] || i['items.Size'] || '-',
             hsn: i.hsn || i.hsn_code || '611595',
-            gst_rate: Number(i.gst_rate !== undefined ? i.gst_rate : 5),
+            gst_rate: [0, 5, 12, 18, 28].includes(Number(i.gst_rate)) ? Number(i.gst_rate) : 5,
             quantity: Number(i.quantity || i.qty || 1),
             unit: i.unit || 'prs',
             unit_rate: Number(i.unit_rate || i.rate || 0)
-          })));
+          }));
+          setItems(normalizedItems);
+          setShowSizeColumn(normalizedItems.some(it => it.size && it.size.trim() !== '' && it.size.trim() !== '-'));
         } else if (data.product_interests) {
           const interests = typeof data.product_interests === 'string'
             ? data.product_interests.split(',').map(s => s.trim())
@@ -343,35 +347,86 @@ export default function InvoiceDocumentModal({
     return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
-  // Item Calculations
+  const round2 = (val) => Math.round(((Number(val) || 0) + Number.EPSILON) * 100) / 100;
+  const VALID_GST_SLABS = [0, 0.25, 3, 5, 12, 18, 28];
+
+  // Intra-state (Tamil Nadu - 33) vs Inter-state (IGST)
+  const isInterState = useMemo(() => {
+    if (supplyTypeOverride === 'inter') return true;
+    if (supplyTypeOverride === 'intra') return false;
+    if (!district || !district.trim()) return false;
+    return !/tamil\s*nadu|\btn\b|\b33\b/i.test(district);
+  }, [district, supplyTypeOverride]);
+
+  // Item Calculations (Phase 1 & 2: Sanitize, Validate, & Independent round2 per row)
   const calculatedItems = items.map(item => {
-    const qty = Number(item.quantity) || 0;
-    const rate = Number(item.unit_rate) || 0;
-    const amount = qty * rate;
-    const gstRate = Number(item.gst_rate) || 0;
-    const cgst = (amount * (gstRate / 2)) / 100;
-    const sgst = (amount * (gstRate / 2)) / 100;
-    const total = amount + cgst + sgst;
+    const qty = Math.max(0, Number(item.quantity) || 0);
+    const rate = Math.max(0, Number(item.unit_rate) || 0);
+    const amount = round2(qty * rate);
+    const rawGst = Number(item.gst_rate);
+    const gstRate = VALID_GST_SLABS.includes(rawGst) ? rawGst : 5;
+    const cgst = isInterState ? 0 : round2((amount * (gstRate / 2)) / 100);
+    const sgst = isInterState ? 0 : round2((amount * (gstRate / 2)) / 100);
+    const igst = isInterState ? round2((amount * gstRate) / 100) : 0;
+    const total = round2(amount + cgst + sgst + igst);
     return {
       ...item,
+      quantity: qty,
+      unit_rate: rate,
+      gst_rate: gstRate,
       amount,
       cgst,
       sgst,
+      igst,
       total
     };
   });
 
-  const subtotal = calculatedItems.reduce((sum, item) => sum + item.amount, 0);
-  const totalCgst = calculatedItems.reduce((sum, item) => sum + item.cgst, 0);
-  const totalSgst = calculatedItems.reduce((sum, item) => sum + item.sgst, 0);
-  const parsedExtra = Number(extraCharges) || 0;
-  const parsedDelivery = Number(deliveryCharges) || 0;
-  const parsedDiscount = Number(discountAmount) || 0;
+  const subtotal = round2(calculatedItems.reduce((sum, item) => sum + item.amount, 0));
+  const parsedDiscount = Math.min(Math.max(0, Number(discountAmount) || 0), subtotal);
+  const parsedExtra = Math.max(0, Number(extraCharges) || 0);
+  const parsedDelivery = Math.max(0, Number(deliveryCharges) || 0);
 
-  const rawGrandTotal = subtotal + totalCgst + totalSgst + parsedExtra + parsedDelivery - parsedDiscount;
+  // Phase 3: Invoice-Level Adjustments (GST calculated after Discount & Extra/Delivery Charges)
+  const taxableAmount = round2(Math.max(0, subtotal - parsedDiscount + parsedExtra + parsedDelivery));
+  const additionalCharges = round2(parsedExtra + parsedDelivery);
+
+  // Allocate invoice-level discount proportionally across items before computing rounded CGST/SGST/IGST
+  let remainingDiscount = parsedDiscount;
+  const netItemTaxes = calculatedItems.map((item, idx) => {
+    let allocatedDiscount = 0;
+    if (parsedDiscount > 0 && subtotal > 0) {
+      allocatedDiscount = idx === calculatedItems.length - 1
+        ? round2(remainingDiscount)
+        : round2((parsedDiscount * item.amount) / subtotal);
+      allocatedDiscount = Math.min(allocatedDiscount, item.amount);
+      remainingDiscount = round2(remainingDiscount - allocatedDiscount);
+    }
+    const netBase = round2(Math.max(0, item.amount - allocatedDiscount));
+    const gstRate = item.gst_rate;
+    const cgst = isInterState ? 0 : round2((netBase * (gstRate / 2)) / 100);
+    const sgst = isInterState ? 0 : round2((netBase * (gstRate / 2)) / 100);
+    const igst = isInterState ? round2((netBase * gstRate) / 100) : 0;
+    return { cgst, sgst, igst };
+  });
+
+  const highestItemGst = calculatedItems.reduce((max, item) => Math.max(max, Number(item.gst_rate) || 0), 0);
+  const serviceGstRate = highestItemGst > 0 ? highestItemGst : 18;
+  const chargesCgst = isInterState ? 0 : round2((additionalCharges * (serviceGstRate / 2)) / 100);
+  const chargesSgst = isInterState ? 0 : round2((additionalCharges * (serviceGstRate / 2)) / 100);
+  const chargesIgst = isInterState ? round2((additionalCharges * serviceGstRate) / 100) : 0;
+
+  // Phase 4: Sum independently rounded CGST, SGST, IGST so displayed numbers always sum to Grand Total
+  const totalCgst = round2(netItemTaxes.reduce((sum, t) => sum + t.cgst, 0) + chargesCgst);
+  const totalSgst = round2(netItemTaxes.reduce((sum, t) => sum + t.sgst, 0) + chargesSgst);
+  const totalIgst = round2(netItemTaxes.reduce((sum, t) => sum + t.igst, 0) + chargesIgst);
+  const totalTax = round2(totalCgst + totalSgst + totalIgst);
+  const hasGstOverride = calculatedItems.some(item => Number(item.gst_rate) !== 5);
+
+  const rawGrandTotal = round2(taxableAmount + totalCgst + totalSgst + totalIgst);
   const grandTotal = Math.max(0, Math.round(rawGrandTotal));
-  const roundUpVal = grandTotal - rawGrandTotal;
-  const roundUpFormatted = (roundUpVal >= 0 ? roundUpVal : -roundUpVal).toFixed(2);
+  const roundUpVal = round2(grandTotal - rawGrandTotal);
+  const roundUpFormatted = Math.abs(roundUpVal).toFixed(2);
 
   // Line Item Handlers
   const handleAddItem = () => {
@@ -464,16 +519,18 @@ export default function InvoiceDocumentModal({
         [isQuoteType ? 'valid_until' : 'due_date']: dueDate,
         due_date: dueDate,
         country_of_supply: "India",
-        place_of_supply: "Tamil Nadu (33)",
+        place_of_supply: isInterState ? (district || "Inter-State") : "Tamil Nadu (33)",
         items: calculatedItems,
         subtotal: subtotal,
-        tax_amount: totalCgst + totalSgst,
+        taxable_amount: taxableAmount,
+        tax_amount: totalTax,
         total_cgst: totalCgst,
         total_sgst: totalSgst,
+        total_igst: totalIgst,
         extra_charges: parsedExtra,
         delivery_charges: parsedDelivery,
         discount_amount: parsedDiscount,
-        round_up: Number(roundUpFormatted),
+        round_up: Number(roundUpVal.toFixed(2)),
         grand_total: grandTotal,
         canvasser_id: canvasserId ? Number(canvasserId) : (currentUser?.id || 99),
         canvasser_name: canvasserName || currentUser?.name || 'Refrens Import',
@@ -1196,11 +1253,48 @@ export default function InvoiceDocumentModal({
 
               {/* ── 4. Refrens Style Currency & Column Toolbar ────────────────── */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-white/[0.02] border border-white/5 px-4 py-2 rounded-2xl text-xs">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1.5 text-gray-400 font-bold text-[11px]">
                     <Percent className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Default GST Rate: <strong className="text-white">5% (CGST 2.5% + SGST 2.5%)</strong></span>
+                    <span>
+                      Default GST Rate:{' '}
+                      <strong className="text-white">
+                        {hasGstOverride
+                          ? '5% (Overridden per item)'
+                          : isInterState
+                            ? '5% (IGST 5%)'
+                            : '5% (CGST 2.5% + SGST 2.5%)'}
+                      </strong>
+                    </span>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSupplyTypeOverride(prev => (prev === 'inter' || (prev === null && isInterState)) ? 'intra' : 'inter')}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer",
+                      isInterState
+                        ? "bg-purple-500/15 border-purple-400/40 text-purple-300"
+                        : "bg-emerald-500/10 border-emerald-400/30 text-emerald-300"
+                    )}
+                    title="Click to toggle Intra-State (CGST+SGST) vs Inter-State (IGST)"
+                  >
+                    {isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowSizeColumn(prev => !prev)}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer",
+                      showSizeColumn
+                        ? "bg-amber-400/15 border-amber-400/40 text-amber-300"
+                        : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
+                    )}
+                    title="Toggle Size column for apparel vs non-apparel items"
+                  >
+                    {showSizeColumn ? 'Hide Size Col' : '+ Show Size Col'}
+                  </button>
                 </div>
                 <div className="flex items-center gap-2 text-gray-400 text-[11px]">
                   <span>Currency:</span>
@@ -1218,21 +1312,29 @@ export default function InvoiceDocumentModal({
                       <tr className="bg-gradient-to-r from-purple-900/60 to-indigo-900/60 text-white font-black uppercase text-[10px] tracking-wider border-b border-white/10">
                         <th className="py-2.5 px-2 text-center w-8">#</th>
                         <th className="py-2.5 px-3 min-w-[180px]">Item Name / SKU Id</th>
-                        <th className="py-2.5 px-2 w-16 text-center">Size</th>
+                        {showSizeColumn && <th className="py-2.5 px-2 w-16 text-center">Size</th>}
                         <th className="py-2.5 px-2 w-20 text-center">HSN/SAC</th>
-                        <th className="py-2.5 px-2 w-16 text-center">GST %</th>
+                        <th className="py-2.5 px-2 w-20 text-center">GST %</th>
                         <th className="py-2.5 px-2 w-16 text-center">Qty</th>
                         <th className="py-2.5 px-2 w-16 text-center">Unit</th>
                         <th className="py-2.5 px-2 w-20 text-right">Rate (₹)</th>
-                        <th className="py-2.5 px-2 w-20 text-right">Amount (₹)</th>
-                        <th className="py-2.5 px-2 w-16 text-right">CGST</th>
-                        <th className="py-2.5 px-2 w-16 text-right">SGST</th>
+                        <th className="py-2.5 px-2 w-24 text-right">Amount (₹)</th>
+                        {isInterState ? (
+                          <th className="py-2.5 px-2 w-24 text-right">IGST</th>
+                        ) : (
+                          <>
+                            <th className="py-2.5 px-2 w-20 text-right">CGST</th>
+                            <th className="py-2.5 px-2 w-20 text-right">SGST</th>
+                          </>
+                        )}
                         <th className="py-2.5 px-2 w-24 text-right">Total (₹)</th>
                         <th className="py-2.5 px-2 w-8 text-center"></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5 bg-black/20">
-                      {calculatedItems.map((item, idx) => (
+                      {calculatedItems.map((item, idx) => {
+                        const gstRate = Number(item.gst_rate) || 0;
+                        return (
                         <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
                           <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-[11px] font-bold">
                             {idx + 1}.
@@ -1246,15 +1348,17 @@ export default function InvoiceDocumentModal({
                               className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-xs font-bold focus:outline-none focus:border-amber-400"
                             />
                           </td>
-                          <td className="py-2 px-1">
-                            <input
-                              type="text"
-                              value={item.size}
-                              onChange={(e) => handleItemChange(idx, 'size', e.target.value)}
-                              placeholder="-"
-                              className="w-full px-1.5 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono focus:outline-none focus:border-amber-400"
-                            />
-                          </td>
+                          {showSizeColumn && (
+                            <td className="py-2 px-1">
+                              <input
+                                type="text"
+                                value={item.size}
+                                onChange={(e) => handleItemChange(idx, 'size', e.target.value)}
+                                placeholder="-"
+                                className="w-full px-1.5 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono focus:outline-none focus:border-amber-400"
+                              />
+                            </td>
+                          )}
                           <td className="py-2 px-1">
                             <input
                               type="text"
@@ -1265,62 +1369,18 @@ export default function InvoiceDocumentModal({
                             />
                           </td>
                           <td className="py-2 px-1">
-                            {(item.isCustomGst || ![0, 5, 12, 18, 28].includes(Number(item.gst_rate))) ? (
-                              <div className="flex items-center gap-0.5 bg-black/60 border border-amber-400/50 rounded-lg px-1 py-0.5">
-                                <input
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                  max="100"
-                                  value={item.gst_rate}
-                                  onChange={(e) => handleItemChange(idx, 'gst_rate', Number(e.target.value))}
-                                  className="w-full bg-transparent text-white text-center text-xs font-mono focus:outline-none min-w-[32px]"
-                                  placeholder="%"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setItems(prev => {
-                                      const updated = [...prev];
-                                      updated[idx] = { ...updated[idx], isCustomGst: false, gst_rate: 5 };
-                                      return updated;
-                                    });
-                                  }}
-                                  title="Back to GST presets"
-                                  className="text-gray-400 hover:text-white text-[10px] px-0.5 cursor-pointer shrink-0"
-                                >
-                                  ×
-                                </button>
-                              </div>
-                            ) : (
-                              <AestheticSelect
-                                value={String(item.gst_rate)}
-                                onChange={(val) => {
-                                  if (val === 'custom') {
-                                    setItems(prev => {
-                                      const updated = [...prev];
-                                      updated[idx] = { ...updated[idx], isCustomGst: true };
-                                      return updated;
-                                    });
-                                  } else {
-                                    setItems(prev => {
-                                      const updated = [...prev];
-                                      updated[idx] = { ...updated[idx], isCustomGst: false, gst_rate: Number(val) };
-                                      return updated;
-                                    });
-                                  }
-                                }}
-                                size="sm"
-                                options={[
-                                  { value: '0', label: '0%' },
-                                  { value: '5', label: '5%' },
-                                  { value: '12', label: '12%' },
-                                  { value: '18', label: '18%' },
-                                  { value: '28', label: '28%' },
-                                  { value: 'custom', label: 'Custom %' }
-                                ]}
-                              />
-                            )}
+                            <AestheticSelect
+                              value={String([0, 5, 12, 18, 28].includes(gstRate) ? gstRate : 5)}
+                              onChange={(val) => handleItemChange(idx, 'gst_rate', Number(val))}
+                              size="sm"
+                              options={[
+                                { value: '0', label: '0%' },
+                                { value: '5', label: '5%' },
+                                { value: '12', label: '12%' },
+                                { value: '18', label: '18%' },
+                                { value: '28', label: '28%' }
+                              ]}
+                            />
                           </td>
                           <td className="py-2 px-1">
                             <input
@@ -1328,7 +1388,7 @@ export default function InvoiceDocumentModal({
                               min="1"
                               value={item.quantity}
                               onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
-                              className="w-full px-1 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono font-bold focus:outline-none focus:border-amber-400"
+                              className="w-full px-1 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono tabular-nums font-bold focus:outline-none focus:border-amber-400"
                             />
                           </td>
                           <td className="py-2 px-1">
@@ -1352,20 +1412,31 @@ export default function InvoiceDocumentModal({
                               step="0.01"
                               value={item.unit_rate}
                               onChange={(e) => handleItemChange(idx, 'unit_rate', Number(e.target.value))}
-                              className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-right text-xs font-mono font-bold focus:outline-none focus:border-amber-400"
+                              className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-right text-xs font-mono tabular-nums font-bold focus:outline-none focus:border-amber-400"
                             />
                           </td>
-                          <td className="py-2.5 px-2 text-right font-mono text-gray-300 text-xs">
-                            ₹{item.amount.toFixed(2)}
+                          <td className="py-2.5 px-2 text-right font-mono tabular-nums text-gray-300 text-xs">
+                            {formatINR(item.amount)}
                           </td>
-                          <td className="py-2.5 px-2 text-right font-mono text-gray-400 text-[11px]">
-                            ₹{item.cgst.toFixed(2)}
-                          </td>
-                          <td className="py-2.5 px-2 text-right font-mono text-gray-400 text-[11px]">
-                            ₹{item.sgst.toFixed(2)}
-                          </td>
-                          <td className="py-2.5 px-2 text-right font-mono font-black text-amber-300 text-xs">
-                            ₹{item.total.toFixed(2)}
+                          {isInterState ? (
+                            <td className="py-2 px-2 text-right font-mono tabular-nums text-gray-300 text-[11px]">
+                              <div>{formatINR(item.igst)}</div>
+                              <div className="text-[9px] text-gray-500">{gstRate}%</div>
+                            </td>
+                          ) : (
+                            <>
+                              <td className="py-2 px-2 text-right font-mono tabular-nums text-gray-300 text-[11px]">
+                                <div>{formatINR(item.cgst)}</div>
+                                <div className="text-[9px] text-gray-500">{(gstRate / 2)}%</div>
+                              </td>
+                              <td className="py-2 px-2 text-right font-mono tabular-nums text-gray-300 text-[11px]">
+                                <div>{formatINR(item.sgst)}</div>
+                                <div className="text-[9px] text-gray-500">{(gstRate / 2)}%</div>
+                              </td>
+                            </>
+                          )}
+                          <td className="py-2.5 px-2 text-right font-mono tabular-nums font-black text-amber-300 text-xs">
+                            {formatINR(item.total)}
                           </td>
                           <td className="py-2.5 px-2 text-center">
                             <button
@@ -1379,7 +1450,8 @@ export default function InvoiceDocumentModal({
                             </button>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1474,62 +1546,98 @@ export default function InvoiceDocumentModal({
                 {/* RIGHT COLUMN: FINANCIAL TOTALS BREAKDOWN (5 cols) */}
                 <div className="md:col-span-5 bg-black/40 border border-white/10 rounded-2xl p-5 space-y-3.5 flex flex-col justify-between">
                   <div className="space-y-2.5 text-xs">
+                    {/* 1. Items Subtotal (Before Tax) */}
                     <div className="flex justify-between items-center text-gray-400">
-                      <span>Amount (Subtotal)</span>
-                      <span className="font-mono font-bold text-white text-sm">{formatINR(subtotal)}</span>
+                      <span>Items Subtotal (Before Tax)</span>
+                      <span className="font-mono tabular-nums font-bold text-white text-sm text-right">{formatINR(subtotal)}</span>
                     </div>
 
-                    <div className="flex justify-between items-center text-gray-400 text-[11px]">
-                      <span>GST Breakdown</span>
-                      <span className="font-mono text-gray-300">CGST {formatINR(totalCgst)} + SGST {formatINR(totalSgst)}</span>
+                    {/* 2. Discounts (- ₹) */}
+                    <div className="flex justify-between items-center text-gray-400 pt-1.5 border-t border-white/5">
+                      <span>Discounts (- ₹)</span>
+                      <div className="flex items-center gap-1.5 bg-black/80 border border-white/10 rounded-lg px-2 py-1 focus-within:border-emerald-400">
+                        <span className="text-emerald-400 font-mono font-bold text-xs select-none">-</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={discountAmount}
+                          onChange={(e) => setDiscountAmount(e.target.value)}
+                          placeholder="0"
+                          className="w-24 bg-transparent text-right font-mono tabular-nums text-emerald-400 font-bold focus:outline-none text-xs"
+                        />
+                      </div>
                     </div>
 
-                    <div className="flex justify-between items-center text-gray-400 pt-1 border-t border-white/5">
-                      <span>Discounts (₹)</span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={discountAmount}
-                        onChange={(e) => setDiscountAmount(e.target.value)}
-                        placeholder="0"
-                        className="w-28 px-2 py-1 bg-black/80 border border-white/10 rounded-lg text-right font-mono text-emerald-400 font-bold focus:outline-none focus:border-emerald-400 text-xs"
-                      />
-                    </div>
-
+                    {/* 3. Extra / Packing Charges (+ ₹) */}
                     <div className="flex justify-between items-center text-gray-400">
-                      <span>Extra Charges (₹)</span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={extraCharges}
-                        onChange={(e) => setExtraCharges(e.target.value)}
-                        placeholder="0"
-                        className="w-28 px-2 py-1 bg-black/80 border border-white/10 rounded-lg text-right font-mono text-white focus:outline-none focus:border-amber-400 text-xs"
-                      />
+                      <span>Extra / Packing Charges (+ ₹)</span>
+                      <div className="flex items-center gap-1.5 bg-black/80 border border-white/10 rounded-lg px-2 py-1 focus-within:border-amber-400">
+                        <span className="text-amber-400 font-mono font-bold text-xs select-none">+</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={extraCharges}
+                          onChange={(e) => setExtraCharges(e.target.value)}
+                          placeholder="0"
+                          className="w-24 bg-transparent text-right font-mono tabular-nums text-white focus:outline-none text-xs"
+                        />
+                      </div>
                     </div>
 
+                    {/* 4. Delivery Charges (+ ₹) */}
                     <div className="flex justify-between items-center text-gray-400">
-                      <span>Delivery Charges (₹)</span>
-                      <input
-                        type="number"
-                        min="0"
-                        value={deliveryCharges}
-                        onChange={(e) => setDeliveryCharges(e.target.value)}
-                        placeholder="0"
-                        className="w-28 px-2 py-1 bg-black/80 border border-white/10 rounded-lg text-right font-mono text-white focus:outline-none focus:border-amber-400 text-xs"
-                      />
+                      <span>Delivery Charges (+ ₹)</span>
+                      <div className="flex items-center gap-1.5 bg-black/80 border border-white/10 rounded-lg px-2 py-1 focus-within:border-amber-400">
+                        <span className="text-amber-400 font-mono font-bold text-xs select-none">+</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={deliveryCharges}
+                          onChange={(e) => setDeliveryCharges(e.target.value)}
+                          placeholder="0"
+                          className="w-24 bg-transparent text-right font-mono tabular-nums text-white focus:outline-none text-xs"
+                        />
+                      </div>
                     </div>
 
-                    <div className="flex justify-between items-center text-gray-400 text-[10px]">
-                      <span>Round Up / Adjustment</span>
-                      <span className="font-mono text-gray-400">{roundUpVal < 0 ? `-₹${roundUpFormatted}` : `₹${roundUpFormatted}`}</span>
+                    {/* 5. Taxable Amount (Bold Divider Line) */}
+                    <div className="flex justify-between items-center pt-2.5 pb-1 border-t-2 border-white/15 text-white font-bold">
+                      <span>Taxable Amount</span>
+                      <span className="font-mono tabular-nums text-sm text-right">{formatINR(taxableAmount)}</span>
                     </div>
 
-                    {/* BIG TOTAL BOX */}
+                    {/* 6 & 7. CGST + SGST (or IGST for Inter-State) */}
+                    {isInterState ? (
+                      <div className="flex justify-between items-center text-gray-300 text-xs">
+                        <span>IGST</span>
+                        <span className="font-mono tabular-nums text-right">{formatINR(totalIgst)}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex justify-between items-center text-gray-300 text-xs">
+                          <span>CGST</span>
+                          <span className="font-mono tabular-nums text-right">{formatINR(totalCgst)}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-gray-300 text-xs">
+                          <span>SGST</span>
+                          <span className="font-mono tabular-nums text-right">{formatINR(totalSgst)}</span>
+                        </div>
+                      </>
+                    )}
+
+                    {/* 8. Round Off */}
+                    <div className="flex justify-between items-center text-gray-400 text-xs pt-1 border-t border-white/5">
+                      <span>Round Off</span>
+                      <span className="font-mono tabular-nums text-gray-300 text-right">
+                        {roundUpVal < 0 ? `- ₹${roundUpFormatted}` : `+ ₹${roundUpFormatted}`}
+                      </span>
+                    </div>
+
+                    {/* 9. TOTAL (INR) */}
                     <div className="pt-3 border-t border-white/15">
                       <div className="flex justify-between items-center bg-gradient-to-r from-amber-400/10 to-yellow-500/10 border-2 border-amber-400/40 p-3.5 rounded-2xl shadow-inner">
                         <span className="font-black text-xs text-amber-300 uppercase tracking-wider">Total (INR)</span>
-                        <span className="text-xl sm:text-2xl font-black text-amber-400 font-mono tracking-tight">
+                        <span className="text-xl sm:text-2xl font-black text-amber-400 font-mono tabular-nums tracking-tight text-right">
                           {formatINR(grandTotal)}
                         </span>
                       </div>
@@ -1658,7 +1766,7 @@ export default function InvoiceDocumentModal({
                     <tr className="bg-slate-100 text-[#0f172a] font-semibold border-b border-slate-300">
                       <th className="py-2 px-2 text-center w-8 border-r border-slate-300">#</th>
                       <th className="py-2 px-3 border-r border-slate-300">Item Name</th>
-                      <th className="py-2 px-2 text-center w-16 border-r border-slate-300">Size</th>
+                      {showSizeColumn && <th className="py-2 px-2 text-center w-16 border-r border-slate-300">Size</th>}
                       <th className="py-2 px-2 text-center w-16 border-r border-slate-300">HSN</th>
                       <th className="py-2 px-2 text-center w-14 border-r border-slate-300">GST %</th>
                       <th className="py-2 px-2 text-center w-14 border-r border-slate-300">Qty</th>
@@ -1672,13 +1780,13 @@ export default function InvoiceDocumentModal({
                       <tr key={idx}>
                         <td className="py-2 px-2 text-center border-r border-slate-300 text-slate-500 font-mono">{idx + 1}</td>
                         <td className="py-2 px-3 border-r border-slate-300 font-medium text-[#0f172a]">{item.name || 'Custom Item'}</td>
-                        <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.size || '-'}</td>
+                        {showSizeColumn && <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.size || '-'}</td>}
                         <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.hsn || '-'}</td>
                         <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.gst_rate}%</td>
                         <td className="py-2 px-2 text-center border-r border-slate-300 font-mono font-medium">{item.quantity} {item.unit}</td>
-                        <td className="py-2 px-2 text-right border-r border-slate-300 font-mono">{formatINR(item.unit_rate)}</td>
-                        <td className="py-2 px-2 text-right border-r border-slate-300 font-mono">{formatINR(item.amount)}</td>
-                        <td className="py-2 px-3 text-right font-mono font-bold text-[#0f172a]">{formatINR(item.total)}</td>
+                        <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.unit_rate)}</td>
+                        <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.amount)}</td>
+                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#0f172a]">{formatINR(item.total)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1693,28 +1801,53 @@ export default function InvoiceDocumentModal({
                     <p>01 Delivery charges additional • 02 50% advance before dispatch • 03 50% balance before delivery.</p>
                   </div>
 
-                  <div className="col-span-5 space-y-1.5 text-right font-mono text-[10.5px]">
+                  <div className="col-span-5 space-y-1.5 text-right font-mono tabular-nums text-[10.5px]">
                     <div className="flex justify-between text-slate-600">
-                      <span>Subtotal:</span>
+                      <span>Items Subtotal:</span>
                       <span>{formatINR(subtotal)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>CGST:</span>
-                      <span>{formatINR(totalCgst)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>SGST:</span>
-                      <span>{formatINR(totalSgst)}</span>
                     </div>
                     {parsedDiscount > 0 && (
                       <div className="flex justify-between text-emerald-600">
-                        <span>Discount:</span>
+                        <span>Discounts:</span>
                         <span>-{formatINR(parsedDiscount)}</span>
                       </div>
                     )}
+                    {parsedExtra > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Extra Charges:</span>
+                        <span>+{formatINR(parsedExtra)}</span>
+                      </div>
+                    )}
+                    {parsedDelivery > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Delivery Charges:</span>
+                        <span>+{formatINR(parsedDelivery)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-[#0f172a] font-bold pt-1 border-t border-slate-300">
+                      <span>Taxable Amount:</span>
+                      <span>{formatINR(taxableAmount)}</span>
+                    </div>
+                    {isInterState ? (
+                      <div className="flex justify-between text-slate-600">
+                        <span>IGST:</span>
+                        <span>{formatINR(totalIgst)}</span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex justify-between text-slate-600">
+                          <span>CGST:</span>
+                          <span>{formatINR(totalCgst)}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>SGST:</span>
+                          <span>{formatINR(totalSgst)}</span>
+                        </div>
+                      </>
+                    )}
                     <div className="flex justify-between text-slate-600">
-                      <span>Round Up:</span>
-                      <span>{roundUpVal < 0 ? `-₹${roundUpFormatted}` : `₹${roundUpFormatted}`}</span>
+                      <span>Round Off:</span>
+                      <span>{roundUpVal < 0 ? `- ₹${roundUpFormatted}` : `+ ₹${roundUpFormatted}`}</span>
                     </div>
                     <div className="flex justify-between items-center px-3 py-2 bg-slate-900 text-white font-bold text-xs rounded-lg mt-2">
                       <span>Grand Total:</span>

@@ -17,6 +17,7 @@ import {
 import { mockApi } from '../mockApi';
 import InvoiceDocumentModal from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
+import VendorPortfolioModal from './VendorPortfolioModal';
 import AestheticSelect from './AestheticSelect';
 import AestheticDatePicker from './AestheticDatePicker';
 import { cn } from '../lib/utils';
@@ -144,15 +145,17 @@ function parseQuoteItems(itemsField) {
     ];
   }
   return parsed.map((it, idx) => {
-    const desc = it.description || it.name || it.product_name || `Item #${idx + 1}`;
-    const hsn = it.hsnSac || it.hsn_sac || it.code || '6115';
-    const qty = Number(it.qty ?? it.quantity ?? 1);
+    const round2 = (v) => Math.round(((Number(v) || 0) + Number.EPSILON) * 100) / 100;
+    const desc = it.description || it.name || it.item_name || it.product_name || `Item #${idx + 1}`;
+    const hsn = it.hsnSac || it.hsn_sac || it.hsn || it.code || '6115';
+    const qty = Math.max(0, Number(it.qty ?? it.quantity ?? 1) || 0);
     const unit = it.unit || 'Nos';
-    const rate = Number(it.rate ?? it.unit_price ?? it.price ?? 0);
-    const discountPercent = Number(it.discountPercent ?? it.discount_percent ?? 0);
-    const gstRate = Number(it.gstRate ?? it.gst_rate ?? it.tax_rate ?? 18);
-    const baseAmount = qty * rate * (1 - discountPercent / 100);
-    const total = Number(it.amount ?? it.total ?? (baseAmount * (1 + gstRate / 100)));
+    const rate = Math.max(0, Number(it.unit_rate ?? it.rate ?? it.unit_price ?? it.price ?? 0) || 0);
+    const discountPercent = Math.min(100, Math.max(0, Number(it.discountPercent ?? it.discount_percent ?? 0) || 0));
+    const rawGst = Number(it.gstRate ?? it.gst_rate ?? it.tax_rate ?? 5);
+    const gstRate = [0, 0.25, 3, 5, 12, 18, 28].includes(rawGst) ? rawGst : 5;
+    const baseAmount = round2(qty * rate * (1 - discountPercent / 100));
+    const total = round2(Number(it.total ?? it.amount ?? (baseAmount * (1 + gstRate / 100))));
     const size = it.size || it.spec || '-';
     return {
       id: it.id || `li-${idx + 1}`,
@@ -168,6 +171,114 @@ function parseQuoteItems(itemsField) {
       size
     };
   });
+}
+
+function ExpandedLineItemsRow({ doc, lineItems, colSpan, showActionsColumn, accent = 'amber', formatINR }) {
+  const round2 = (v) => Math.round(((Number(v) || 0) + Number.EPSILON) * 100) / 100;
+  const supplyLocation = doc?.place_of_supply || doc?.district || '';
+  const isInterState = Boolean(supplyLocation && supplyLocation.trim() && !/tamil\s*nadu|\btn\b|\b33\b/i.test(supplyLocation));
+  const showSizeCol = lineItems.some(it => it.size && String(it.size).trim() !== '' && String(it.size).trim() !== '-');
+
+  const accentMap = {
+    amber: { border: 'border-amber-400', text: 'text-amber-400' },
+    purple: { border: 'border-purple-400', text: 'text-purple-400' },
+    blue: { border: 'border-blue-400', text: 'text-blue-400' }
+  };
+  const theme = accentMap[accent] || accentMap.amber;
+
+  return (
+    <tr className="bg-black/60 border-b border-white/10">
+      <td colSpan={colSpan} className="p-0">
+        <div className={cn("p-4 sm:p-5 border-l-4 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-6xl", theme.border)}>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <span className={cn("text-xs font-black uppercase tracking-wider", theme.text)}>Line Items Specification</span>
+              <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
+                {lineItems.length} Products
+              </span>
+              <span className={cn(
+                "text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                isInterState ? "bg-purple-500/10 border-purple-400/30 text-purple-300" : "bg-amber-400/10 border-amber-400/30 text-amber-300"
+              )}>
+                {isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)'}
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
+                <tr>
+                  <th className="py-3 px-3 w-10 text-center">#</th>
+                  <th className="py-3 px-3 min-w-[200px]">Item &amp; Description</th>
+                  <th className="py-3 px-3 w-20 text-center">HSN/SAC</th>
+                  {showSizeCol && <th className="py-3 px-3 w-24 text-center">Size / Spec</th>}
+                  <th className="py-3 px-3 w-16 text-center">Qty</th>
+                  <th className="py-3 px-3 w-16 text-center">Unit</th>
+                  <th className="py-3 px-3 w-24 text-right">Rate</th>
+                  <th className="py-3 px-3 w-20 text-center">GST %</th>
+                  <th className="py-3 px-3 w-24 text-right">Taxable</th>
+                  {isInterState ? (
+                    <th className="py-3 px-3 w-24 text-right">IGST</th>
+                  ) : (
+                    <>
+                      <th className="py-3 px-3 w-20 text-right">CGST</th>
+                      <th className="py-3 px-3 w-20 text-right">SGST</th>
+                    </>
+                  )}
+                  <th className="py-3 px-3 w-28 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.04]">
+                {lineItems.map((it, lIdx) => {
+                  const baseAmt = round2(it.baseAmount ?? (it.qty * it.rate * (1 - (it.discountPercent || 0) / 100)));
+                  const gstRate = Number(it.gstRate ?? 5);
+                  const cgst = isInterState ? 0 : round2((baseAmt * (gstRate / 2)) / 100);
+                  const sgst = isInterState ? 0 : round2((baseAmt * (gstRate / 2)) / 100);
+                  const igst = isInterState ? round2((baseAmt * gstRate) / 100) : 0;
+                  const rowTotal = round2(baseAmt + cgst + sgst + igst);
+                  return (
+                    <tr key={it.id || lIdx} className="hover:bg-white/[0.02]">
+                      <td className="py-3.5 px-3 text-center text-gray-500 font-mono">{lIdx + 1}</td>
+                      <td className="py-3.5 px-3 text-white font-medium">{it.description}</td>
+                      <td className="py-3.5 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
+                      {showSizeCol && <td className="py-3.5 px-3 text-center text-gray-300">{it.size}</td>}
+                      <td className="py-3.5 px-3 text-center font-mono tabular-nums text-white font-bold">{it.qty}</td>
+                      <td className="py-3.5 px-3 text-center text-gray-400">{it.unit}</td>
+                      <td className="py-3.5 px-3 text-right font-mono tabular-nums text-gray-300">{formatINR(it.rate)}</td>
+                      <td className="py-3.5 px-3 text-center font-mono text-amber-400">{gstRate}%</td>
+                      <td className="py-3.5 px-3 text-right font-mono tabular-nums text-gray-300">{formatINR(baseAmt)}</td>
+                      {isInterState ? (
+                        <td className="py-3 px-3 text-right font-mono tabular-nums text-gray-300">
+                          <div>{formatINR(igst)}</div>
+                          <div className="text-[9px] text-gray-500">{gstRate}%</div>
+                        </td>
+                      ) : (
+                        <>
+                          <td className="py-3 px-3 text-right font-mono tabular-nums text-gray-300">
+                            <div>{formatINR(cgst)}</div>
+                            <div className="text-[9px] text-gray-500">{(gstRate / 2)}%</div>
+                          </td>
+                          <td className="py-3 px-3 text-right font-mono tabular-nums text-gray-300">
+                            <div>{formatINR(sgst)}</div>
+                            <div className="text-[9px] text-gray-500">{(gstRate / 2)}%</div>
+                          </td>
+                        </>
+                      )}
+                      <td className="py-3.5 px-3 text-right font-mono tabular-nums font-bold text-white">{formatINR(rowTotal)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </td>
+      {showActionsColumn && (
+        <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
+      )}
+    </tr>
+  );
 }
 
 // ── Initial Mock Data for Purchases & Expenses Suite (Pre-Batch 6/7/8 Integration) ─
@@ -753,6 +864,7 @@ export default function InvoicingModule({ currentUser }) {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [portfolioSchool, setPortfolioSchool] = useState(null);
+  const [portfolioVendor, setPortfolioVendor] = useState(null);
 
   // Navigation State (Sales & Invoices + Purchases & Expenses)
   const [salesExpanded, setSalesExpanded] = useState(true);
@@ -1879,14 +1991,14 @@ export default function InvoicingModule({ currentUser }) {
       setVendors(prev => prev.filter(item => item.id !== v.id));
       showToast(`Vendor "${v.name}" removed successfully.`);
       if (viewVendorDrawerData?.id === v.id) setViewVendorDrawerData(null);
+      if (portfolioVendor?.id === v.id) setPortfolioVendor(null);
     } catch (err) {
       showToast(err.message || 'Failed to delete vendor');
     }
   };
 
   const handleOpenVendorDrawer = (v) => {
-    setViewVendorDrawerData(v);
-    setVendorDrawerTab('details');
+    setPortfolioVendor(v);
   };
 
   // Invoice options for Payment Recording dropdown
@@ -2834,7 +2946,7 @@ export default function InvoicingModule({ currentUser }) {
               className="w-full flex items-center justify-between px-2 py-2 rounded-lg text-gray-200 hover:bg-white/[0.04] font-bold text-xs transition-all group cursor-pointer"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <PurchasesExpensesIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <PurchasesExpensesIcon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 {!sidebarCollapsed && <span className="text-white tracking-tight truncate font-bold text-xs">Purchases &amp; Expenses</span>}
               </div>
               {!sidebarCollapsed && (
@@ -2865,19 +2977,19 @@ export default function InvoicingModule({ currentUser }) {
                       className={cn(
                         "w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer text-left group",
                         isActive
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-bold shadow-sm shadow-emerald-500/10"
+                          ? "bg-amber-400/20 text-amber-300 border border-amber-400/35 font-bold shadow-sm shadow-amber-400/10"
                           : "text-gray-400 hover:text-white hover:bg-white/[0.04]"
                       )}
                       title={sidebarCollapsed ? sub.label : undefined}
                     >
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <Icon className={cn("w-3.5 h-3.5 shrink-0", isActive ? "text-emerald-400" : "text-gray-500 group-hover:text-gray-300")} />
+                        <Icon className={cn("w-3.5 h-3.5 shrink-0", isActive ? "text-amber-400" : "text-gray-500 group-hover:text-gray-300")} />
                         {!sidebarCollapsed && <span className="truncate">{sub.label}</span>}
                       </div>
                       {!sidebarCollapsed && (
                         <span className={cn(
                           "text-[9px] font-mono px-1 py-0.2 rounded font-bold shrink-0",
-                          isActive ? "bg-emerald-500/30 text-emerald-200" : "bg-white/[0.06] text-gray-400"
+                          isActive ? "bg-amber-400/30 text-amber-200" : "bg-white/[0.06] text-gray-400"
                         )}>
                           {sub.count}
                         </span>
@@ -2960,7 +3072,7 @@ export default function InvoicingModule({ currentUser }) {
                 </div>
 
                 <div className="pt-2 border-t border-white/10">
-                  <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
+                  <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider px-2 mb-1 flex items-center gap-1.5">
                     <PurchasesExpensesIcon className="w-3.5 h-3.5" />
                     <span>Purchases &amp; Expenses</span>
                   </div>
@@ -2979,7 +3091,7 @@ export default function InvoicingModule({ currentUser }) {
                         }}
                         className={cn(
                           "w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold",
-                          activeTab === sub.id ? "bg-emerald-400 text-black font-bold" : "text-gray-300 hover:bg-white/[0.04]"
+                          activeTab === sub.id ? "bg-amber-400 text-black font-bold" : "text-gray-300 hover:bg-white/[0.04]"
                         )}
                       >
                         <div className="flex items-center gap-2">
@@ -3016,7 +3128,7 @@ export default function InvoicingModule({ currentUser }) {
             </button>
             <div>
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
-                <span className={isSalesTab ? "text-amber-400" : "text-emerald-400"}>
+                <span className="text-amber-400">
                   {isSalesTab ? "Sales & Invoices" : "Purchases & Expenses"}
                 </span>
                 <span className="text-gray-500">/</span>
@@ -3196,14 +3308,14 @@ export default function InvoicingModule({ currentUser }) {
                       }}
                       className={cn(
                         "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'vendors' ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "text-white/80 hover:text-emerald-300 hover:bg-emerald-500/15"
+                        activeTab === 'vendors' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/15"
                       )}
                     >
-                      <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <Building2 className="w-4 h-4 text-amber-400 shrink-0" />
                       <div>
-                        <div className="text-emerald-300 font-black flex items-center gap-1.5">
+                        <div className="text-amber-300 font-black flex items-center gap-1.5">
                           <span>Vendor / Supplier</span>
-                          {activeTab === 'vendors' && <span className="text-[9px] bg-emerald-500/30 text-emerald-200 px-1 rounded font-normal">Active</span>}
+                          {activeTab === 'vendors' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
                         </div>
                         <div className="text-[10px] text-white/40 font-normal">Add raw material or goods supplier</div>
                       </div>
@@ -3216,14 +3328,14 @@ export default function InvoicingModule({ currentUser }) {
                       }}
                       className={cn(
                         "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'purchases' ? "bg-teal-500/20 text-teal-300 border border-teal-500/30" : "text-white/80 hover:text-teal-300 hover:bg-teal-500/15"
+                        activeTab === 'purchases' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/15"
                       )}
                     >
-                      <ShoppingBag className="w-4 h-4 text-teal-400 shrink-0" />
+                      <ShoppingBag className="w-4 h-4 text-amber-400 shrink-0" />
                       <div>
-                        <div className="text-teal-300 font-black flex items-center gap-1.5">
+                        <div className="text-amber-300 font-black flex items-center gap-1.5">
                           <span>Purchase / Expense Bill</span>
-                          {activeTab === 'purchases' && <span className="text-[9px] bg-teal-500/30 text-teal-200 px-1 rounded font-normal">Active</span>}
+                          {activeTab === 'purchases' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
                         </div>
                         <div className="text-[10px] text-white/40 font-normal">Record bill with Men/Women grouped items</div>
                       </div>
@@ -3236,14 +3348,14 @@ export default function InvoicingModule({ currentUser }) {
                       }}
                       className={cn(
                         "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'payouts' ? "bg-pink-500/20 text-pink-300 border border-pink-500/30" : "text-white/80 hover:text-pink-300 hover:bg-pink-500/15"
+                        activeTab === 'payouts' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/15"
                       )}
                     >
-                      <Receipt className="w-4 h-4 text-pink-400 shrink-0" />
+                      <Receipt className="w-4 h-4 text-amber-400 shrink-0" />
                       <div>
-                        <div className="text-pink-300 font-black flex items-center gap-1.5">
+                        <div className="text-amber-300 font-black flex items-center gap-1.5">
                           <span>Payout Receipt</span>
-                          {activeTab === 'payouts' && <span className="text-[9px] bg-pink-500/30 text-pink-200 px-1 rounded font-normal">Active</span>}
+                          {activeTab === 'payouts' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
                         </div>
                         <div className="text-[10px] text-white/40 font-normal">Disburse payment voucher to vendor</div>
                       </div>
@@ -4525,59 +4637,14 @@ export default function InvoicingModule({ currentUser }) {
 
                         {/* ── Expandable Line Items Breakdown (Colspan 12 + Sticky Right Cell to Prevent Actions Breakage) ──── */}
                         {isExpanded && (
-                          <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={showActionsColumn ? 12 : 11} className="p-0">
-                              <div className="p-4 sm:p-5 border-l-4 border-amber-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-5xl">
-                                <div className="flex items-center justify-between flex-wrap gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-black text-amber-400 uppercase tracking-wider">Line Items Specification</span>
-                                    <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
-                                      {lineItems.length} Products
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
-                                  <table className="w-full text-left text-xs">
-                                    <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
-                                      <tr>
-                                        <th className="py-3 px-3 w-10 text-center">#</th>
-                                        <th className="py-3 px-3 min-w-[220px]">Item &amp; Description</th>
-                                        <th className="py-3 px-3 w-24 text-center">HSN/SAC</th>
-                                        <th className="py-3 px-3 w-28 text-center">Size / Spec</th>
-                                        <th className="py-3 px-3 w-20 text-center">Qty</th>
-                                        <th className="py-3 px-3 w-20 text-center">Unit</th>
-                                        <th className="py-3 px-3 w-28 text-center">Rate</th>
-                                        <th className="py-3 px-3 w-20 text-center">Discount</th>
-                                        <th className="py-3 px-3 w-20 text-center">GST %</th>
-                                        <th className="py-3 px-3 w-28 text-center">Amount</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-white/[0.04]">
-                                      {lineItems.map((it, lIdx) => (
-                                        <tr key={it.id || lIdx} className="hover:bg-white/[0.02]">
-                                          <td className="py-3.5 px-3 text-center text-gray-500 font-mono">{lIdx + 1}</td>
-                                          <td className="py-3.5 px-3 text-white font-medium">{it.description}</td>
-                                          <td className="py-3.5 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
-                                          <td className="py-3.5 px-3 text-center text-gray-300">{it.size}</td>
-                                          <td className="py-3.5 px-3 text-center font-mono text-white font-bold">{it.qty}</td>
-                                          <td className="py-3.5 px-3 text-center text-gray-400">{it.unit}</td>
-                                          <td className="py-3.5 px-3 text-center font-mono text-gray-300">{formatINR(it.rate)}</td>
-                                          <td className="py-3.5 px-3 text-center font-mono text-gray-400">{it.discountPercent}%</td>
-                                          <td className="py-3.5 px-3 text-center font-mono text-amber-400">{it.gstRate}%</td>
-                                          <td className="py-3.5 px-3 text-center font-mono font-bold text-white">{formatINR(it.amount)}</td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                            </td>
-                            {/* Sticky 13th cell preserves solid Actions column on the right without breakage */}
-                            {showActionsColumn && (
-                              <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
-                            )}
-                          </tr>
+                          <ExpandedLineItemsRow
+                            doc={q}
+                            lineItems={lineItems}
+                            colSpan={showActionsColumn ? 12 : 11}
+                            showActionsColumn={showActionsColumn}
+                            accent="amber"
+                            formatINR={formatINR}
+                          />
                         )}
                       </React.Fragment>
                     );
@@ -5125,67 +5192,14 @@ export default function InvoicingModule({ currentUser }) {
 
                         {/* ── Expandable Line Items Breakdown (Colspan 12 + Sticky Right Cell to Prevent Actions Breakage) ──── */}
                         {isExpanded && (
-                          <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={showActionsColumn ? 12 : 11} className="p-0">
-                              <div className="p-4 sm:p-5 border-l-4 border-purple-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-5xl">
-                                <div className="flex items-center justify-between flex-wrap gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-black text-purple-400 uppercase tracking-wider">Line Items Specification</span>
-                                    <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
-                                      {lineItems.length} Products
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="overflow-x-auto rounded-xl border border-white/5">
-                                  <table className="w-full text-left text-xs">
-                                    <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
-                                      <tr>
-                                        <th className="py-3 px-3 w-10 text-center">#</th>
-                                        <th className="py-3 px-3 min-w-[220px]">Item &amp; Description</th>
-                                        <th className="py-3 px-3 w-24 text-center">HSN/SAC</th>
-                                        <th className="py-3 px-3 w-28 text-center">Size / Spec</th>
-                                        <th className="py-3 px-3 w-20 text-center">Qty</th>
-                                        <th className="py-3 px-3 w-20 text-center">Unit</th>
-                                        <th className="py-3 px-3 w-28 text-center">Rate</th>
-                                        <th className="py-3 px-3 w-20 text-center">GST %</th>
-                                        <th className="py-3 px-3 w-28 text-center">Amount</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-white/5 font-mono text-xs">
-                                      {lineItems.map((it, iIdx) => {
-                                        const qty = Number(it.quantity || it.qty || 1);
-                                        const rate = Number(it.rate || it.unit_rate || 0);
-                                        const itemTotal = Number(it.total || it.amount || (qty * rate * 1.05));
-                                        return (
-                                          <tr key={iIdx} className="hover:bg-white/[0.02]">
-                                            <td className="py-3.5 px-3 text-center text-gray-500">{iIdx + 1}</td>
-                                            <td className="py-3.5 px-3 font-sans">
-                                              <div className="font-bold text-white">{it.name || it.item_name || it.description || 'Standard School Uniform'}</div>
-                                              {it.size && it.size !== '-' && (
-                                                <div className="text-[10px] text-gray-400">Size: {it.size}</div>
-                                              )}
-                                            </td>
-                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.hsn || it.hsnSac || '6203'}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-300">{it.size || '-'}</td>
-                                            <td className="py-3.5 px-3 text-center font-bold text-white">{qty}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.unit || 'pcs'}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-300">{formatINR(rate)}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.gst_rate || it.gstRate || 5}%</td>
-                                            <td className="py-3.5 px-3 text-center font-black text-white">{formatINR(itemTotal)}</td>
-                                          </tr>
-                                        );
-                                      })}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                            </td>
-                            {/* Sticky 13th cell preserves solid Actions column on the right without breakage */}
-                            {showActionsColumn && (
-                              <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
-                            )}
-                          </tr>
+                          <ExpandedLineItemsRow
+                            doc={p}
+                            lineItems={lineItems}
+                            colSpan={showActionsColumn ? 12 : 11}
+                            showActionsColumn={showActionsColumn}
+                            accent="purple"
+                            formatINR={formatINR}
+                          />
                         )}
                       </React.Fragment>
                     );
@@ -5710,67 +5724,14 @@ export default function InvoicingModule({ currentUser }) {
 
                         {/* ── Expandable Line Items Breakdown (Colspan 13 + Sticky Right Cell to Prevent Actions Breakage) ──── */}
                         {isExpanded && (
-                          <tr className="bg-black/60 border-b border-white/10">
-                            <td colSpan={showActionsColumn ? 13 : 12} className="p-0">
-                              <div className="p-4 sm:p-5 border-l-4 border-blue-400 ml-4 my-2 mr-4 rounded-r-2xl bg-[#0a0b12] space-y-3 shadow-inner max-w-5xl">
-                                <div className="flex items-center justify-between flex-wrap gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-xs font-black text-blue-400 uppercase tracking-wider">Line Items Specification</span>
-                                    <span className="text-[10px] font-mono text-gray-400 bg-white/[0.06] px-2 py-0.5 rounded-full font-bold">
-                                      {lineItems.length} Products
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="overflow-x-auto rounded-xl border border-white/5">
-                                  <table className="w-full text-left text-xs">
-                                    <thead className="bg-white/[0.03] text-gray-400 uppercase text-[10px] font-mono tracking-wider">
-                                      <tr>
-                                        <th className="py-3 px-3 w-10 text-center">#</th>
-                                        <th className="py-3 px-3 min-w-[220px]">Item &amp; Description</th>
-                                        <th className="py-3 px-3 w-24 text-center">HSN/SAC</th>
-                                        <th className="py-3 px-3 w-28 text-center">Size / Spec</th>
-                                        <th className="py-3 px-3 w-20 text-center">Qty</th>
-                                        <th className="py-3 px-3 w-20 text-center">Unit</th>
-                                        <th className="py-3 px-3 w-28 text-center">Rate</th>
-                                        <th className="py-3 px-3 w-20 text-center">GST %</th>
-                                        <th className="py-3 px-3 w-28 text-center">Amount</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-white/5 font-mono text-xs">
-                                      {lineItems.map((it, iIdx) => {
-                                        const qty = Number(it.quantity || it.qty || 1);
-                                        const rate = Number(it.rate || it.unit_rate || 0);
-                                        const itemTotal = Number(it.total || it.amount || (qty * rate * 1.05));
-                                        return (
-                                          <tr key={iIdx} className="hover:bg-white/[0.02]">
-                                            <td className="py-3.5 px-3 text-center text-gray-500">{iIdx + 1}</td>
-                                            <td className="py-3.5 px-3 font-sans">
-                                              <div className="font-bold text-white">{it.name || it.item_name || it.description || 'Standard School Uniform'}</div>
-                                              {it.size && it.size !== '-' && (
-                                                <div className="text-[10px] text-gray-400">Size: {it.size}</div>
-                                              )}
-                                            </td>
-                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.hsn || it.hsnSac || '6203'}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-300">{it.size || '-'}</td>
-                                            <td className="py-3.5 px-3 text-center font-bold text-white">{qty}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.unit || 'pcs'}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-300">{formatINR(rate)}</td>
-                                            <td className="py-3.5 px-3 text-center text-gray-400">{it.gst_rate || it.gstRate || 5}%</td>
-                                            <td className="py-3.5 px-3 text-center font-black text-white">{formatINR(itemTotal)}</td>
-                                          </tr>
-                                        );
-                                      })}
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </div>
-                            </td>
-                            {/* Sticky 14th cell preserves solid Actions column on the right without breakage */}
-                            {showActionsColumn && (
-                              <td className="sticky right-0 w-[170px] min-w-[170px] max-w-[170px] bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]"></td>
-                            )}
-                          </tr>
+                          <ExpandedLineItemsRow
+                            doc={inv}
+                            lineItems={lineItems}
+                            colSpan={showActionsColumn ? 13 : 12}
+                            showActionsColumn={showActionsColumn}
+                            accent="blue"
+                            formatINR={formatINR}
+                          />
                         )}
                       </React.Fragment>
                     );
@@ -6252,32 +6213,32 @@ export default function InvoicingModule({ currentUser }) {
         <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
           
           {/* Top Toolbar: Search, Filters, Add Vendor Button */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
-            <div className="flex items-center gap-2 text-xs text-white/60">
-              <span>Showing <strong className="text-white font-mono font-bold">1 to {filteredVendors.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{displayVendors.length}</strong> Vendors &amp; Suppliers</span>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+            <div className="flex items-center gap-2 text-xs text-white/60 shrink-0">
+              <span>Showing <strong className="text-white font-mono font-bold">1 to {filteredVendors.length}</strong> of <strong className="text-amber-400 font-mono font-bold">{displayVendors.length}</strong> Vendors &amp; Suppliers</span>
               {selectedVendorIds.size > 0 && (
-                <span className="ml-2 px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 font-mono font-bold text-[11px] border border-emerald-400/40">
+                <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-mono font-bold text-[11px] border border-amber-400/40">
                   {selectedVendorIds.size} Selected
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
               {/* Vendor Search */}
-              <div className="relative min-w-[200px] sm:min-w-[240px]">
-                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="relative w-56 sm:w-64 shrink-0">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   placeholder="Search vendor, contact, phone..."
                   value={vendorSearchTerm}
                   onChange={(e) => setVendorSearchTerm(e.target.value)}
-                  className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-9 pr-7 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/50"
+                  className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-9 pr-7 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/50"
                 />
                 {vendorSearchTerm && (
                   <button
                     type="button"
                     onClick={() => setVendorSearchTerm('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -6285,15 +6246,19 @@ export default function InvoicingModule({ currentUser }) {
               </div>
 
               {/* Status Filter */}
-              <select
-                value={vendorStatusFilter}
-                onChange={(e) => setVendorStatusFilter(e.target.value)}
-                className="bg-[#12141c] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-emerald-400/50 cursor-pointer"
-              >
-                <option value="All">Status: All</option>
-                <option value="Active">Active</option>
-                <option value="Archived">Archived</option>
-              </select>
+              <div className="w-36 shrink-0">
+                <AestheticSelect
+                  value={vendorStatusFilter}
+                  onChange={setVendorStatusFilter}
+                  options={[
+                    { value: 'All', label: 'Status: All' },
+                    { value: 'Active', label: 'Active' },
+                    { value: 'Archived', label: 'Archived' }
+                  ]}
+                  size="sm"
+                  buttonClassName="bg-[#12141c] border-white/10 hover:border-amber-400/50 py-2 text-xs text-gray-200"
+                />
+              </div>
 
               {/* Download CSV Button */}
               <button
@@ -6318,10 +6283,10 @@ export default function InvoicingModule({ currentUser }) {
                   document.body.removeChild(link);
                   showToast(`Exported ${toExport.length} vendors to CSV.`);
                 }}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                 title="Download CSV"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <Download className="w-3.5 h-3.5 text-amber-400" />
                 <span>Download CSV</span>
               </button>
 
@@ -6329,7 +6294,7 @@ export default function InvoicingModule({ currentUser }) {
               <button
                 type="button"
                 onClick={handleOpenAddVendor}
-                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer ml-auto sm:ml-0"
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 transition-all cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Add Vendor</span>
@@ -6339,7 +6304,7 @@ export default function InvoicingModule({ currentUser }) {
 
           {/* Bulk Selection Bar */}
           {selectedVendorIds.size > 0 && (
-            <div className="bg-emerald-400/10 border border-emerald-400/30 rounded-xl px-3 py-2 flex items-center justify-between text-xs text-emerald-200 animate-in fade-in">
+            <div className="bg-amber-400/10 border border-amber-400/30 rounded-xl px-3 py-2 flex items-center justify-between text-xs text-amber-200 animate-in fade-in">
               <div className="flex items-center gap-2">
                 <span className="font-bold">{selectedVendorIds.size} of {filteredVendors.length} vendors selected</span>
                 <button
@@ -6368,7 +6333,7 @@ export default function InvoicingModule({ currentUser }) {
                     document.body.removeChild(link);
                     showToast(`Exported ${selectedVendorIds.size} vendors.`);
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-200 border border-emerald-400/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <Download className="w-3 h-3" />
                   <span>Export CSV</span>
@@ -6389,38 +6354,37 @@ export default function InvoicingModule({ currentUser }) {
             <table className="w-full text-left text-xs border-separate border-spacing-0">
               <thead>
                 <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-3 px-3 w-10 text-center">
+                  <th className="py-3 px-3 w-10 text-center align-middle">
                     <input
                       type="checkbox"
                       checked={selectedVendorIds.size === filteredVendors.length && filteredVendors.length > 0}
                       onChange={toggleSelectAllVendors}
-                      className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                      className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-amber-400/50 cursor-pointer"
                     />
                   </th>
-                  <th className="py-3 px-2 w-8 text-center">#</th>
-                  <th className="py-3 px-3 w-12 text-center">Logo</th>
-                  <th className="py-3 px-4 min-w-[220px]">Vendor Name</th>
-                  <th className="py-3 px-3">Industry</th>
-                  <th className="py-3 px-3">Phone</th>
-                  <th className="py-3 px-4">Email</th>
-                  <th className="py-3 px-2 text-center">Country</th>
-                  <th className="py-3 px-2 text-center">Vendor Currency</th>
-                  <th className="py-3 px-3 text-center">Status</th>
-                  <th className="py-3 px-3 text-center">Last Comm</th>
-                  <th className="py-3 px-4 text-center sticky right-0 bg-[#0c0d15] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[200px]">Actions</th>
+                  <th className="py-3 px-3 w-10 text-center align-middle">#</th>
+                  <th className="py-3 px-4 min-w-[200px] text-center align-middle">Vendor Name</th>
+                  <th className="py-3 px-3 text-center align-middle">Industry</th>
+                  <th className="py-3 px-3 text-center align-middle">Phone</th>
+                  <th className="py-3 px-4 text-center align-middle">Email</th>
+                  <th className="py-3 px-3 text-center align-middle">Country</th>
+                  <th className="py-3 px-3 text-center align-middle">Currency</th>
+                  <th className="py-3 px-3 text-center align-middle">Status</th>
+                  <th className="py-3 px-3 text-center align-middle">Last Comm</th>
+                  <th className="py-3 px-4 text-center align-middle sticky right-0 bg-[#0c0d15] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[180px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
                 {filteredVendors.length === 0 ? (
                   <tr>
-                    <td colSpan="12" className="py-12 text-center text-gray-400">
+                    <td colSpan="11" className="py-12 text-center text-gray-400 align-middle">
                       <Building2 className="w-10 h-10 mx-auto mb-2 text-white/20" />
                       <p className="text-sm font-semibold text-white/60">No vendors or suppliers found</p>
                       <p className="text-xs text-white/40 mt-1">Try adjusting your search or filters, or add a new vendor.</p>
                       <button
                         type="button"
                         onClick={handleOpenAddVendor}
-                        className="mt-3 px-3 py-1.5 rounded-xl bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold hover:bg-emerald-400/30 cursor-pointer inline-flex items-center gap-1.5"
+                        className="mt-3 px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold hover:bg-amber-400/30 cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add First Vendor</span>
@@ -6437,63 +6401,52 @@ export default function InvoicingModule({ currentUser }) {
                         key={v.id}
                         className={cn(
                           "transition-colors group",
-                          isSelected ? "bg-emerald-400/5 hover:bg-emerald-400/10" : "hover:bg-white/[0.02]",
+                          isSelected ? "bg-amber-400/5 hover:bg-amber-400/10" : "hover:bg-white/[0.02]",
                           isMenuOpen && "relative z-[60]"
                         )}
                       >
                         {/* Checkbox */}
-                        <td className="py-3 px-3 text-center">
+                        <td className="py-6 px-3 text-center align-middle w-10">
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => toggleSelectVendor(v.id)}
-                            className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                            className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-amber-400/50 cursor-pointer"
                           />
                         </td>
 
                         {/* # */}
-                        <td className="py-3 px-2 text-center text-gray-500 font-mono text-[11px]">{idx + 1}</td>
+                        <td className="py-6 px-3 text-center text-gray-500 font-mono text-xs align-middle w-10">{idx + 1}</td>
 
-                        {/* Logo */}
-                        <td className="py-3 px-3 text-center">
-                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-700/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center font-bold text-xs mx-auto shadow-sm">
-                            {v.name.charAt(0)}
-                          </div>
-                        </td>
-
-                        {/* Vendor Name & Subtitle */}
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenVendorDrawer(v)}
-                            className="text-left font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight block hover:underline cursor-pointer"
-                          >
-                            {v.name}
-                          </button>
-                          <div className="text-[10px] text-gray-400 font-mono mt-0.5 flex flex-wrap items-center gap-1.5">
-                            <span className="text-emerald-400/80">{v.id}</span>
-                            <span>·</span>
-                            <span>{v.purchasesCount || 0} Bills</span>
-                            <span>·</span>
-                            <span className="text-emerald-400 font-semibold">{formatINR(v.totalPurchased || 0)} Purchased</span>
+                        {/* Vendor Name */}
+                        <td className="py-6 px-4 text-center align-middle min-w-[200px]">
+                          <div className="flex flex-col items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={() => setPortfolioVendor(v)}
+                              className="font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight hover:underline cursor-pointer text-xs"
+                            >
+                              {v.name}
+                            </button>
                             {v.city && (
-                              <>
-                                <span>·</span>
-                                <span className="text-gray-400">{v.city}</span>
-                              </>
+                              <span className="text-[11px] text-gray-400 block mt-1 font-normal">
+                                {v.city}
+                              </span>
                             )}
                           </div>
                         </td>
 
                         {/* Industry */}
-                        <td className="py-3 px-3 text-gray-300 whitespace-nowrap">{v.industry || 'Manufacturing'}</td>
+                        <td className="py-6 px-3 text-center align-middle text-gray-300 whitespace-nowrap text-xs font-medium">
+                          {v.industry || 'Manufacturing'}
+                        </td>
 
                         {/* Phone */}
-                        <td className="py-3 px-3 font-mono text-gray-300 whitespace-nowrap">
+                        <td className="py-6 px-3 font-mono text-gray-300 whitespace-nowrap text-center align-middle text-xs">
                           {v.phone && v.phone !== '-' ? (
                             <a
                               href={`tel:${v.phone}`}
-                              className="hover:text-emerald-300 hover:underline flex items-center gap-1"
+                              className="hover:text-amber-300 hover:underline inline-flex items-center justify-center gap-1"
                               title="Click to call"
                             >
                               <Phone className="w-3 h-3 text-gray-500" />
@@ -6505,14 +6458,14 @@ export default function InvoicingModule({ currentUser }) {
                         </td>
 
                         {/* Email */}
-                        <td className="py-3 px-4 font-mono text-gray-400 truncate max-w-[180px]">
+                        <td className="py-6 px-4 font-mono text-gray-400 truncate max-w-[180px] text-center align-middle text-xs">
                           {v.email && v.email !== '-' ? (
                             <span
                               onClick={() => {
                                 navigator.clipboard.writeText(v.email);
                                 showToast(`Copied email "${v.email}"`);
                               }}
-                              className="hover:text-white cursor-pointer flex items-center gap-1"
+                              className="hover:text-white cursor-pointer inline-flex items-center justify-center gap-1"
                               title="Click to copy email"
                             >
                               <Mail className="w-3 h-3 text-gray-500 shrink-0" />
@@ -6524,47 +6477,45 @@ export default function InvoicingModule({ currentUser }) {
                         </td>
 
                         {/* Country */}
-                        <td className="py-3 px-2 text-center font-bold text-gray-300 whitespace-nowrap">
-                          <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px]">
+                        <td className="py-6 px-3 text-center font-bold text-gray-300 whitespace-nowrap align-middle text-xs">
+                          <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[11px]">
                             {v.country || 'IN'}
                           </span>
                         </td>
 
-                        {/* Currency */}
-                        <td className="py-3 px-2 text-center font-bold text-emerald-400 whitespace-nowrap text-[11px]">
+                        {/* Currency - Light Blue Styled */}
+                        <td className="py-6 px-3 text-center font-bold text-sky-300 whitespace-nowrap font-mono text-xs align-middle">
                           {v.currency || 'INR'}
                         </td>
 
-                        {/* Status */}
-                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {/* Status - Clean colored text without pill badge outline */}
+                        <td className="py-6 px-3 text-center whitespace-nowrap align-middle">
                           <span className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
-                            v.status === 'Active'
-                              ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
-                              : "bg-gray-500/20 text-gray-400 border-gray-500/30"
+                            "font-bold text-xs uppercase tracking-wider",
+                            v.status === 'Active' ? "text-amber-400" : "text-gray-400"
                           )}>
                             {v.status || 'Active'}
                           </span>
                         </td>
 
                         {/* Last Comm */}
-                        <td className="py-3 px-3 text-center text-gray-400 text-[11px] whitespace-nowrap">
+                        <td className="py-6 px-3 text-center text-gray-400 text-xs whitespace-nowrap font-mono align-middle">
                           {v.lastComm || 'Recent'}
                         </td>
 
-                        {/* Actions: The 5 Shortcuts (PDF Page 12) + 13-Action Popover (PDF Page 13) */}
+                        {/* Actions */}
                         <td className={cn(
-                          "py-3 px-4 text-center whitespace-nowrap sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors",
+                          "py-6 px-4 text-center whitespace-nowrap align-middle sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors min-w-[180px]",
                           isMenuOpen ? "z-[60]" : "z-20"
                         )}>
-                          <div className="flex items-center justify-center gap-1.5 text-gray-400 relative">
+                          <div className="flex items-center justify-center gap-2 text-gray-400 relative">
                             
-                            {/* 1. Eye (View Vendor Profile Drawer) */}
+                            {/* 1. Eye (View Vendor Profile) */}
                             <button
                               type="button"
-                              onClick={() => handleOpenVendorDrawer(v)}
+                              onClick={() => setPortfolioVendor(v)}
                               className="p-1.5 rounded-lg hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-                              title="View Vendor Details"
+                              title="View Vendor Portfolio"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -6573,10 +6524,10 @@ export default function InvoicingModule({ currentUser }) {
                             <button
                               type="button"
                               onClick={() => showToast(`Vendor "${v.name}" Trust Score: ${v.trust_score || 96}% Tier-1 Verified Supplier`)}
-                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-emerald-400 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-400 transition-colors cursor-pointer"
                               title="View Trust Score"
                             >
-                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                              <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                             </button>
 
                             {/* 3. Edit Pencil (Edit Vendor) */}
@@ -6605,7 +6556,7 @@ export default function InvoicingModule({ currentUser }) {
                               onClick={(e) => handleToggleActionMenu(e, 'vendor', v.id)}
                               className={cn(
                                 "p-1.5 rounded-lg transition-colors cursor-pointer",
-                                isMenuOpen ? "bg-emerald-400 text-black font-bold" : "hover:bg-white/10 hover:text-white"
+                                isMenuOpen ? "bg-amber-400 text-black font-bold" : "hover:bg-white/10 hover:text-white"
                               )}
                               title="More Options"
                             >
@@ -6645,7 +6596,7 @@ export default function InvoicingModule({ currentUser }) {
                                   </div>
 
                                   <div className="py-1 max-h-[360px] overflow-y-auto scrollbar-thin">
-                                    {/* Action 1: View Vendor */}
+                                    {/* Action 1: View Vendor Portfolio */}
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -6655,7 +6606,7 @@ export default function InvoicingModule({ currentUser }) {
                                       className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
                                     >
                                       <Eye className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                                      <span>View Vendor</span>
+                                      <span>View Vendor Portfolio</span>
                                     </button>
 
                                     {/* Action 2: Link Contact */}
@@ -6667,7 +6618,7 @@ export default function InvoicingModule({ currentUser }) {
                                       }}
                                       className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
                                     >
-                                      <Link2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                      <Link2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                       <span>Link Contact</span>
                                     </button>
 
@@ -6853,9 +6804,9 @@ export default function InvoicingModule({ currentUser }) {
               className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
             >
               <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-emerald-400 transition-transform duration-200", !showPurchaseSummary && "-rotate-90 text-gray-500")} />
+                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPurchaseSummary && "-rotate-90 text-gray-500")} />
                 <span className="text-xs font-black uppercase tracking-wider text-white">Purchases and Expenses Summary</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 font-bold">
                   {purchaseMetrics.count} Bills
                 </span>
               </div>
@@ -6870,11 +6821,11 @@ export default function InvoicingModule({ currentUser }) {
                 <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
                   <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Total Expenses</div>
                   <div className="text-base sm:text-lg font-mono font-black text-white mt-1">{formatINR(purchaseMetrics.totalAmount)}</div>
-                  <div className="text-[10px] text-emerald-400 mt-0.5">All vendor consignments</div>
+                  <div className="text-[10px] text-amber-400 mt-0.5">All vendor consignments</div>
                 </div>
                 <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
                   <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Total Paid</div>
-                  <div className="text-base sm:text-lg font-mono font-black text-emerald-400 mt-1">{formatINR(purchaseMetrics.totalPaid)}</div>
+                  <div className="text-base sm:text-lg font-mono font-black text-amber-400 mt-1">{formatINR(purchaseMetrics.totalPaid)}</div>
                   <div className="text-[10px] text-gray-400 mt-0.5">Disbursed to suppliers</div>
                 </div>
                 <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
@@ -6899,7 +6850,7 @@ export default function InvoicingModule({ currentUser }) {
               className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
             >
               <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-emerald-400 transition-transform duration-200", !showPurchaseGraph && "-rotate-90 text-gray-500")} />
+                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPurchaseGraph && "-rotate-90 text-gray-500")} />
                 <span className="text-xs font-black uppercase tracking-wider text-white">Purchases and Expenses Graph</span>
               </div>
               <span className="text-[10px] text-gray-400 font-mono">Monthly Outward Volume &amp; Vendor Analytics</span>
@@ -6922,7 +6873,7 @@ export default function InvoicingModule({ currentUser }) {
                   series1Label="Expenditure Billed"
                   series2Label="Settled / Paid"
                   series1Color="#F59E0B"
-                  series2Color="#10B981"
+                  series2Color="#EAB308"
                 />
               </div>
             )}
@@ -6935,10 +6886,10 @@ export default function InvoicingModule({ currentUser }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
               <div className="flex items-center gap-2 text-xs text-white/60">
                 <span>
-                  Showing <strong className="text-white font-mono font-bold">1 to {filteredPurchases.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{displayPurchases.length}</strong> Purchase and Expense
+                  Showing <strong className="text-white font-mono font-bold">1 to {filteredPurchases.length}</strong> of <strong className="text-amber-400 font-mono font-bold">{displayPurchases.length}</strong> Purchase and Expense
                 </span>
                 {selectedPurchaseIds.size > 0 && (
-                  <span className="ml-2 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[11px] border border-emerald-500/40">
+                  <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-mono font-bold text-[11px] border border-amber-400/40">
                     {selectedPurchaseIds.size} Selected
                   </span>
                 )}
@@ -6950,7 +6901,7 @@ export default function InvoicingModule({ currentUser }) {
                   onClick={handleExportPurchasesCSV}
                   className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
                   <span>Download As</span>
                   <ChevronDown className="w-3 h-3 text-white/40" />
                 </button>
@@ -6967,7 +6918,7 @@ export default function InvoicingModule({ currentUser }) {
                     </>
                   ) : (
                     <>
-                      <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                      <Plus className="w-3.5 h-3.5 text-amber-400" />
                       <span>Expand All Items</span>
                     </>
                   )}
@@ -6975,7 +6926,7 @@ export default function InvoicingModule({ currentUser }) {
                 <button
                   type="button"
                   onClick={handleOpenAddPurchase}
-                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>Add Expense</span>
@@ -6993,7 +6944,7 @@ export default function InvoicingModule({ currentUser }) {
                         type="checkbox"
                         checked={selectedPurchaseIds.size > 0 && selectedPurchaseIds.size === filteredPurchases.length}
                         onChange={toggleSelectAllPurchases}
-                        className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/20 cursor-pointer"
+                        className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-amber-400/20 cursor-pointer"
                       />
                     </th>
                     <th className="py-3 px-2 text-center w-8">#</th>
@@ -7021,7 +6972,7 @@ export default function InvoicingModule({ currentUser }) {
                         <button
                           type="button"
                           onClick={handleOpenAddPurchase}
-                          className="mt-3 px-3.5 py-1.5 rounded-xl bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold hover:bg-emerald-400/30 cursor-pointer inline-flex items-center gap-1.5"
+                          className="mt-3 px-3.5 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold hover:bg-amber-400/30 cursor-pointer inline-flex items-center gap-1.5"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>Record First Expense</span>
@@ -7037,7 +6988,7 @@ export default function InvoicingModule({ currentUser }) {
                         <React.Fragment key={pb.id}>
                           <tr className={cn(
                             "hover:bg-white/[0.02] transition-colors group",
-                            isSelected && "bg-emerald-500/[0.06]",
+                            isSelected && "bg-amber-400/[0.06]",
                             activeActionMenuPurchaseId === pb.id && "relative z-[60]"
                           )}>
                             {/* Checkbox */}
@@ -7046,7 +6997,7 @@ export default function InvoicingModule({ currentUser }) {
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => toggleSelectPurchase(pb.id)}
-                                className="rounded border-white/20 bg-white/5 text-emerald-400 focus:ring-emerald-400/20 cursor-pointer"
+                                className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-amber-400/20 cursor-pointer"
                               />
                             </td>
 
@@ -7063,7 +7014,7 @@ export default function InvoicingModule({ currentUser }) {
                                 onClick={() => toggleExpandPurchase(pb.id)}
                                 className={cn(
                                   "w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs transition-colors cursor-pointer mx-auto",
-                                  isExpanded ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-white/[0.04] text-gray-400 hover:text-white hover:bg-white/10"
+                                  isExpanded ? "bg-amber-400/20 text-amber-300 border border-amber-400/40" : "bg-white/[0.04] text-gray-400 hover:text-white hover:bg-white/10"
                                 )}
                                 title={isExpanded ? "Collapse items breakdown" : "Expand items breakdown (Men/Women sections)"}
                               >
@@ -7072,12 +7023,12 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* Invoice # */}
-                            <td className="py-3.5 px-3 font-mono font-bold text-emerald-400 whitespace-nowrap">
+                            <td className="py-3.5 px-3 font-mono font-bold text-amber-400 whitespace-nowrap">
                               {pb.invoiceNumber}
                             </td>
 
                             {/* Vendor */}
-                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-emerald-300 transition-colors uppercase tracking-tight whitespace-nowrap">
+                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -7142,7 +7093,7 @@ export default function InvoicingModule({ currentUser }) {
                                 <button
                                   type="button"
                                   onClick={() => showToast(`Add tags to purchase bill #${pb.id}`)}
-                                  className="text-[10px] text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
+                                  className="text-[10px] text-amber-400 hover:text-amber-300 font-semibold cursor-pointer"
                                 >
                                   + Add Tags
                                 </button>
@@ -7160,7 +7111,7 @@ export default function InvoicingModule({ currentUser }) {
                                 <button
                                   type="button"
                                   onClick={() => setQuickPreviewPurchase(pb)}
-                                  className="p-1.5 rounded-lg hover:bg-white/10 text-white hover:text-emerald-300 transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-white hover:text-amber-300 transition-colors cursor-pointer"
                                   title="Quick Preview (PDF Page 14)"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
@@ -7180,7 +7131,7 @@ export default function InvoicingModule({ currentUser }) {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditPurchase(pb)}
-                                  className="p-1.5 rounded-lg hover:bg-white/10 text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
                                   title="Edit Expense Bill"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -7232,7 +7183,7 @@ export default function InvoicingModule({ currentUser }) {
                                           <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2.5 py-1 border-b border-white/10 flex items-center justify-between">
                                             <span>Bill #{pb.id}</span>
                                             <div className="flex items-center gap-2">
-                                              <span className="text-emerald-400 font-mono">{formatINR(pb.amount)}</span>
+                                              <span className="text-amber-400 font-mono">{formatINR(pb.amount)}</span>
                                               <button
                                                 type="button"
                                                 onClick={closeAllActionMenus}
@@ -7286,9 +7237,9 @@ export default function InvoicingModule({ currentUser }) {
                                               setActiveActionMenuPurchaseId(null);
                                               handleMarkPaidPurchase(pb);
                                             }}
-                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-emerald-400 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-amber-300 font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
                                           >
-                                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                                            <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
                                             <span>Mark Paid</span>
                                           </button>
 
@@ -7337,7 +7288,7 @@ export default function InvoicingModule({ currentUser }) {
                                             }}
                                             className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
                                           >
-                                            <Download className="w-3.5 h-3.5 text-emerald-400" />
+                                            <Download className="w-3.5 h-3.5 text-amber-400" />
                                             <span>Download</span>
                                           </button>
 
@@ -7415,7 +7366,7 @@ export default function InvoicingModule({ currentUser }) {
                                   {/* Drawer Header with Item Count & Groups */}
                                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-white/10">
                                     <div className="flex items-center gap-2">
-                                      <span className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                                      <span className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                                         <Layers className="w-3.5 h-3.5" />
                                         <span>Grouped Line Items Breakdown</span>
                                       </span>
@@ -7424,7 +7375,7 @@ export default function InvoicingModule({ currentUser }) {
                                       </span>
                                     </div>
                                     <div className="text-xs font-mono text-gray-400">
-                                      Supplier: <strong className="text-white">{pb.vendorName}</strong> | Invoice: <strong className="text-emerald-400">{pb.invoiceNumber}</strong>
+                                      Supplier: <strong className="text-white">{pb.vendorName}</strong> | Invoice: <strong className="text-amber-400">{pb.invoiceNumber}</strong>
                                     </div>
                                   </div>
 
@@ -7575,7 +7526,7 @@ export default function InvoicingModule({ currentUser }) {
             {/* Bottom Pagination & Total Counter */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs text-gray-400 border-t border-white/[0.06]">
               <div>
-                Showing <strong className="text-white font-mono font-bold">1 to {filteredPurchases.length}</strong> of <strong className="text-emerald-400 font-mono font-bold">{displayPurchases.length}</strong> Purchase and Expense
+                Showing <strong className="text-white font-mono font-bold">1 to {filteredPurchases.length}</strong> of <strong className="text-amber-400 font-mono font-bold">{displayPurchases.length}</strong> Purchase and Expense
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -7592,9 +7543,9 @@ export default function InvoicingModule({ currentUser }) {
 
           {/* Floating Bulk Selection Action Bar for Purchases */}
           {selectedPurchaseIds.size > 0 && (
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#141522] border border-emerald-500/40 px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-2xl flex items-center gap-4 text-xs animate-in fade-in slide-in-from-bottom-4">
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#141522] border border-amber-400/40 px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-2xl flex items-center gap-4 text-xs animate-in fade-in slide-in-from-bottom-4">
               <span className="font-bold text-white flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
                 <span>{selectedPurchaseIds.size} Purchase Bills Selected</span>
               </span>
 
@@ -7605,7 +7556,7 @@ export default function InvoicingModule({ currentUser }) {
                 onClick={handleExportPurchasesCSV}
                 className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <Download className="w-3.5 h-3.5 text-amber-400" />
                 <span>Export CSV</span>
               </button>
 
@@ -7618,7 +7569,7 @@ export default function InvoicingModule({ currentUser }) {
                   });
                   setSelectedPurchaseIds(new Set());
                 }}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold border border-emerald-500/30 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 font-bold border border-amber-400/30 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Mark Paid</span>
@@ -7648,15 +7599,15 @@ export default function InvoicingModule({ currentUser }) {
               className="w-full flex items-center justify-between text-left group cursor-pointer"
             >
               <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-pink-400 transition-transform duration-200", !showPayoutSummary && "-rotate-90")} />
-                <span className="text-xs font-bold text-white group-hover:text-pink-300 transition-colors uppercase tracking-wider">
+                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPayoutSummary && "-rotate-90")} />
+                <span className="text-xs font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-wider">
                   Payout Receipt Summary
                 </span>
                 <span className="text-[10px] text-gray-500 font-mono">
                   ({payoutMetrics.totalCount} Vouchers)
                 </span>
               </div>
-              <span className="text-[11px] text-pink-400 font-mono font-bold">
+              <span className="text-[11px] text-amber-400 font-mono font-bold">
                 {formatINR(payoutMetrics.totalAmount)}
               </span>
             </button>
@@ -7669,13 +7620,13 @@ export default function InvoicingModule({ currentUser }) {
                   <div className="text-[10px] text-gray-400">{payoutMetrics.totalCount} outward vouchers generated</div>
                 </div>
 
-                <div className="bg-emerald-500/[0.03] border border-emerald-500/10 rounded-xl p-3 space-y-1">
-                  <div className="text-[10px] uppercase font-bold text-emerald-400/90 flex items-center justify-between">
+                <div className="bg-amber-400/[0.03] border border-amber-400/10 rounded-xl p-3 space-y-1">
+                  <div className="text-[10px] uppercase font-bold text-amber-400/90 flex items-center justify-between">
                     <span>Settled Payouts</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   </div>
-                  <div className="text-base font-black font-mono text-emerald-400 tracking-tight">{formatINR(payoutMetrics.settledAmount)}</div>
-                  <div className="text-[10px] text-emerald-400/70 font-semibold">{payoutMetrics.settledCount} vouchers settled</div>
+                  <div className="text-base font-black font-mono text-amber-400 tracking-tight">{formatINR(payoutMetrics.settledAmount)}</div>
+                  <div className="text-[10px] text-amber-400/70 font-semibold">{payoutMetrics.settledCount} vouchers settled</div>
                 </div>
 
                 <div className="bg-amber-500/[0.03] border border-amber-500/10 rounded-xl p-3 space-y-1">
@@ -7707,7 +7658,7 @@ export default function InvoicingModule({ currentUser }) {
               className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
             >
               <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-pink-400 transition-transform duration-200", !showPayoutGraph && "-rotate-90 text-gray-500")} />
+                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPayoutGraph && "-rotate-90 text-gray-500")} />
                 <span className="text-xs font-black uppercase tracking-wider text-white">Payout Receipts Outflow Graph</span>
               </div>
               <span className="text-[10px] text-gray-400 font-mono">Disbursement Volume &amp; Vendor Outflow Analytics</span>
@@ -7728,8 +7679,8 @@ export default function InvoicingModule({ currentUser }) {
                   onToggle={() => setShowPayoutGraph(!showPayoutGraph)}
                   series1Label="Disbursed Outflow"
                   series2Label="Settled Payments"
-                  series1Color="#EC4899"
-                  series2Color="#8B5CF6"
+                  series1Color="#F59E0B"
+                  series2Color="#EAB308"
                 />
               </div>
             )}
@@ -7743,15 +7694,15 @@ export default function InvoicingModule({ currentUser }) {
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-black text-white tracking-tight uppercase flex items-center gap-2">
                     <span>Payout Receipts</span>
-                    <Eye className="w-3.5 h-3.5 text-pink-400/80 cursor-pointer" title="View options" />
+                    <Eye className="w-3.5 h-3.5 text-amber-400/80 cursor-pointer" title="View options" />
                   </h3>
                   <span className="text-xs text-white/50">·</span>
                   <span className="text-xs text-white/60">
-                    Showing <strong className="text-white font-mono font-bold">1 to {filteredPayouts.length}</strong> of <strong className="text-pink-400 font-mono font-bold">{displayPayouts.length}</strong> Payout Records
+                    Showing <strong className="text-white font-mono font-bold">1 to {filteredPayouts.length}</strong> of <strong className="text-amber-400 font-mono font-bold">{displayPayouts.length}</strong> Payout Records
                   </span>
                 </div>
                 {selectedPayoutIds.size > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 text-[11px] font-mono font-bold border border-pink-500/30">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-mono font-bold border border-amber-400/30">
                     {selectedPayoutIds.size} Selected
                   </span>
                 )}
@@ -7764,14 +7715,14 @@ export default function InvoicingModule({ currentUser }) {
                   className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Export Payout Records to CSV"
                 >
-                  <Download className="w-3.5 h-3.5 text-pink-400" />
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
                   <span>Download CSV</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleOpenAddPayout}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#d91b5c] hover:bg-[#c21852] text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-pink-600/20 active:scale-95 transition-all cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                   <span>+ Create Payout Receipt</span>
@@ -7789,21 +7740,21 @@ export default function InvoicingModule({ currentUser }) {
                         type="checkbox"
                         checked={selectedPayoutIds.size === filteredPayouts.length && filteredPayouts.length > 0}
                         onChange={toggleSelectAllPayouts}
-                        className="rounded border-white/20 bg-white/5 text-pink-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                        className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                       />
                     </th>
                     <th className="py-3 px-3 w-10 text-center">#</th>
                     <th className="py-3 px-3 cursor-pointer hover:text-white transition-colors">
                       <div className="flex items-center gap-1">
                         <span>Date</span>
-                        <ChevronDown className="w-3 h-3 text-pink-400" />
+                        <ChevronDown className="w-3 h-3 text-amber-400" />
                       </div>
                     </th>
                     <th className="py-3 px-2 text-center w-12" title="Expand Purchases">+</th>
                     <th className="py-3 px-3 cursor-pointer hover:text-white transition-colors">
                       <div className="flex items-center gap-1">
                         <span>Receipt No</span>
-                        <ArrowUpRight className="w-3 h-3 text-pink-400" />
+                        <ArrowUpRight className="w-3 h-3 text-amber-400" />
                       </div>
                     </th>
                     <th className="py-3 px-4 cursor-pointer hover:text-white transition-colors">
@@ -7815,7 +7766,7 @@ export default function InvoicingModule({ currentUser }) {
                     <th className="py-3 px-3 text-right cursor-pointer hover:text-white transition-colors">
                       <div className="flex items-center justify-end gap-1">
                         <span>Amount</span>
-                        <ArrowUpRight className="w-3 h-3 text-pink-400" />
+                        <ArrowUpRight className="w-3 h-3 text-amber-400" />
                       </div>
                     </th>
                     <th className="py-3 px-3 text-center">Type</th>
@@ -7847,7 +7798,7 @@ export default function InvoicingModule({ currentUser }) {
                           <tr
                             className={cn(
                               "transition-colors group",
-                              isSelected ? "bg-pink-500/[0.08]" : isExpanded ? "bg-white/[0.03]" : "hover:bg-white/[0.02]",
+                              isSelected ? "bg-amber-400/[0.08]" : isExpanded ? "bg-white/[0.03]" : "hover:bg-white/[0.02]",
                               isActionMenuOpen && "relative z-[60]"
                             )}
                           >
@@ -7857,7 +7808,7 @@ export default function InvoicingModule({ currentUser }) {
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => toggleSelectPayout(po.id)}
-                                className="rounded border-white/20 bg-white/5 text-pink-500 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                                className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                               />
                             </td>
 
@@ -7879,7 +7830,7 @@ export default function InvoicingModule({ currentUser }) {
                                 className={cn(
                                   "w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs transition-colors cursor-pointer mx-auto",
                                   isExpanded
-                                    ? "bg-pink-500 text-white shadow-md shadow-pink-500/30"
+                                    ? "bg-amber-400 text-black font-extrabold shadow-md shadow-amber-400/30"
                                     : "bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white"
                                 )}
                                 title={isExpanded ? "Collapse purchases" : "Expand linked purchases"}
@@ -7889,7 +7840,7 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* Receipt No */}
-                            <td className="py-3.5 px-3 font-mono font-bold text-emerald-400 whitespace-nowrap">
+                            <td className="py-3.5 px-3 font-mono font-bold text-amber-400 whitespace-nowrap">
                               <span
                                 onClick={() => setQuickPreviewPayout(po)}
                                 className="hover:underline cursor-pointer"
@@ -7899,7 +7850,7 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* Vendor / Client */}
-                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-pink-300 transition-colors uppercase tracking-tight">
+                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight">
                               <div className="flex items-center gap-1.5">
                                 <span>{po.vendorName}</span>
                               </div>
@@ -7935,7 +7886,7 @@ export default function InvoicingModule({ currentUser }) {
                             <td className={cn(
                               "py-3.5 px-3 text-center whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
                               isActionMenuOpen ? "z-[60]" : "z-20",
-                              isSelected ? "bg-[#14231f] group-hover:bg-[#1a2e29]" : "bg-[#0c0d15] group-hover:bg-[#161824]"
+                              isSelected ? "bg-[#252014] group-hover:bg-[#2d2818]" : "bg-[#0c0d15] group-hover:bg-[#161824]"
                             )}>
                               <div className="flex items-center justify-center gap-1 relative">
                                 {/* Shortcut 1: Quick Preview (Eye) */}
@@ -7945,7 +7896,7 @@ export default function InvoicingModule({ currentUser }) {
                                   className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
                                   title="Quick Preview"
                                 >
-                                  <Eye className="w-3.5 h-3.5 text-pink-400" />
+                                  <Eye className="w-3.5 h-3.5 text-amber-400" />
                                 </button>
 
                                 {/* Shortcut 2: Open Full Document (ExternalLink) */}
@@ -7962,7 +7913,7 @@ export default function InvoicingModule({ currentUser }) {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditPayout(po)}
-                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-amber-400 transition-colors cursor-pointer"
                                   title="Edit Payout"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -7974,7 +7925,7 @@ export default function InvoicingModule({ currentUser }) {
                                   onClick={(e) => handleToggleActionMenu(e, 'payout', po.id)}
                                   className={cn(
                                     "p-1.5 rounded-lg transition-colors cursor-pointer",
-                                    activeActionMenuPayoutId === po.id ? "bg-pink-500/20 text-pink-300" : "hover:bg-white/10 text-gray-400 hover:text-white"
+                                    activeActionMenuPayoutId === po.id ? "bg-amber-400/20 text-amber-300" : "hover:bg-white/10 text-gray-400 hover:text-white"
                                   )}
                                   title="More actions"
                                 >
@@ -8006,7 +7957,7 @@ export default function InvoicingModule({ currentUser }) {
                                         <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-2.5 py-1 border-b border-white/10 flex items-center justify-between">
                                           <span>Payout #{po.receiptNo || po.id}</span>
                                           <div className="flex items-center gap-2">
-                                            <span className="text-pink-400 font-mono">{formatINR(po.amount)}</span>
+                                            <span className="text-amber-400 font-mono">{formatINR(po.amount)}</span>
                                             <button
                                               type="button"
                                               onClick={closeAllActionMenus}
@@ -8027,7 +7978,7 @@ export default function InvoicingModule({ currentUser }) {
                                             }}
                                             className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
                                           >
-                                            <Eye className="w-3.5 h-3.5 text-pink-400" />
+                                            <Eye className="w-3.5 h-3.5 text-amber-400" />
                                             <span>Quick Preview</span>
                                           </button>
                                           <button
@@ -8049,7 +8000,7 @@ export default function InvoicingModule({ currentUser }) {
                                             }}
                                             className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
                                           >
-                                            <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
+                                            <Edit2 className="w-3.5 h-3.5 text-amber-400" />
                                             <span>Edit</span>
                                           </button>
                                         </div>
@@ -8064,7 +8015,7 @@ export default function InvoicingModule({ currentUser }) {
                                             }}
                                             className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
                                           >
-                                            <Download className="w-3.5 h-3.5 text-cyan-400" />
+                                            <Download className="w-3.5 h-3.5 text-amber-400" />
                                             <span>Download</span>
                                           </button>
                                         </div>
@@ -8120,21 +8071,21 @@ export default function InvoicingModule({ currentUser }) {
 
                           {/* ── Expandable Linked Purchases Drawer (PDF Page 15) ── */}
                           {isExpanded && (
-                            <tr className="bg-[#08090f]/90 border-y border-pink-500/20">
+                            <tr className="bg-[#08090f]/90 border-y border-amber-400/20">
                               <td colSpan={10} className="p-4 sm:p-5">
                                 <div className="space-y-3">
                                   <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
-                                      <Layers className="w-4 h-4 text-pink-400" />
-                                      <span className="text-xs font-bold uppercase tracking-wider text-pink-300">
+                                      <Layers className="w-4 h-4 text-amber-400" />
+                                      <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
                                         Linked Purchases &amp; Invoices
                                       </span>
-                                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-400 border border-pink-500/30">
+                                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
                                         Receipt #{po.receiptNo}
                                       </span>
                                     </div>
                                     <div className="text-xs font-mono text-gray-400">
-                                      Disbursed: <strong className="text-emerald-400">{formatINR(po.amount)}</strong> via {po.paymentMode} ({po.referenceNo})
+                                      Disbursed: <strong className="text-amber-400">{formatINR(po.amount)}</strong> via {po.paymentMode} ({po.referenceNo})
                                     </div>
                                   </div>
 
@@ -8156,7 +8107,7 @@ export default function InvoicingModule({ currentUser }) {
                                         <tbody className="divide-y divide-white/5">
                                           {po.linkedPurchases.map((lp, lIdx) => (
                                             <tr key={lIdx} className="hover:bg-white/[0.02]">
-                                              <td className="py-2.5 px-3 font-mono font-bold text-emerald-400">
+                                              <td className="py-2.5 px-3 font-mono font-bold text-amber-400">
                                                 #{lp.purchaseId || 'A00001'}
                                               </td>
                                               <td className="py-2.5 px-3 text-gray-300">
@@ -8168,7 +8119,7 @@ export default function InvoicingModule({ currentUser }) {
                                               <td className="py-2.5 px-3 text-right font-mono text-gray-300">
                                                 {formatINR(lp.billAmount || po.amount)}
                                               </td>
-                                              <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
+                                              <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-400">
                                                 {formatINR(lp.allocatedAmount || po.amount)}
                                               </td>
                                               <td className="py-2.5 px-3 text-right font-mono text-amber-400">
@@ -8234,7 +8185,7 @@ export default function InvoicingModule({ currentUser }) {
             {/* Bottom Counter */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs text-gray-400 border-t border-white/[0.06]">
               <div>
-                Showing <strong className="text-white font-mono font-bold">1 to {filteredPayouts.length}</strong> of <strong className="text-pink-400 font-mono font-bold">{displayPayouts.length}</strong> Payout Records
+                Showing <strong className="text-white font-mono font-bold">1 to {filteredPayouts.length}</strong> of <strong className="text-amber-400 font-mono font-bold">{displayPayouts.length}</strong> Payout Records
               </div>
               <div className="flex items-center gap-1">
                 <button
@@ -8251,9 +8202,9 @@ export default function InvoicingModule({ currentUser }) {
 
           {/* Floating Bulk Selection Action Bar for Payouts */}
           {selectedPayoutIds.size > 0 && (
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0c0d15] border border-pink-500/50 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5">
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#0c0d15] border border-amber-400/50 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5">
               <div className="flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-pink-500 text-white font-black text-xs flex items-center justify-center font-mono">
+                <span className="w-6 h-6 rounded-full bg-amber-400 text-black font-black text-xs flex items-center justify-center font-mono">
                   {selectedPayoutIds.size}
                 </span>
                 <span className="text-xs font-bold text-white">
@@ -8268,7 +8219,7 @@ export default function InvoicingModule({ currentUser }) {
                 onClick={handleExportPayoutsCSV}
                 className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-pink-400" />
+                <Download className="w-3.5 h-3.5 text-amber-400" />
                 <span>Export CSV</span>
               </button>
 
@@ -8725,6 +8676,30 @@ export default function InvoicingModule({ currentUser }) {
         />
       )}
 
+      {/* ── Vendor & Supplier Portfolio Modal ── */}
+      {portfolioVendor && (
+        <VendorPortfolioModal
+          isOpen={Boolean(portfolioVendor)}
+          onClose={() => setPortfolioVendor(null)}
+          vendor={portfolioVendor}
+          purchases={displayPurchases}
+          payouts={displayPayouts}
+          onOpenEditVendor={handleOpenEditVendor}
+          onOpenAddPurchase={(v) => {
+            handleOpenAddPurchase();
+            if (v) {
+              setPurchaseFormData(prev => ({
+                ...prev,
+                vendor_name: v.name,
+                vendor_id: v.id
+              }));
+            }
+          }}
+          onViewPurchase={(p) => setQuickPreviewPurchase(p)}
+          onViewPayout={(po) => setQuickPreviewPayout(po)}
+        />
+      )}
+
       {/* ── 8. Bulk Actions Floating Bar (Across all 7 Sections) ── */}
       {((activeTab === 'quotes' && selectedQuoteIds.size > 0) ||
         (activeTab === 'proforma' && selectedProformaIds.size > 0) ||
@@ -8740,9 +8715,9 @@ export default function InvoicingModule({ currentUser }) {
               activeTab === 'proforma' ? "bg-purple-400" :
               activeTab === 'invoices' ? "bg-blue-400" :
               activeTab === 'payments' ? "bg-emerald-400" :
-              activeTab === 'vendors' ? "bg-teal-400" :
+              activeTab === 'vendors' ? "bg-amber-400" :
               activeTab === 'purchases' ? "bg-amber-400" :
-              activeTab === 'payouts' ? "bg-pink-400" : "bg-amber-400"
+              activeTab === 'payouts' ? "bg-amber-400" : "bg-amber-400"
             )}>
               {activeTab === 'proforma' ? selectedProformaIds.size :
                activeTab === 'invoices' ? selectedInvoiceIds.size :
@@ -10123,7 +10098,7 @@ export default function InvoicingModule({ currentUser }) {
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
                   title="Duplicate bill"
                 >
-                  <Copy className="w-3.5 h-3.5 text-teal-400" />
+                  <Copy className="w-3.5 h-3.5 text-amber-400" />
                   <span>Duplicate</span>
                 </button>
 
@@ -10135,7 +10110,7 @@ export default function InvoicingModule({ currentUser }) {
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
                   title="Download CSV"
                 >
-                  <Download className="w-3.5 h-3.5 text-emerald-400" />
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
                   <span>Download</span>
                 </button>
 
@@ -10402,7 +10377,7 @@ export default function InvoicingModule({ currentUser }) {
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-black font-extrabold">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black font-extrabold">
                   <ShoppingBag className="w-5 h-5" />
                 </div>
                 <div>
@@ -10443,7 +10418,7 @@ export default function InvoicingModule({ currentUser }) {
                         vendor_id: match ? match.id : ''
                       }));
                     }}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                   >
                     {displayVendors.map(v => (
                       <option key={v.id} value={v.name} className="bg-black text-white">
@@ -10462,7 +10437,7 @@ export default function InvoicingModule({ currentUser }) {
                     required
                     value={purchaseFormData.invoice_number}
                     onChange={(e) => setPurchaseFormData(prev => ({ ...prev, invoice_number: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
                     placeholder="e.g. INV-2026-902"
                   />
                 </div>
@@ -10514,7 +10489,7 @@ export default function InvoicingModule({ currentUser }) {
                   <select
                     value={purchaseFormData.expenditure_type}
                     onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expenditure_type: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                   >
                     <option value="Regular" className="bg-black">Regular</option>
                     <option value="Petty" className="bg-black">Petty Expenditure</option>
@@ -10528,7 +10503,7 @@ export default function InvoicingModule({ currentUser }) {
                   <select
                     value={purchaseFormData.status}
                     onChange={(e) => setPurchaseFormData(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                   >
                     <option value="Part Paid" className="bg-black">Part Paid</option>
                     <option value="Paid" className="bg-black">Paid</option>
@@ -10543,7 +10518,7 @@ export default function InvoicingModule({ currentUser }) {
                   <select
                     value={purchaseFormData.reverse_charge}
                     onChange={(e) => setPurchaseFormData(prev => ({ ...prev, reverse_charge: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                   >
                     <option value="No" className="bg-black">No</option>
                     <option value="Yes" className="bg-black">Yes</option>
@@ -10555,7 +10530,7 @@ export default function InvoicingModule({ currentUser }) {
               <div className="space-y-4 pt-2 border-t border-white/10">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+                    <span className="text-xs font-black uppercase tracking-wider text-amber-400">
                       Grouped Line Items
                     </span>
                     <span className="text-[10px] text-gray-400 font-mono">
@@ -10613,7 +10588,7 @@ export default function InvoicingModule({ currentUser }) {
                               return { ...prev, groups: nextGroups };
                             });
                           }}
-                          className="px-2 py-0.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold cursor-pointer"
+                          className="px-2 py-0.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/20 text-[10px] font-bold cursor-pointer"
                         >
                           + Add Item Row
                         </button>
@@ -10741,7 +10716,7 @@ export default function InvoicingModule({ currentUser }) {
                     step="any"
                     value={purchaseFormData.amount_paid}
                     onChange={(e) => setPurchaseFormData(prev => ({ ...prev, amount_paid: Number(e.target.value) }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
                     placeholder="0.00"
                   />
                 </div>
@@ -10753,7 +10728,7 @@ export default function InvoicingModule({ currentUser }) {
                     type="text"
                     value={purchaseFormData.notes}
                     onChange={(e) => setPurchaseFormData(prev => ({ ...prev, notes: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                     placeholder="Consignment delivery details..."
                   />
                 </div>
@@ -10770,7 +10745,7 @@ export default function InvoicingModule({ currentUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs shadow-lg shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
                 >
                   {editingPurchase ? 'Update Expense Bill' : 'Record Expense Bill'}
                 </button>
@@ -10803,11 +10778,11 @@ export default function InvoicingModule({ currentUser }) {
                   {viewVendorDrawerData.name}
                 </h2>
                 <div className="flex items-center gap-2 text-xs text-gray-400 mt-0.5">
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono font-bold text-[10px] border border-emerald-500/30">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 font-mono font-bold text-[10px] border border-amber-400/30">
                     Vendor
                   </span>
                   <span>·</span>
-                  <span className="font-mono text-emerald-400">{viewVendorDrawerData.id}</span>
+                  <span className="font-mono text-amber-400">{viewVendorDrawerData.id}</span>
                   <span>·</span>
                   <span>{viewVendorDrawerData.industry || 'Manufacturing'}</span>
                 </div>
@@ -10819,7 +10794,7 @@ export default function InvoicingModule({ currentUser }) {
                   onClick={() => showToast(`Vendor Statement generated for ${viewVendorDrawerData.name}.`)}
                   className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-200 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <FileText className="w-3.5 h-3.5 text-emerald-400" />
+                  <FileText className="w-3.5 h-3.5 text-amber-400" />
                   <span>View Statement</span>
                 </button>
 
@@ -10859,7 +10834,7 @@ export default function InvoicingModule({ currentUser }) {
                     className={cn(
                       "flex items-center gap-2 py-3 px-3 border-b-2 font-bold text-xs transition-colors cursor-pointer",
                       isActive
-                        ? "border-emerald-400 text-emerald-300 bg-emerald-400/[0.04]"
+                        ? "border-amber-400 text-amber-300 bg-amber-400/[0.04]"
                         : "border-transparent text-gray-400 hover:text-white hover:bg-white/[0.02]"
                     )}
                   >
@@ -10878,7 +10853,7 @@ export default function InvoicingModule({ currentUser }) {
                 <div className="space-y-4">
                   {/* Avatar Profile Card */}
                   <div className="p-4 rounded-2xl bg-[#11131e] border border-white/10 flex items-start gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-700/20 border border-emerald-500/30 text-emerald-300 flex items-center justify-center font-black text-lg shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/20 to-yellow-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center font-black text-lg shrink-0">
                       {viewVendorDrawerData.name?.charAt(0) || 'V'}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -10886,7 +10861,7 @@ export default function InvoicingModule({ currentUser }) {
                         <h3 className="font-extrabold text-white text-sm truncate uppercase tracking-tight">
                           {viewVendorDrawerData.name}
                         </h3>
-                        <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
                           Vendor
                         </span>
                       </div>
@@ -10915,7 +10890,7 @@ export default function InvoicingModule({ currentUser }) {
                   <div className="grid grid-cols-3 gap-2.5 p-3 rounded-2xl bg-[#11131e]/60 border border-white/5 text-xs text-center font-mono">
                     <div className="p-2 rounded-xl bg-black/30 border border-white/5">
                       <span className="text-[10px] font-bold text-gray-500 uppercase block">Unique Key</span>
-                      <span className="font-bold text-emerald-400 text-xs">{viewVendorDrawerData.id}</span>
+                      <span className="font-bold text-amber-400 text-xs">{viewVendorDrawerData.id}</span>
                     </div>
                     <div className="p-2 rounded-xl bg-black/30 border border-white/5">
                       <span className="text-[10px] font-bold text-gray-500 uppercase block">Alias</span>
@@ -10937,7 +10912,7 @@ export default function InvoicingModule({ currentUser }) {
                       className="w-full flex items-center justify-between p-3.5 hover:bg-white/[0.02] text-xs font-bold text-white transition-colors cursor-pointer"
                     >
                       <span className="flex items-center gap-2">
-                        <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
+                        <CreditCard className="w-3.5 h-3.5 text-amber-400" />
                         <span>Tax Information</span>
                       </span>
                       {vendorTaxAccordionOpen ? <ChevronUp className="w-3.5 h-3.5 text-gray-400" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400" />}
@@ -11040,11 +11015,11 @@ export default function InvoicingModule({ currentUser }) {
                         </div>
                         <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
                           <span className="text-gray-500 text-[10px] uppercase font-bold block">Supplier Tier</span>
-                          <span className="text-emerald-400 font-bold text-xs">{viewVendorDrawerData.status === 'Active' ? 'Tier-1 Supplier' : 'Legacy'}</span>
+                          <span className="text-amber-400 font-bold text-xs">{viewVendorDrawerData.status === 'Active' ? 'Tier-1 Supplier' : 'Legacy'}</span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
                           <span className="text-gray-500 text-[10px] uppercase font-bold block">Trust Score</span>
-                          <span className="text-emerald-300 font-bold text-xs">{viewVendorDrawerData.trust_score || 96}% Tier-1</span>
+                          <span className="text-amber-300 font-bold text-xs">{viewVendorDrawerData.trust_score || 96}% Tier-1</span>
                         </div>
                         <div className="p-2.5 rounded-xl bg-black/30 border border-white/5">
                           <span className="text-gray-500 text-[10px] uppercase font-bold block">Payment Terms</span>
@@ -11090,7 +11065,7 @@ export default function InvoicingModule({ currentUser }) {
                         </h4>
                         <p className="text-[11px] text-gray-400">{viewVendorDrawerData.designation || 'Head of Supply Desk'}</p>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">
                         Primary Contact
                       </span>
                     </div>
@@ -11113,7 +11088,7 @@ export default function InvoicingModule({ currentUser }) {
                             href={`tel:${viewVendorDrawerData.phone}`}
                             className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors"
                           >
-                            <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                            <Phone className="w-3.5 h-3.5 text-amber-400" />
                             <span>Call</span>
                           </a>
                           <a
@@ -11176,7 +11151,7 @@ export default function InvoicingModule({ currentUser }) {
                           setActiveTab('purchases');
                           setViewVendorDrawerData(null);
                         }}
-                        className="text-emerald-400 hover:text-emerald-300 text-[11px] cursor-pointer"
+                        className="text-amber-400 hover:text-amber-300 text-[11px] cursor-pointer"
                       >
                         Open Bills Register →
                       </button>
@@ -11193,7 +11168,7 @@ export default function InvoicingModule({ currentUser }) {
                       </thead>
                       <tbody className="divide-y divide-white/5 font-mono text-xs">
                         <tr className="hover:bg-white/[0.02]">
-                          <td className="py-2 px-3 font-bold text-emerald-400">INV-2026-902</td>
+                          <td className="py-2 px-3 font-bold text-amber-400">INV-2026-902</td>
                           <td className="py-2 px-3 text-gray-400">Nov 02, 2026</td>
                           <td className="py-2 px-3 text-right text-white font-bold">{formatINR(49980)}</td>
                           <td className="py-2 px-3 text-center">
@@ -11230,7 +11205,7 @@ export default function InvoicingModule({ currentUser }) {
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-400/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+                <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
@@ -11255,7 +11230,7 @@ export default function InvoicingModule({ currentUser }) {
               {/* Vendor Name */}
               <div>
                 <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
-                  Vendor / Supplier Business Name <span className="text-emerald-400">*</span>
+                  Vendor / Supplier Business Name <span className="text-amber-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -11263,7 +11238,7 @@ export default function InvoicingModule({ currentUser }) {
                   placeholder="e.g. EBI fashion / ACTIVE FOOT MART"
                   value={vendorFormData.name}
                   onChange={(e) => setVendorFormData({ ...vendorFormData, name: e.target.value })}
-                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-semibold uppercase"
+                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-semibold uppercase"
                 />
               </div>
 
@@ -11273,34 +11248,30 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
                     Industry / Product Category
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    placeholder="e.g. Manufacturing & Textiles / Footwear"
                     value={vendorFormData.industry}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, industry: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
-                  >
-                    <option value="Manufacturing & Textiles">Manufacturing &amp; Textiles</option>
-                    <option value="socks manufacture">Socks Manufacture</option>
-                    <option value="Footwear & Uniforms">Footwear &amp; Uniforms</option>
-                    <option value="Stitching & Tailoring">Stitching &amp; Tailoring</option>
-                    <option value="Accessories & Crests">Accessories &amp; Crests</option>
-                    <option value="Yarn & Raw Materials">Yarn &amp; Raw Materials</option>
-                    <option value="Other">Other</option>
-                  </select>
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-semibold"
+                  />
                 </div>
 
                 <div>
                   <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
                     Registration Type
                   </label>
-                  <select
-                    value={vendorFormData.client_type}
-                    onChange={(e) => setVendorFormData({ ...vendorFormData, client_type: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
-                  >
-                    <option value="REG">Regular (REG)</option>
-                    <option value="Composition">Composition</option>
-                    <option value="Unregistered">Unregistered</option>
-                  </select>
+                  <AestheticSelect
+                    value={vendorFormData.client_type || 'REG'}
+                    onChange={(val) => setVendorFormData({ ...vendorFormData, client_type: val })}
+                    options={[
+                      { value: 'REG', label: 'Regular (REG)' },
+                      { value: 'Composition', label: 'Composition' },
+                      { value: 'Unregistered', label: 'Unregistered' }
+                    ]}
+                    size="sm"
+                    buttonClassName="w-full bg-[#141620] border-white/10 hover:border-amber-400/50 py-2 text-xs font-semibold"
+                  />
                 </div>
               </div>
 
@@ -11315,7 +11286,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. Mr. Bhavesh Patel"
                     value={vendorFormData.contact_person}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, contact_person: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
                   />
                 </div>
                 <div>
@@ -11327,7 +11298,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. Proprietor / Managing Director"
                     value={vendorFormData.designation}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, designation: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
                   />
                 </div>
               </div>
@@ -11343,7 +11314,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. +91 91040 43036"
                     value={vendorFormData.phone}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, phone: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono"
                   />
                 </div>
                 <div>
@@ -11355,7 +11326,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. care@refrens.com"
                     value={vendorFormData.email}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, email: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono"
                   />
                 </div>
               </div>
@@ -11371,7 +11342,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. 24AAJFE6168Q1ZR"
                     value={vendorFormData.gstin}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, gstin: e.target.value.toUpperCase() })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono uppercase"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono uppercase"
                   />
                 </div>
                 <div>
@@ -11383,7 +11354,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. AAJFE6168Q"
                     value={vendorFormData.pan}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, pan: e.target.value.toUpperCase() })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono uppercase"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono uppercase"
                   />
                 </div>
               </div>
@@ -11399,7 +11370,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. Plot 48, GIDC Phase II, Sanala Road"
                     value={vendorFormData.address_street}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, address_street: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
                   />
                 </div>
                 <div>
@@ -11411,7 +11382,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. Morbi"
                     value={vendorFormData.city}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, city: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
                   />
                 </div>
               </div>
@@ -11426,7 +11397,7 @@ export default function InvoicingModule({ currentUser }) {
                     type="text"
                     value={vendorFormData.state}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, state: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
                   />
                 </div>
                 <div>
@@ -11438,7 +11409,7 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="e.g. 363641"
                     value={vendorFormData.pincode}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, pincode: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 font-mono"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono"
                   />
                 </div>
               </div>
@@ -11453,37 +11424,36 @@ export default function InvoicingModule({ currentUser }) {
                     type="text"
                     value={vendorFormData.country || 'India'}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, country: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60"
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60"
                   />
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
                     Currency
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    placeholder="e.g. INR / USD / EUR"
                     value={vendorFormData.currency || 'INR'}
-                    onChange={(e) => setVendorFormData({ ...vendorFormData, currency: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
-                  >
-                    <option value="INR">INR (₹)</option>
-                    <option value="USD">USD ($)</option>
-                    <option value="EUR">EUR (€)</option>
-                    <option value="GBP">GBP (£)</option>
-                  </select>
+                    onChange={(e) => setVendorFormData({ ...vendorFormData, currency: e.target.value.toUpperCase() })}
+                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono font-bold"
+                  />
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
                     Vendor Status
                   </label>
-                  <select
+                  <AestheticSelect
                     value={vendorFormData.status || 'Active'}
-                    onChange={(e) => setVendorFormData({ ...vendorFormData, status: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/60 cursor-pointer"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                    <option value="Archived">Archived</option>
-                  </select>
+                    onChange={(val) => setVendorFormData({ ...vendorFormData, status: val })}
+                    options={[
+                      { value: 'Active', label: 'Active' },
+                      { value: 'Inactive', label: 'Inactive' },
+                      { value: 'Archived', label: 'Archived' }
+                    ]}
+                    size="sm"
+                    buttonClassName="w-full bg-[#141620] border-white/10 hover:border-amber-400/50 py-2 text-xs font-semibold"
+                  />
                 </div>
               </div>
 
@@ -11497,7 +11467,7 @@ export default function InvoicingModule({ currentUser }) {
                   placeholder="Payment terms, delivery schedules, supply categories..."
                   value={vendorFormData.notes}
                   onChange={(e) => setVendorFormData({ ...vendorFormData, notes: e.target.value })}
-                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400/60 resize-none"
+                  className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 resize-none"
                 />
               </div>
 
@@ -11512,7 +11482,7 @@ export default function InvoicingModule({ currentUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-black font-extrabold text-xs shadow-lg shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs shadow-lg shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
                 >
                   {editingVendor ? 'Update Vendor' : 'Save Vendor to Directory'}
                 </button>
@@ -11576,7 +11546,7 @@ export default function InvoicingModule({ currentUser }) {
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
                   title="Download PDF"
                 >
-                  <Download className="w-3.5 h-3.5 text-cyan-400" />
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
                   <span>Download</span>
                 </button>
 
@@ -11590,7 +11560,7 @@ export default function InvoicingModule({ currentUser }) {
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
                   title="Edit Payout"
                 >
-                  <Edit2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <Edit2 className="w-3.5 h-3.5 text-amber-400" />
                   <span>Edit</span>
                 </button>
 
@@ -11620,7 +11590,7 @@ export default function InvoicingModule({ currentUser }) {
                   </p>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-bold font-mono text-emerald-400">
+                  <div className="text-sm font-bold font-mono text-amber-400">
                     #{quickPreviewPayout.receiptNo}
                   </div>
                   <div className="text-xs text-gray-400 font-mono">
@@ -11672,7 +11642,7 @@ export default function InvoicingModule({ currentUser }) {
 
               {/* Linked Purchases Table */}
               <div className="space-y-3">
-                <div className="text-xs font-black uppercase tracking-wider text-pink-400 flex items-center gap-1.5">
+                <div className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
                   <span>Linked Purchase Bills Allocation</span>
                 </div>
@@ -11694,7 +11664,7 @@ export default function InvoicingModule({ currentUser }) {
                       <tbody className="divide-y divide-white/5">
                         {quickPreviewPayout.linkedPurchases.map((lp, lIdx) => (
                           <tr key={lIdx}>
-                            <td className="py-2.5 px-3 font-mono font-bold text-emerald-400">
+                            <td className="py-2.5 px-3 font-mono font-bold text-amber-400">
                               #{lp.purchaseId || 'A00001'}
                             </td>
                             <td className="py-2.5 px-3 text-gray-300">
@@ -11706,7 +11676,7 @@ export default function InvoicingModule({ currentUser }) {
                             <td className="py-2.5 px-3 text-right font-mono text-gray-300">
                               {formatINR(lp.billAmount || quickPreviewPayout.amount)}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-400">
                               {formatINR(lp.allocatedAmount || quickPreviewPayout.amount)}
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono text-amber-400">
@@ -11749,7 +11719,7 @@ export default function InvoicingModule({ currentUser }) {
                   </div>
                   <div className="border-t border-white/10 pt-2 flex justify-between items-center text-sm font-black">
                     <span className="text-white uppercase tracking-wider">Total Disbursed:</span>
-                    <span className="font-mono text-emerald-400 text-base">{formatINR(quickPreviewPayout.amount)}</span>
+                    <span className="font-mono text-amber-400 text-base">{formatINR(quickPreviewPayout.amount)}</span>
                   </div>
                 </div>
               </div>
@@ -11788,7 +11758,7 @@ export default function InvoicingModule({ currentUser }) {
           >
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-pink-400" />
+                <CreditCard className="w-5 h-5 text-amber-400" />
                 <h3 className="text-base font-black text-white tracking-tight uppercase">
                   {editingPayout ? 'Edit Payout Receipt' : 'Record Outward Payout Voucher'}
                 </h3>
@@ -11820,7 +11790,7 @@ export default function InvoicingModule({ currentUser }) {
                         vendor_id: match ? match.id : ''
                       }));
                     }}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                   >
                     {displayVendors.map(v => (
                       <option key={v.id} value={v.name} className="bg-black text-white">
@@ -11838,7 +11808,7 @@ export default function InvoicingModule({ currentUser }) {
                     type="text"
                     value={payoutFormData.receipt_no}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, receipt_no: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
                     placeholder="Leave empty for auto #A0000X"
                   />
                 </div>
@@ -11855,7 +11825,7 @@ export default function InvoicingModule({ currentUser }) {
                     required
                     value={payoutFormData.date}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, date: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                     placeholder="e.g. Nov 16, 2026"
                   />
                 </div>
@@ -11870,7 +11840,7 @@ export default function InvoicingModule({ currentUser }) {
                     required
                     value={payoutFormData.amount}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, amount: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono font-bold focus:outline-none focus:border-amber-400"
                     placeholder="e.g. 25390.00"
                   />
                 </div>
@@ -11882,7 +11852,7 @@ export default function InvoicingModule({ currentUser }) {
                   <select
                     value={payoutFormData.type || 'Bill Settlement'}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, type: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400 cursor-pointer"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
                   >
                     <option value="Bill Settlement" className="bg-black text-white">Bill Settlement</option>
                     <option value="Vendor Advance" className="bg-black text-white">Vendor Advance</option>
@@ -11896,7 +11866,7 @@ export default function InvoicingModule({ currentUser }) {
                   <select
                     value={payoutFormData.status}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400 cursor-pointer"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
                   >
                     <option value="Settled" className="bg-black text-white">Settled (Against Bill)</option>
                     <option value="Advance" className="bg-black text-white">Advance (Pre-Invoice)</option>
@@ -11914,7 +11884,7 @@ export default function InvoicingModule({ currentUser }) {
                   <select
                     value={payoutFormData.payment_mode}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, payment_mode: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                   >
                     <option value="Bank Transfer" className="bg-black text-white">Bank Transfer (NEFT/RTGS)</option>
                     <option value="NEFT" className="bg-black text-white">NEFT</option>
@@ -11933,7 +11903,7 @@ export default function InvoicingModule({ currentUser }) {
                     type="text"
                     value={payoutFormData.reference_no}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, reference_no: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
                     placeholder="e.g. AXIS-NEFT-99214481"
                   />
                 </div>
@@ -11946,7 +11916,7 @@ export default function InvoicingModule({ currentUser }) {
                     type="text"
                     value={payoutFormData.tax_name}
                     onChange={(e) => setPayoutFormData(prev => ({ ...prev, tax_name: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-pink-400"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
                     placeholder="GST"
                   />
                 </div>
@@ -11954,7 +11924,7 @@ export default function InvoicingModule({ currentUser }) {
 
               {/* Allocate to Purchase Bill Quick Picker */}
               <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-pink-300 flex items-center justify-between">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300 flex items-center justify-between">
                   <span>Allocate Payment to Existing Purchase Bill</span>
                   <span className="text-[10px] text-gray-400 font-normal">Optional</span>
                 </div>
@@ -11968,7 +11938,7 @@ export default function InvoicingModule({ currentUser }) {
                           className="flex items-center justify-between p-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-gray-300 transition-colors"
                         >
                           <div>
-                            <span className="font-mono font-bold text-emerald-400">#{p.id}</span>
+                            <span className="font-mono font-bold text-amber-400">#{p.id}</span>
                             <span className="mx-1.5 text-gray-500">·</span>
                             <span className="text-white font-medium">{p.invoiceNumber}</span>
                             <span className="mx-1.5 text-gray-500">·</span>
@@ -12000,7 +11970,7 @@ export default function InvoicingModule({ currentUser }) {
                                 }));
                                 showToast(`Linked to Bill #${p.id} (${p.invoiceNumber}).`);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 font-bold text-[10px] transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 font-bold text-[10px] transition-colors cursor-pointer"
                             >
                               Allocate
                             </button>
@@ -12024,7 +11994,7 @@ export default function InvoicingModule({ currentUser }) {
                   rows={2}
                   value={payoutFormData.notes}
                   onChange={(e) => setPayoutFormData(prev => ({ ...prev, notes: e.target.value }))}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-400"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
                   placeholder="Disbursement remarks, invoice reconciliation notes..."
                 />
               </div>
@@ -12040,7 +12010,7 @@ export default function InvoicingModule({ currentUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-400 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-pink-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs shadow-lg shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
                 >
                   {editingPayout ? 'Update Payout Voucher' : 'Record Payout Receipt'}
                 </button>
