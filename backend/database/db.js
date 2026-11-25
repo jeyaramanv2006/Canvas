@@ -416,6 +416,45 @@ export async function initDB() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 13. Regular Expenses Table (Canvasser Field Petrol / Food / Other Logs)
+    CREATE TABLE IF NOT EXISTS regular_expenses (
+      id TEXT PRIMARY KEY,
+      canvasser_id INTEGER NOT NULL,
+      canvasser_name TEXT NOT NULL,
+      expense_date TEXT NOT NULL,
+      category TEXT DEFAULT 'Daily Log',
+      amount REAL NOT NULL,
+      petrol_amount REAL DEFAULT 0,
+      food_amount REAL DEFAULT 0,
+      other_expenses TEXT DEFAULT '[]',
+      attachments TEXT DEFAULT '[]',
+      notes TEXT,
+      district TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- 14. Inventory Items Table (Virtual Digital Stock Ledger)
+    CREATE TABLE IF NOT EXISTS inventory_items (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      sku TEXT,
+      category TEXT DEFAULT 'General',
+      hsn TEXT DEFAULT '',
+      unit TEXT DEFAULT 'pcs',
+      gst_rate REAL DEFAULT 5,
+      purchase_price REAL DEFAULT 0,
+      sale_price REAL DEFAULT 0,
+      opening_stock REAL DEFAULT 0,
+      purchased_qty REAL DEFAULT 0,
+      sold_qty REAL DEFAULT 0,
+      current_stock REAL DEFAULT 0,
+      reorder_level REAL DEFAULT 10,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables
@@ -435,6 +474,12 @@ export async function initDB() {
     if (!payInfo.includes('tags')) db.exec("ALTER TABLE payments ADD COLUMN tags TEXT DEFAULT '[]';");
     if (!payInfo.includes('tds_deducted')) db.exec("ALTER TABLE payments ADD COLUMN tds_deducted REAL DEFAULT 0;");
     if (!payInfo.includes('status')) db.exec("ALTER TABLE payments ADD COLUMN status TEXT DEFAULT 'Completed';");
+
+    const regExpInfo = db.prepare("PRAGMA table_info(regular_expenses)").all().map(c => c.name);
+    if (!regExpInfo.includes('petrol_amount')) db.exec("ALTER TABLE regular_expenses ADD COLUMN petrol_amount REAL DEFAULT 0;");
+    if (!regExpInfo.includes('food_amount')) db.exec("ALTER TABLE regular_expenses ADD COLUMN food_amount REAL DEFAULT 0;");
+    if (!regExpInfo.includes('other_expenses')) db.exec("ALTER TABLE regular_expenses ADD COLUMN other_expenses TEXT DEFAULT '[]';");
+    if (!regExpInfo.includes('attachments')) db.exec("ALTER TABLE regular_expenses ADD COLUMN attachments TEXT DEFAULT '[]';");
   } catch (e) {
     // Migration check silent fallback
   }

@@ -18,6 +18,8 @@ import { mockApi } from '../mockApi';
 import InvoiceDocumentModal from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
 import VendorPortfolioModal from './VendorPortfolioModal';
+import RegularExpensesPanel from './RegularExpensesPanel';
+import InventoryPanel from './InventoryPanel';
 import AestheticSelect from './AestheticSelect';
 import AestheticDatePicker from './AestheticDatePicker';
 import { cn } from '../lib/utils';
@@ -43,6 +45,8 @@ import {
   Edit2,
   Copy,
   Trash2,
+  Wallet,
+  Package,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -168,7 +172,8 @@ function parseQuoteItems(itemsField) {
       gstRate,
       amount: total,
       baseAmount,
-      size
+      size,
+      group_name: it.group_name || ''
     };
   });
 }
@@ -237,8 +242,17 @@ function ExpandedLineItemsRow({ doc, lineItems, colSpan, showActionsColumn, acce
                   const sgst = isInterState ? 0 : round2((baseAmt * (gstRate / 2)) / 100);
                   const igst = isInterState ? round2((baseAmt * gstRate) / 100) : 0;
                   const rowTotal = round2(baseAmt + cgst + sgst + igst);
+                  const showGroupHdr = it.group_name && (lIdx === 0 || it.group_name !== lineItems[lIdx - 1]?.group_name);
                   return (
-                    <tr key={it.id || lIdx} className="hover:bg-white/[0.02]">
+                    <React.Fragment key={it.id || lIdx}>
+                      {showGroupHdr && (
+                        <tr className="bg-purple-950/30 border-y border-purple-500/20">
+                          <td colSpan={12} className="py-1.5 px-3 text-[10px] font-black uppercase tracking-widest text-purple-300">
+                            {it.group_name}
+                          </td>
+                        </tr>
+                      )}
+                      <tr className="hover:bg-white/[0.02]">
                       <td className="py-3.5 px-3 text-center text-gray-500 font-mono">{lIdx + 1}</td>
                       <td className="py-3.5 px-3 text-white font-medium">{it.description}</td>
                       <td className="py-3.5 px-3 text-center font-mono text-gray-400">{it.hsnSac}</td>
@@ -267,6 +281,7 @@ function ExpandedLineItemsRow({ doc, lineItems, colSpan, showActionsColumn, acce
                       )}
                       <td className="py-3.5 px-3 text-right font-mono tabular-nums font-bold text-white">{formatINR(rowTotal)}</td>
                     </tr>
+                    </React.Fragment>
                   );
                 })}
               </tbody>
@@ -866,9 +881,11 @@ export default function InvoicingModule({ currentUser }) {
   const [portfolioSchool, setPortfolioSchool] = useState(null);
   const [portfolioVendor, setPortfolioVendor] = useState(null);
 
-  // Navigation State (Sales & Invoices + Purchases & Expenses)
+  // Navigation State (Sales & Invoices + Purchases & Expenses + Regular Expenses + Inventory)
   const [salesExpanded, setSalesExpanded] = useState(true);
   const [purchasesExpanded, setPurchasesExpanded] = useState(true);
+  const [regularExpenses, setRegularExpenses] = useState([]);
+  const [inventoryItems, setInventoryItems] = useState([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showActionsColumn, setShowActionsColumn] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -1076,6 +1093,8 @@ export default function InvoicingModule({ currentUser }) {
   const [showPurchaseSummary, setShowPurchaseSummary] = useState(false);
   const [showPurchaseGraph, setShowPurchaseGraph] = useState(false);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
+  const [purchaseUseGroups, setPurchaseUseGroups] = useState(false);
+  const [purchaseSuggestKey, setPurchaseSuggestKey] = useState(null);
   const [editingPurchase, setEditingPurchase] = useState(null);
   const [purchaseExpenditureTypeFilter, setPurchaseExpenditureTypeFilter] = useState('All');
   const [purchaseAcknowledgementFilter, setPurchaseAcknowledgementFilter] = useState('All');
@@ -1698,6 +1717,7 @@ export default function InvoicingModule({ currentUser }) {
 
   const handleOpenAddPurchase = () => {
     setEditingPurchase(null);
+    setPurchaseUseGroups(false);
     setPurchaseFormData({
       vendor_name: displayVendors[0]?.name || 'ACTIVE FOOT MART',
       vendor_id: displayVendors[0]?.id || 'VND-0001',
@@ -1712,18 +1732,12 @@ export default function InvoicingModule({ currentUser }) {
       acknowledged: 'Yes',
       notes: '',
       tags: ['Footwear', 'Inventory'],
-      amount_paid: 0,
+      amount_paid: '',
       groups: [
         {
-          name: 'WOMENS',
+          name: 'ITEMS',
           items: [
-            { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280 }
-          ]
-        },
-        {
-          name: 'MENS',
-          items: [
-            { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280 }
+            { description: '', hsn: '', size: '', gstRate: 5, quantity: '', unit: 'PRS', rate: '' }
           ]
         }
       ]
@@ -1733,6 +1747,8 @@ export default function InvoicingModule({ currentUser }) {
 
   const handleOpenEditPurchase = (pb) => {
     setEditingPurchase(pb);
+    const hasCustomGroups = Array.isArray(pb.groups) && (pb.groups.length > 1 || (pb.groups.length === 1 && pb.groups[0].name && pb.groups[0].name !== 'ITEMS'));
+    setPurchaseUseGroups(Boolean(hasCustomGroups));
     setPurchaseFormData({
       vendor_name: pb.vendorName || pb.vendor_name || '',
       vendor_id: pb.vendorId || pb.vendor_id || '',
@@ -1747,12 +1763,12 @@ export default function InvoicingModule({ currentUser }) {
       acknowledged: pb.acknowledged || 'Yes',
       notes: pb.notes || '',
       tags: Array.isArray(pb.tags) ? pb.tags : [],
-      amount_paid: pb.amountPaid ?? pb.amount_paid ?? 0,
+      amount_paid: pb.amountPaid ?? pb.amount_paid ?? '',
       groups: Array.isArray(pb.groups) && pb.groups.length > 0 ? pb.groups : [
         {
           name: 'ITEMS',
           items: [
-            { description: 'Supplies Item', hsn: '6404', size: 'Standard', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+            { description: '', hsn: '', size: '', gstRate: 5, quantity: '', unit: 'PRS', rate: '' }
           ]
         }
       ]
@@ -2060,7 +2076,7 @@ export default function InvoicingModule({ currentUser }) {
     try {
       const uId = currentUser?.id;
       const role = currentUser?.role;
-      const [statsData, quotesData, proformaData, invsData, paysData, clientsData, vendorsData, purchasesData, payoutsData] = await Promise.all([
+      const [statsData, quotesData, proformaData, invsData, paysData, clientsData, vendorsData, purchasesData, payoutsData, regExpData, invItemsData] = await Promise.all([
         mockApi.getCFOAnalytics({ forceRefresh: force }).catch(() => null),
         mockApi.getQuotations({ forceRefresh: force }),
         mockApi.getProformaInvoices({ forceRefresh: force }),
@@ -2069,7 +2085,9 @@ export default function InvoicingModule({ currentUser }) {
         mockApi.getClients({ forceRefresh: force }).catch(() => []),
         mockApi.getVendors({ forceRefresh: force }).catch(() => []),
         mockApi.getPurchases({ forceRefresh: force }).catch(() => []),
-        mockApi.getPayouts({ forceRefresh: force }).catch(() => [])
+        mockApi.getPayouts({ forceRefresh: force }).catch(() => []),
+        mockApi.getRegularExpenses().catch(() => []),
+        mockApi.getInventoryItems().catch(() => [])
       ]);
 
       setStats(statsData?.summary || { totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0 });
@@ -2081,6 +2099,8 @@ export default function InvoicingModule({ currentUser }) {
       setVendors(vendorsData || []);
       setPurchases(purchasesData || []);
       setPayouts(payoutsData || []);
+      setRegularExpenses(Array.isArray(regExpData) ? regExpData : []);
+      setInventoryItems(Array.isArray(invItemsData) ? invItemsData : []);
     } catch (e) {
       console.error("Failed loading invoicing suite data", e);
     } finally {
@@ -2795,10 +2815,14 @@ export default function InvoicingModule({ currentUser }) {
         return { label: 'Purchases & Expenses', count: displayPurchases.length, group: 'Purchases & Expenses' };
       case 'payouts':
         return { label: 'Payout Receipts', count: displayPayouts.length, group: 'Purchases & Expenses' };
+      case 'regular_expenses':
+        return { label: 'Regular Expenses', count: regularExpenses.length, group: 'Regular Expenses' };
+      case 'inventory':
+        return { label: 'Inventory', count: inventoryItems.length, group: 'Inventory' };
       default:
         return { label: 'Financials', count: 0, group: 'Sales & Invoices' };
     }
-  }, [activeTab, displayClients, displayVendors, displayPurchases, displayPayouts, quotations, proformaInvoices, invoices, payments]);
+  }, [activeTab, displayClients, displayVendors, displayPurchases, displayPayouts, quotations, proformaInvoices, invoices, payments, regularExpenses, inventoryItems]);
 
   const activeSubTabsList = SUB_TABS_CONFIG[activeTab] || [];
 
@@ -3001,6 +3025,50 @@ export default function InvoicingModule({ currentUser }) {
             )}
           </div>
 
+          {/* ── Group 3: Regular Expenses & Inventory ── */}
+          <div className="space-y-1 pt-1.5 border-t border-white/[0.06]">
+            {[
+              { id: 'regular_expenses', label: 'Regular Expenses', count: regularExpenses.length, icon: Wallet },
+              { id: 'inventory', label: 'Inventory', count: inventoryItems.length, icon: Package }
+            ].map(item => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setExpandedRows(new Set());
+                    setExpandAll(false);
+                    setActiveSubTab('overview');
+                    setMobileSidebarOpen(false);
+                  }}
+                  className={cn(
+                    "w-full flex items-center justify-between px-2 py-2 rounded-lg font-bold text-xs transition-all cursor-pointer text-left group",
+                    isActive
+                      ? "bg-amber-400/20 text-amber-300 border border-amber-400/35 shadow-sm shadow-amber-400/10"
+                      : "text-gray-200 hover:text-white hover:bg-white/[0.04]"
+                  )}
+                  title={sidebarCollapsed ? item.label : undefined}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Icon className={cn("w-3.5 h-3.5 shrink-0", isActive ? "text-amber-400" : "text-amber-400/80 group-hover:text-amber-400")} />
+                    {!sidebarCollapsed && <span className="tracking-tight truncate font-bold text-xs">{item.label}</span>}
+                  </div>
+                  {!sidebarCollapsed && (
+                    <span className={cn(
+                      "text-[9px] font-mono px-1 py-0.2 rounded font-bold shrink-0",
+                      isActive ? "bg-amber-400/30 text-amber-200" : "bg-white/[0.06] text-gray-400"
+                    )}>
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
         </div>
       </aside>
 
@@ -3080,7 +3148,9 @@ export default function InvoicingModule({ currentUser }) {
                     {[
                       { id: 'vendors', label: 'Vendors & Suppliers', count: displayVendors.length, icon: Building2 },
                       { id: 'purchases', label: 'Purchases & Expenses', count: displayPurchases.length, icon: ShoppingBag },
-                      { id: 'payouts', label: 'Payout Receipts', count: displayPayouts.length, icon: CreditCard }
+                      { id: 'payouts', label: 'Payout Receipts', count: displayPayouts.length, icon: CreditCard },
+                      { id: 'regular_expenses', label: 'Regular Expenses', count: regularExpenses.length, icon: Wallet },
+                      { id: 'inventory', label: 'Inventory', count: inventoryItems.length, icon: Package }
                     ].map(sub => (
                       <button
                         key={sub.id}
@@ -6223,22 +6293,22 @@ export default function InvoicingModule({ currentUser }) {
               )}
             </div>
 
-            <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+            <div className="flex flex-wrap items-center gap-2">
               {/* Vendor Search */}
-              <div className="relative w-56 sm:w-64 shrink-0">
-                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <div className="relative min-w-[200px] flex-1 sm:flex-initial">
+                <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   placeholder="Search vendor, contact, phone..."
                   value={vendorSearchTerm}
                   onChange={(e) => setVendorSearchTerm(e.target.value)}
-                  className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-9 pr-7 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/50"
+                  className="w-full bg-black/40 border border-white/[0.1] hover:border-white/20 focus:border-amber-400/80 rounded-xl pl-8 pr-7 py-1.5 text-xs text-white placeholder-white/35 focus:outline-none transition-colors"
                 />
                 {vendorSearchTerm && (
                   <button
                     type="button"
                     onClick={() => setVendorSearchTerm('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-white/40 hover:text-white p-0.5 cursor-pointer"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -6246,7 +6316,7 @@ export default function InvoicingModule({ currentUser }) {
               </div>
 
               {/* Status Filter */}
-              <div className="w-36 shrink-0">
+              <div className="w-32 relative z-40 shrink-0">
                 <AestheticSelect
                   value={vendorStatusFilter}
                   onChange={setVendorStatusFilter}
@@ -6256,7 +6326,7 @@ export default function InvoicingModule({ currentUser }) {
                     { value: 'Archived', label: 'Archived' }
                   ]}
                   size="sm"
-                  buttonClassName="bg-[#12141c] border-white/10 hover:border-amber-400/50 py-2 text-xs text-gray-200"
+                  buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5 text-xs text-gray-200"
                 />
               </div>
 
@@ -6265,7 +6335,7 @@ export default function InvoicingModule({ currentUser }) {
                 type="button"
                 onClick={() => setShowActionsColumn(!showActionsColumn)}
                 className={cn(
-                  "px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer select-none shrink-0",
+                  "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer select-none shrink-0",
                   showActionsColumn
                     ? "bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-sm shadow-amber-400/10 font-bold"
                     : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-white/70 hover:text-white"
@@ -6308,7 +6378,7 @@ export default function InvoicingModule({ currentUser }) {
                   document.body.removeChild(link);
                   showToast(`Exported ${toExport.length} vendors to CSV.`);
                 }}
-                className="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.08] hover:border-white/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                 title="Download CSV"
               >
                 <Download className="w-3.5 h-3.5 text-amber-400" />
@@ -6319,7 +6389,7 @@ export default function InvoicingModule({ currentUser }) {
               <button
                 type="button"
                 onClick={handleOpenAddVendor}
-                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 transition-all cursor-pointer shrink-0"
+                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 transition-all cursor-pointer shrink-0"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Add Vendor</span>
@@ -8332,6 +8402,29 @@ export default function InvoicingModule({ currentUser }) {
             </div>
           )}
         </div>
+      )}
+
+      {/* ── 7. Regular Expenses (Canvasser Petrol / Food / Other Logs & Trends) ─ */}
+      {activeTab === 'regular_expenses' && (
+        <RegularExpensesPanel
+          expenses={regularExpenses}
+          onRefresh={() => loadAllFinancialData(true)}
+          currentUser={currentUser}
+          showToast={showToast}
+          formatINR={formatINR}
+        />
+      )}
+
+      {/* ── 8. Virtual Inventory & Digital Stock Ledger ────────────────────────── */}
+      {activeTab === 'inventory' && (
+        <InventoryPanel
+          items={inventoryItems}
+          onRefresh={() => loadAllFinancialData(true)}
+          showToast={showToast}
+          formatINR={formatINR}
+          showActionsColumn={showActionsColumn}
+          setShowActionsColumn={setShowActionsColumn}
+        />
       )}
 
       </div> {/* ── End C. Main Right Content Canvas Area ── */}
@@ -10610,51 +10703,75 @@ export default function InvoicingModule({ currentUser }) {
                 </div>
               </div>
 
-              {/* ── Item Grouping Engine Builder (PDF Page 14) ── */}
+              {/* ── Item Grouping Engine Builder (Toggleable) ── */}
               <div className="space-y-4 pt-2 border-t border-white/10">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black uppercase tracking-wider text-amber-400">
-                      Grouped Line Items
+                      {purchaseUseGroups ? 'Grouped Line Items' : 'Line Items'}
                     </span>
-                    <span className="text-[10px] text-gray-400 font-mono">
-                      ({purchaseFormData.groups.length} Groups)
-                    </span>
+                    {purchaseUseGroups && (
+                      <span className="text-[10px] text-gray-400 font-mono">
+                        ({purchaseFormData.groups.length} Groups)
+                      </span>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const groupName = prompt('Enter new group name (e.g. WOMENS, MENS, ACCESSORIES):');
-                      if (groupName && groupName.trim()) {
-                        setPurchaseFormData(prev => ({
-                          ...prev,
-                          groups: [
-                            ...prev.groups,
-                            {
-                              name: groupName.trim().toUpperCase(),
-                              items: [
-                                { description: `${groupName.trim().toUpperCase()} ITEM`, hsn: '6404', size: 'Standard', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPurchaseUseGroups(prev => !prev)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-xl border text-xs font-bold transition-colors cursor-pointer",
+                        purchaseUseGroups
+                          ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+                          : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
+                      )}
+                    >
+                      {purchaseUseGroups ? 'Groups: ON' : 'Groups: OFF'}
+                    </button>
+                    {purchaseUseGroups && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const groupName = prompt('Enter new group name (e.g. WOMENS, MENS, ACCESSORIES):');
+                          if (groupName && groupName.trim()) {
+                            setPurchaseFormData(prev => ({
+                              ...prev,
+                              groups: [
+                                ...prev.groups,
+                                {
+                                  name: groupName.trim().toUpperCase(),
+                                  items: [
+                                    { description: '', hsn: '', size: '', gstRate: 5, quantity: '', unit: 'PRS', rate: '' }
+                                  ]
+                                }
                               ]
-                            }
-                          ]
-                        }));
-                      }
-                    }}
-                    className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Item Group</span>
-                  </button>
+                            }));
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Item Group</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {purchaseFormData.groups.map((group, gIdx) => (
                   <div key={gIdx} className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-white/10">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-black uppercase tracking-widest text-purple-300">
-                          {group.name}
-                        </span>
-                        <span className="text-[10px] text-gray-500 font-mono">Section {gIdx + 1}</span>
+                        {purchaseUseGroups ? (
+                          <>
+                            <span className="text-xs font-black uppercase tracking-widest text-purple-300">
+                              {group.name}
+                            </span>
+                            <span className="text-[10px] text-gray-500 font-mono">Section {gIdx + 1}</span>
+                          </>
+                        ) : (
+                          <span className="text-xs font-bold uppercase tracking-wider text-gray-300">Items</span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -10666,7 +10783,7 @@ export default function InvoicingModule({ currentUser }) {
                                 ...nextGroups[gIdx],
                                 items: [
                                   ...nextGroups[gIdx].items,
-                                  { description: `${group.name} ITEM`, hsn: '6404', size: '8', gstRate: 5, quantity: 10, unit: 'PRS', rate: 280 }
+                                  { description: '', hsn: '', size: '', gstRate: 5, quantity: '', unit: 'PRS', rate: '' }
                                 ]
                               };
                               return { ...prev, groups: nextGroups };
@@ -10676,7 +10793,7 @@ export default function InvoicingModule({ currentUser }) {
                         >
                           + Add Item Row
                         </button>
-                        {purchaseFormData.groups.length > 1 && (
+                        {purchaseUseGroups && purchaseFormData.groups.length > 1 && (
                           <button
                             type="button"
                             onClick={() => {
@@ -10696,23 +10813,68 @@ export default function InvoicingModule({ currentUser }) {
 
                     {/* Group Items Input Grid */}
                     <div className="space-y-2">
-                      {group.items.map((item, iIdx) => (
+                      {group.items.map((item, iIdx) => {
+                        const rowKey = `${gIdx}-${iIdx}`;
+                        const matchingInv = purchaseSuggestKey === rowKey && inventoryItems.length > 0
+                          ? inventoryItems.filter(inv => {
+                              const q = (item.description || '').toLowerCase().trim();
+                              return !q || (inv.name || '').toLowerCase().includes(q) || (inv.sku || '').toLowerCase().includes(q);
+                            }).slice(0, 6)
+                          : [];
+
+                        return (
                         <div key={iIdx} className="grid grid-cols-12 gap-2 items-center bg-white/[0.01] p-2 rounded-xl border border-white/5">
-                          <div className="col-span-4">
+                          <div className="col-span-4 relative">
                             <input
                               type="text"
                               value={item.description}
+                              onFocus={() => setPurchaseSuggestKey(rowKey)}
+                              onBlur={() => setTimeout(() => setPurchaseSuggestKey(prev => prev === rowKey ? null : prev), 180)}
                               onChange={(e) => {
                                 const val = e.target.value;
+                                setPurchaseSuggestKey(rowKey);
                                 setPurchaseFormData(prev => {
                                   const nextGroups = [...prev.groups];
                                   nextGroups[gIdx].items[iIdx].description = val;
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white"
-                              placeholder="Item description"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white placeholder-gray-600"
+                              placeholder="Type item or pick from inventory..."
                             />
+                            {matchingInv.length > 0 && (
+                              <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-[#12141e] border border-amber-400/40 rounded-xl shadow-2xl max-h-44 overflow-y-auto divide-y divide-white/5">
+                                {matchingInv.map(inv => (
+                                  <button
+                                    key={inv.id}
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      setPurchaseFormData(prev => {
+                                        const nextGroups = [...prev.groups];
+                                        nextGroups[gIdx].items[iIdx] = {
+                                          ...nextGroups[gIdx].items[iIdx],
+                                          description: inv.name,
+                                          inventory_id: inv.id,
+                                          hsn: inv.hsn || '',
+                                          unit: inv.unit || 'PRS',
+                                          gstRate: Number(inv.gst_rate ?? 5),
+                                          rate: inv.purchase_price ? String(inv.purchase_price) : ''
+                                        };
+                                        return { ...prev, groups: nextGroups };
+                                      });
+                                      setPurchaseSuggestKey(null);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                                  >
+                                    <span className="font-bold text-white truncate">{inv.name}</span>
+                                    <span className="text-[10px] font-mono text-amber-300 shrink-0">
+                                      Stock: {inv.current_stock ?? 0} · ₹{inv.purchase_price || 0}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </div>
                           <div className="col-span-2">
                             <input
@@ -10726,24 +10888,24 @@ export default function InvoicingModule({ currentUser }) {
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 font-mono text-center"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 font-mono text-center placeholder-gray-600"
                               placeholder="Size"
                             />
                           </div>
                           <div className="col-span-2">
                             <input
                               type="number"
-                              min="1"
+                              min="0"
                               value={item.quantity}
                               onChange={(e) => {
-                                const val = Number(e.target.value);
+                                const val = e.target.value;
                                 setPurchaseFormData(prev => {
                                   const nextGroups = [...prev.groups];
                                   nextGroups[gIdx].items[iIdx].quantity = val;
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right placeholder-gray-600"
                               placeholder="Qty"
                             />
                           </div>
@@ -10751,16 +10913,17 @@ export default function InvoicingModule({ currentUser }) {
                             <input
                               type="number"
                               step="any"
+                              min="0"
                               value={item.rate}
                               onChange={(e) => {
-                                const val = Number(e.target.value);
+                                const val = e.target.value;
                                 setPurchaseFormData(prev => {
                                   const nextGroups = [...prev.groups];
                                   nextGroups[gIdx].items[iIdx].rate = val;
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right placeholder-gray-600"
                               placeholder="Rate (₹)"
                             />
                           </div>
@@ -10782,7 +10945,8 @@ export default function InvoicingModule({ currentUser }) {
                             )}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                   </div>
@@ -10798,9 +10962,10 @@ export default function InvoicingModule({ currentUser }) {
                   <input
                     type="number"
                     step="any"
+                    min="0"
                     value={purchaseFormData.amount_paid}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, amount_paid: Number(e.target.value) }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
+                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, amount_paid: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-mono placeholder-gray-600 focus:outline-none focus:border-amber-400"
                     placeholder="0.00"
                   />
                 </div>

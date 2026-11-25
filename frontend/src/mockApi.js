@@ -1416,6 +1416,8 @@ export const mockApi = {
   },
 
   async getInventoryStock() {
+    const items = await this.getInventoryItems();
+    if (items && items.length > 0) return items;
     const products = (await this.getProducts()) || [];
     return products.map(p => ({
       ...p,
@@ -1423,6 +1425,35 @@ export const mockApi = {
       reorder_level: 100,
       status: 'In Stock'
     }));
+  },
+
+  // ── Regular Expenses (Canvasser Petrol / Food / Other) ─────────────────────
+  async getRegularExpenses(params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    return (await api.get(`/regular-expenses${qs ? `?${qs}` : ''}`)) || [];
+  },
+  async addRegularExpense(data) {
+    return await api.post('/regular-expenses', data);
+  },
+  async updateRegularExpense(id, data) {
+    return await api.put(`/regular-expenses/${encodeURIComponent(id)}`, data);
+  },
+  async deleteRegularExpense(id) {
+    return await api.delete(`/regular-expenses/${encodeURIComponent(id)}`);
+  },
+
+  // ── Virtual Inventory Ledger ───────────────────────────────────────────────
+  async getInventoryItems() {
+    return (await api.get('/inventory')) || [];
+  },
+  async addInventoryItem(data) {
+    return await api.post('/inventory', data);
+  },
+  async updateInventoryItem(id, data) {
+    return await api.put(`/inventory/${encodeURIComponent(id)}`, data);
+  },
+  async deleteInventoryItem(id) {
+    return await api.delete(`/inventory/${encodeURIComponent(id)}`);
   },
 
   async getMarketingCollateral() {

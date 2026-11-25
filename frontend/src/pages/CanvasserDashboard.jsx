@@ -5,7 +5,8 @@ import {
   LayoutDashboard, Plus, List, LogOut, CheckCircle2, TrendingUp, Calendar, 
   MapPin, Building2, User, Phone, Users, Edit3, Trash2, Search, Filter, History,
   ChevronRight, Sparkles, Target, Award, ArrowUpRight, Trophy, Image, Camera,
-  FileText, X, AlertCircle, CalendarClock, Clock, Eye, Loader2
+  FileText, X, AlertCircle, CalendarClock, Clock, Eye, Loader2,
+  Fuel, Utensils, Wallet
 } from 'lucide-react';
 import { mockApi, calculateCommissionSlab } from '../mockApi';
 import { AuthContext } from '../App';
@@ -132,13 +133,225 @@ export default function CanvasserDashboard() {
       badge: followUpStats.attentionCount > 0 ? followUpStats.attentionCount : null
     },
     { id: 'list', label: 'My Visits', mobileLabel: 'Visits', icon: List },
+    { id: 'expenses', label: 'Expenses', mobileLabel: 'Expenses', icon: Wallet },
     { id: 'leaderboard', label: 'Leaderboard', mobileLabel: 'Ranks', icon: Trophy }
   ];
+
+  // Regular Expenses State (Daily Track: Petrol + Food + Others + Bill Proofs)
+  const [regularExpenses, setRegularExpenses] = useState([]);
+  const [savingExpense, setSavingExpense] = useState(false);
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+  const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [expenseLightboxUrl, setExpenseLightboxUrl] = useState(null);
+  const [expenseSearchQuery, setExpenseSearchQuery] = useState('');
+  const [expenseForm, setExpenseForm] = useState({
+    expense_date: new Date().toISOString().split('T')[0],
+    district: '',
+    petrol_amount: '',
+    food_amount: '',
+    other_expenses: [], // [{ id, name, amount }]
+    attachments: [],    // [{ url, name, fileId }]
+    notes: ''
+  });
 
   useEffect(() => {
     loadVisits();
     loadCatalogProducts();
+    loadRegularExpenses();
   }, [user]);
+
+  const loadRegularExpenses = async () => {
+    try {
+      const data = await mockApi.getRegularExpenses({ canvasser_id: user?.id });
+      setRegularExpenses(Array.isArray(data) ? data : []);
+    } catch (e) {
+      console.error("Failed to load regular expenses", e);
+    }
+  };
+
+  const handleOpenNewExpense = () => {
+    setEditingExpenseId(null);
+    setExpenseForm({
+      expense_date: new Date().toISOString().split('T')[0],
+      district: '',
+      petrol_amount: '',
+      food_amount: '',
+      other_expenses: [],
+      attachments: [],
+      notes: ''
+    });
+    setIsExpenseModalOpen(true);
+  };
+
+  const handleAddOtherExpenseItem = () => {
+    setExpenseForm(prev => ({
+      ...prev,
+      other_expenses: [
+        ...(prev.other_expenses || []),
+        { id: `oth_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, name: '', amount: '' }
+      ]
+    }));
+  };
+
+  const handleUpdateOtherExpenseItem = (index, field, value) => {
+    setExpenseForm(prev => {
+      const copy = [...(prev.other_expenses || [])];
+      copy[index] = { ...copy[index], [field]: value };
+      return { ...prev, other_expenses: copy };
+    });
+  };
+
+  const handleRemoveOtherExpenseItem = (index) => {
+    setExpenseForm(prev => ({
+      ...prev,
+      other_expenses: (prev.other_expenses || []).filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleExpenseFileUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploadingReceipt(true);
+    try {
+      for (const file of files) {
+        if (!file.type.startsWith('image/')) {
+          showToast('Please upload an image file (PNG, JPG, WebP).', 'error');
+          continue;
+        }
+        const compressedBase64 = await compressImage(file, 1600, 1600, 0.8);
+        const res = await mockApi.uploadImage({
+          image: compressedBase64,
+          fileName: file.name,
+          schoolName: expenseForm.district || 'Daily Expense',
+          visitId: `EXP-${expenseForm.expense_date}`
+        });
+        if (res?.url) {
+          setExpenseForm(prev => ({
+            ...prev,
+            attachments: [...(prev.attachments || []), { url: res.url, name: file.name, fileId: res.fileId }]
+          }));
+        }
+      }
+      showToast('Bill proof image uploaded to Cloud.');
+    } catch (err) {
+      console.error('Image upload failed', err);
+      showToast(err.message || 'Failed to upload proof image.', 'error');
+    } finally {
+      setUploadingReceipt(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveExpenseAttachment = (idxToRemove) => {
+    setExpenseForm(prev => ({
+      ...prev,
+      attachments: (prev.attachments || []).filter((_, idx) => idx !== idxToRemove)
+    }));
+  };
+
+  const handleSaveRegularExpense = async (e) => {
+    e.preventDefault();
+    const pAmt = Number(expenseForm.petrol_amount) || 0;
+    const fAmt = Number(expenseForm.food_amount) || 0;
+    const validOthers = (expenseForm.other_expenses || [])
+      .filter(o => o.name && Number(o.amount) > 0)
+      .map(o => ({ ...o, amount: Number(o.amount) }));
+    const othersSum = validOthers.reduce((s, itm) => s + (Number(itm.amount) || 0), 0);
+    const totalDaily = pAmt + fAmt + othersSum;
+
+    if (!expenseForm.expense_date) {
+      showToast('Please select a valid date for this daily expense log.', 'error');
+      return;
+    }
+    if (totalDaily <= 0) {
+      showToast('Please enter at least one expense amount (Petrol, Food, or Other).', 'error');
+      return;
+    }
+
+    setSavingExpense(true);
+    try {
+      const payload = {
+        expense_date: expenseForm.expense_date,
+        district: expenseForm.district || '',
+        petrol_amount: pAmt,
+        food_amount: fAmt,
+        other_expenses: validOthers,
+        attachments: expenseForm.attachments || [],
+        notes: expenseForm.notes || '',
+        amount: totalDaily,
+        category: 'Daily Log',
+        canvasser_id: user?.id,
+        canvasser_name: user?.name || 'Canvasser'
+      };
+
+      if (editingExpenseId) {
+        await mockApi.updateRegularExpense(editingExpenseId, payload);
+        showToast('Daily expense log updated successfully.');
+      } else {
+        await mockApi.addRegularExpense(payload);
+        showToast(`Daily expense of ₹${totalDaily.toLocaleString('en-IN')} logged!`);
+      }
+      setIsExpenseModalOpen(false);
+      setEditingExpenseId(null);
+      setExpenseForm({
+        expense_date: new Date().toISOString().split('T')[0],
+        district: '',
+        petrol_amount: '',
+        food_amount: '',
+        other_expenses: [],
+        attachments: [],
+        notes: ''
+      });
+      await loadRegularExpenses();
+    } catch (err) {
+      showToast(err.message || 'Failed to save daily expense.', 'error');
+    } finally {
+      setSavingExpense(false);
+    }
+  };
+
+  const handleStartEditExpense = (exp) => {
+    setEditingExpenseId(exp.id);
+    let others = [];
+    if (Array.isArray(exp.other_expenses)) {
+      others = exp.other_expenses;
+    } else if (typeof exp.other_expenses === 'string') {
+      try { others = JSON.parse(exp.other_expenses); } catch {}
+    }
+    let atts = [];
+    if (Array.isArray(exp.attachments)) {
+      atts = exp.attachments;
+    } else if (typeof exp.attachments === 'string') {
+      try { atts = JSON.parse(exp.attachments); } catch {}
+    }
+
+    setExpenseForm({
+      expense_date: exp.expense_date || new Date().toISOString().split('T')[0],
+      district: exp.district || '',
+      petrol_amount: exp.petrol_amount ? String(exp.petrol_amount) : (exp.category === 'Petrol' ? String(exp.amount) : ''),
+      food_amount: exp.food_amount ? String(exp.food_amount) : (exp.category === 'Food' ? String(exp.amount) : ''),
+      other_expenses: others.map((o, idx) => ({
+        id: o.id || `oth_${idx}`,
+        name: o.name || '',
+        amount: o.amount !== undefined ? String(o.amount) : ''
+      })),
+      attachments: atts,
+      notes: exp.notes || ''
+    });
+    setIsExpenseModalOpen(true);
+  };
+
+  const handleDeleteRegularExpense = async (id) => {
+    if (!window.confirm('Delete this daily expense log?')) return;
+    try {
+      await mockApi.deleteRegularExpense(id);
+      showToast('Daily expense log deleted.');
+      await loadRegularExpenses();
+    } catch (err) {
+      showToast(err.message || 'Failed to delete expense.', 'error');
+    }
+  };
 
   const loadCatalogProducts = async () => {
     try {
@@ -1221,7 +1434,574 @@ export default function CanvasserDashboard() {
             </div>
           )}
 
-          {/* ================= TAB 4: CANVASSER PERFORMANCE LEADERBOARD ================= */}
+          {/* ================= TAB 4: REGULAR EXPENSES (DAILY TRACK: PETROL / FOOD / OTHERS / PROOF) ================= */}
+          {visitedTabs.has('expenses') && (
+            <div className={activeTab === 'expenses' ? "tab-pane-active block space-y-6" : "hidden"}>
+              {/* Summary Ribbon */}
+              {(() => {
+                const totalSpend = regularExpenses.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+                const petrolSpend = regularExpenses.reduce((s, r) => s + (Number(r.petrol_amount) || (r.category === 'Petrol' ? Number(r.amount) : 0)), 0);
+                const foodSpend = regularExpenses.reduce((s, r) => s + (Number(r.food_amount) || (r.category === 'Food' ? Number(r.amount) : 0)), 0);
+                const othersSpend = Math.max(0, totalSpend - petrolSpend - foodSpend);
+                return (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
+                      <div className="text-[10px] uppercase tracking-wider text-gray-400 font-bold flex items-center justify-between">
+                        <span>Total Logged</span>
+                        <Wallet className="w-3.5 h-3.5 text-amber-400" />
+                      </div>
+                      <div className="text-xl font-black font-mono text-amber-400 mt-1">
+                        ₹{totalSpend.toLocaleString('en-IN')}
+                      </div>
+                      <div className="text-[10px] text-gray-500 mt-0.5">{regularExpenses.length} days recorded</div>
+                    </div>
+                    <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
+                      <div className="text-[10px] uppercase tracking-wider text-gray-400 font-bold flex items-center justify-between">
+                        <span className="flex items-center gap-1"><Fuel className="w-3 h-3 text-amber-400" /> Petrol</span>
+                        <span className="text-[10px] font-mono text-gray-500">{totalSpend > 0 ? Math.round((petrolSpend / totalSpend) * 100) : 0}%</span>
+                      </div>
+                      <div className="text-xl font-black font-mono text-amber-300 mt-1">
+                        ₹{petrolSpend.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                    <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
+                      <div className="text-[10px] uppercase tracking-wider text-gray-400 font-bold flex items-center justify-between">
+                        <span className="flex items-center gap-1"><Utensils className="w-3 h-3 text-sky-400" /> Food</span>
+                        <span className="text-[10px] font-mono text-gray-500">{totalSpend > 0 ? Math.round((foodSpend / totalSpend) * 100) : 0}%</span>
+                      </div>
+                      <div className="text-xl font-black font-mono text-sky-300 mt-1">
+                        ₹{foodSpend.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                    <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
+                      <div className="text-[10px] uppercase tracking-wider text-gray-400 font-bold flex items-center justify-between">
+                        <span className="flex items-center gap-1"><Wallet className="w-3 h-3 text-purple-400" /> Others</span>
+                        <span className="text-[10px] font-mono text-gray-500">{totalSpend > 0 ? Math.round((othersSpend / totalSpend) * 100) : 0}%</span>
+                      </div>
+                      <div className="text-xl font-black font-mono text-purple-300 mt-1">
+                        ₹{othersSpend.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Full-Width Controls & Action Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0c0d15]/90 border border-white/[0.08] rounded-2xl p-4 shadow-xl">
+                <div>
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-amber-400" />
+                    <span>Field Expense Ledger</span>
+                  </h3>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Itemized daily track of canvassing fuel, meals, and route expenses.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+                  <div className="relative min-w-[200px] flex-1 sm:flex-initial">
+                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      placeholder="Search date, district, notes..."
+                      value={expenseSearchQuery}
+                      onChange={(e) => setExpenseSearchQuery(e.target.value)}
+                      className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-8 pr-7 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/50"
+                    />
+                    {expenseSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setExpenseSearchQuery('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenNewExpense}
+                    className="px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 transition-all cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.5]" />
+                    <span>Log Day's Expense</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Full-Width Financial Statement Cards (NO BADGES) */}
+              {(() => {
+                const q = expenseSearchQuery.toLowerCase().trim();
+                const filtered = regularExpenses.filter(exp => {
+                  if (!q) return true;
+                  return (
+                    (exp.expense_date || '').toLowerCase().includes(q) ||
+                    (exp.district || '').toLowerCase().includes(q) ||
+                    (exp.notes || '').toLowerCase().includes(q) ||
+                    (Array.isArray(exp.other_expenses) && exp.other_expenses.some(o => (o.name || '').toLowerCase().includes(q)))
+                  );
+                });
+
+                if (filtered.length === 0) {
+                  return (
+                    <div className="py-16 text-center text-gray-500 text-xs bg-[#0c0d15]/80 rounded-3xl border border-white/[0.08] p-8 backdrop-blur-xl space-y-3">
+                      <Wallet className="w-12 h-12 mx-auto opacity-30 text-amber-400" />
+                      <p className="text-base font-bold text-white">No expense logs recorded yet</p>
+                      <p className="text-xs text-gray-400 max-w-sm mx-auto">
+                        Record your daily canvassing petrol, food, and route expenses to keep your accounts clear and reimbursed.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleOpenNewExpense}
+                        className="mt-2 px-5 py-2.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black text-xs rounded-xl shadow-lg shadow-amber-400/20 cursor-pointer inline-flex items-center gap-2"
+                      >
+                        <Plus className="w-4 h-4 stroke-[2.5]" />
+                        <span>Log First Expense</span>
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                    {filtered.map(exp => {
+                      const pAmt = Number(exp.petrol_amount) || (exp.category === 'Petrol' ? Number(exp.amount) : 0);
+                      const fAmt = Number(exp.food_amount) || (exp.category === 'Food' ? Number(exp.amount) : 0);
+                      let others = [];
+                      if (Array.isArray(exp.other_expenses)) others = exp.other_expenses;
+                      else if (typeof exp.other_expenses === 'string') {
+                        try { others = JSON.parse(exp.other_expenses); } catch {}
+                      }
+                      let atts = [];
+                      if (Array.isArray(exp.attachments)) atts = exp.attachments;
+                      else if (typeof exp.attachments === 'string') {
+                        try { atts = JSON.parse(exp.attachments); } catch {}
+                      }
+
+                      return (
+                        <div
+                          key={exp.id}
+                          className="bg-[#0f1118] hover:bg-[#131622] p-5 rounded-3xl border border-white/[0.08] hover:border-amber-400/30 shadow-xl space-y-4 relative transition-all duration-200 flex flex-col justify-between group"
+                        >
+                          <div className="space-y-3.5">
+                            {/* Card Header: Date & Route + Grand Total */}
+                            <div className="flex items-start justify-between gap-3 border-b border-white/[0.06] pb-3">
+                              <div className="space-y-0.5 min-w-0">
+                                <div className="flex items-center gap-2 text-white font-bold text-sm">
+                                  <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                  <span className="font-mono tracking-tight">{exp.expense_date}</span>
+                                </div>
+                                <div className="text-xs text-gray-400 truncate">
+                                  {exp.district || 'Unassigned District / Route'}
+                                </div>
+                              </div>
+
+                              <div className="text-right shrink-0">
+                                <div className="text-[10px] uppercase font-bold tracking-wider text-gray-400">Total Spent</div>
+                                <div className="text-base font-black font-mono text-amber-400">
+                                  ₹{Number(exp.amount || 0).toLocaleString('en-IN')}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Itemized Financial Ledger Breakdown (NO BADGES) */}
+                            <div className="bg-black/35 rounded-2xl p-3.5 border border-white/[0.05] space-y-2">
+                              {pAmt > 0 && (
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="text-gray-300 flex items-center gap-2 font-medium">
+                                    <Fuel className="w-3.5 h-3.5 text-amber-400/90" />
+                                    <span>Petrol &amp; Fuel</span>
+                                  </span>
+                                  <span className="font-mono font-bold text-white">₹{pAmt.toLocaleString('en-IN')}</span>
+                                </div>
+                              )}
+                              {fAmt > 0 && (
+                                <div className={cn(
+                                  "flex items-center justify-between text-xs font-medium",
+                                  pAmt > 0 && "pt-2 border-t border-white/[0.04]"
+                                )}>
+                                  <span className="text-gray-300 flex items-center gap-2">
+                                    <Utensils className="w-3.5 h-3.5 text-sky-400/90" />
+                                    <span>Food &amp; Refreshments</span>
+                                  </span>
+                                  <span className="font-mono font-bold text-white">₹{fAmt.toLocaleString('en-IN')}</span>
+                                </div>
+                              )}
+                              {others.map((oth, oIdx) => (
+                                <div
+                                  key={oth.id || oIdx}
+                                  className={cn(
+                                    "flex items-center justify-between text-xs font-medium",
+                                    (pAmt > 0 || fAmt > 0 || oIdx > 0) && "pt-2 border-t border-white/[0.04]"
+                                  )}
+                                >
+                                  <span className="text-gray-300 flex items-center gap-2">
+                                    <Wallet className="w-3.5 h-3.5 text-purple-400/90" />
+                                    <span className="truncate max-w-[170px]">{oth.name || 'Other Expense'}</span>
+                                  </span>
+                                  <span className="font-mono font-bold text-white">₹{Number(oth.amount || 0).toLocaleString('en-IN')}</span>
+                                </div>
+                              ))}
+                            </div>
+
+                            {/* Remarks / Notes (Subtle Quote) */}
+                            {exp.notes && (
+                              <p className="text-xs text-gray-400 bg-white/[0.02] border border-white/[0.04] rounded-xl px-3 py-2 italic line-clamp-2">
+                                "{exp.notes}"
+                              </p>
+                            )}
+
+                            {/* Attached Bill Proofs Gallery */}
+                            {atts.length > 0 && (
+                              <div className="space-y-1.5 pt-1">
+                                <div className="text-[10px] uppercase tracking-wider font-bold text-gray-400 flex items-center justify-between">
+                                  <span className="flex items-center gap-1.5">
+                                    <Camera className="w-3 h-3 text-amber-400" />
+                                    <span>Receipt Proofs</span>
+                                  </span>
+                                  <span className="text-gray-500 font-mono text-[10px]">{atts.length} attached</span>
+                                </div>
+                                <div className="flex items-center gap-2 overflow-x-auto py-1">
+                                  {atts.map((att, aIdx) => (
+                                    <div
+                                      key={aIdx}
+                                      onClick={() => setExpenseLightboxUrl(att.url)}
+                                      className="relative w-14 h-14 rounded-xl overflow-hidden border border-white/10 hover:border-amber-400/60 transition-all cursor-pointer shrink-0 shadow-md group/img"
+                                      title="Click to preview receipt"
+                                    >
+                                      <img src={att.url} alt={att.name || 'Proof'} className="w-full h-full object-cover group-hover/img:scale-110 transition-transform" />
+                                      <div className="absolute inset-0 bg-black/40 group-hover/img:bg-transparent transition-colors flex items-center justify-center">
+                                        <Eye className="w-3.5 h-3.5 text-white opacity-0 group-hover/img:opacity-100 transition-opacity" />
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Footer Actions */}
+                          <div className="flex items-center justify-between pt-3 border-t border-white/[0.05] text-xs">
+                            <span className="text-[10px] font-mono text-gray-500 truncate max-w-[130px]">{exp.id}</span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditExpense(exp)}
+                                className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 hover:text-amber-300 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteRegularExpense(exp.id)}
+                                className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* ── DEDICATED MODAL FOR LOGGING & EDITING EXPENSES ── */}
+          {isExpenseModalOpen && createPortal(
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+              <div className="fixed inset-0 bg-black/80 backdrop-blur-md" onClick={() => setIsExpenseModalOpen(false)} />
+              <form
+                onSubmit={handleSaveRegularExpense}
+                className="relative w-full max-w-lg bg-[#12141f] border border-white/15 rounded-3xl p-6 space-y-4 shadow-2xl z-10 max-h-[92vh] overflow-y-auto"
+              >
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-amber-400" />
+                    <span>{editingExpenseId ? 'Edit Daily Expense Log' : 'Log Daily Canvassing Expense'}</span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setIsExpenseModalOpen(false)}
+                    className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Date & District */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Date of Canvassing</label>
+                    <AestheticDatePicker
+                      value={expenseForm.expense_date}
+                      onChange={(val) => setExpenseForm(prev => ({ ...prev, expense_date: val }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">District / Route</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Salem - Namakkal Route"
+                      value={expenseForm.district}
+                      onChange={(e) => setExpenseForm(prev => ({ ...prev, district: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                    />
+                  </div>
+                </div>
+
+                {/* Core Daily Expenses: Petrol & Food */}
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Core Canvassing Expenses</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
+                        <Fuel className="w-3 h-3 text-amber-400" /> Petrol &amp; Fuel (₹)
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        placeholder="0"
+                        value={expenseForm.petrol_amount}
+                        onChange={(e) => setExpenseForm(prev => ({ ...prev, petrol_amount: e.target.value }))}
+                        className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300 placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
+                        <Utensils className="w-3 h-3 text-sky-400" /> Food &amp; Meals (₹)
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        placeholder="0"
+                        value={expenseForm.food_amount}
+                        onChange={(e) => setExpenseForm(prev => ({ ...prev, food_amount: e.target.value }))}
+                        className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-sky-300 placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Other Expenses (Named & Dynamic) */}
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                      <Wallet className="w-3 h-3 text-purple-400" />
+                      <span>Other Expenses (Custom Named)</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleAddOtherExpenseItem}
+                      className="px-2 py-1 rounded-lg bg-purple-400/15 hover:bg-purple-400/25 text-purple-300 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add Item</span>
+                    </button>
+                  </div>
+
+                  {(expenseForm.other_expenses || []).length === 0 ? (
+                    <p className="text-[11px] text-gray-500 italic">No other expenses added. Click "+ Add Item" to name and enter custom expenses (Toll, Auto, Parking, etc.).</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {expenseForm.other_expenses.map((item, idx) => (
+                        <div key={item.id || idx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Expense name (e.g. Toll Gate / Auto)"
+                            value={item.name}
+                            onChange={(e) => handleUpdateOtherExpenseItem(idx, 'name', e.target.value)}
+                            className="flex-1 bg-[#0c0d15] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-purple-400/60"
+                          />
+                          <div className="w-24 shrink-0 relative">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-mono">₹</span>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              placeholder="0"
+                              value={item.amount}
+                              onChange={(e) => handleUpdateOtherExpenseItem(idx, 'amount', e.target.value)}
+                              className="w-full bg-[#0c0d15] border border-white/10 rounded-xl pl-6 pr-2 py-1.5 text-xs font-mono font-bold text-white placeholder-gray-600 focus:outline-none focus:border-purple-400/60"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveOtherExpenseItem(idx)}
+                            className="p-1.5 rounded-lg hover:bg-rose-500/15 text-gray-400 hover:text-rose-400 cursor-pointer shrink-0"
+                            title="Remove item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Cloud Bill Proof Upload (ImageKit) */}
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                      <Camera className="w-3 h-3 text-amber-400" />
+                      <span>Bill Proof &amp; Receipts (ImageKit)</span>
+                    </span>
+                    <label className={cn(
+                      "px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer",
+                      uploadingReceipt
+                        ? "bg-amber-400/20 text-amber-300 animate-pulse pointer-events-none"
+                        : "bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 border border-white/10"
+                    )}>
+                      {uploadingReceipt ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+                          <span>Uploading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-3 h-3" />
+                          <span>Add Photo / Bill</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={uploadingReceipt}
+                        onChange={handleExpenseFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {(expenseForm.attachments || []).length > 0 && (
+                    <div className="grid grid-cols-4 gap-2 pt-1">
+                      {expenseForm.attachments.map((att, idx) => (
+                        <div key={idx} className="relative group rounded-xl overflow-hidden border border-white/10 aspect-square bg-black/40">
+                          <img
+                            src={att.url}
+                            alt={att.name || 'Receipt'}
+                            onClick={() => setExpenseLightboxUrl(att.url)}
+                            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveExpenseAttachment(idx)}
+                            className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors cursor-pointer"
+                            title="Delete attachment"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Notes / Route remarks */}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Notes / Remarks</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Fuel filled at Salem BPCL / Route included 4 schools"
+                    value={expenseForm.notes}
+                    onChange={(e) => setExpenseForm(prev => ({ ...prev, notes: e.target.value }))}
+                    className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                  />
+                </div>
+
+                {/* Auto-Calculated Daily Total Bar */}
+                {(() => {
+                  const p = Number(expenseForm.petrol_amount) || 0;
+                  const f = Number(expenseForm.food_amount) || 0;
+                  const o = (expenseForm.other_expenses || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+                  const grandTotal = p + f + o;
+                  return (
+                    <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-3.5 flex items-center justify-between">
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Daily Grand Total</div>
+                        <div className="text-[11px] text-gray-400 mt-0.5 font-mono">
+                          Petrol ₹{p} + Food ₹{f} + Others ₹{o}
+                        </div>
+                      </div>
+                      <div className="text-xl font-black font-mono text-amber-400">
+                        ₹{grandTotal.toLocaleString('en-IN')}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setIsExpenseModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingExpense || uploadingReceipt}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {savingExpense ? 'Saving Daily Log...' : (editingExpenseId ? 'Update Daily Log' : 'Save Daily Expense Log')}
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body
+          )}
+
+          {/* Lightbox Modal for Bill Proof Receipts */}
+          {expenseLightboxUrl && createPortal(
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setExpenseLightboxUrl(null)}>
+              <div className="relative max-w-2xl max-h-[90vh] bg-[#0c0d15] border border-white/20 rounded-3xl p-3 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={() => setExpenseLightboxUrl(null)}
+                  className="absolute top-4 right-4 p-2 rounded-full bg-black/70 hover:bg-white/20 text-white transition-colors cursor-pointer z-10"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <img
+                  src={expenseLightboxUrl}
+                  alt="Bill Proof"
+                  className="w-full h-auto max-h-[82vh] object-contain rounded-2xl"
+                />
+              </div>
+            </div>,
+            document.body
+          )}
+
+          {/* Lightbox Modal for Bill Proof Receipts */}
+          {expenseLightboxUrl && createPortal(
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setExpenseLightboxUrl(null)}>
+              <div className="relative max-w-2xl max-h-[90vh] bg-[#0c0d15] border border-white/20 rounded-3xl p-3 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={() => setExpenseLightboxUrl(null)}
+                  className="absolute top-4 right-4 p-2 rounded-full bg-black/70 hover:bg-white/20 text-white transition-colors cursor-pointer z-10"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <img
+                  src={expenseLightboxUrl}
+                  alt="Bill Proof"
+                  className="w-full h-auto max-h-[82vh] object-contain rounded-2xl"
+                />
+              </div>
+            </div>,
+            document.body
+          )}
+
+          {/* ================= TAB 5: CANVASSER PERFORMANCE LEADERBOARD ================= */}
           {visitedTabs.has('leaderboard') && (
             <div className={activeTab === 'leaderboard' ? "tab-pane-active block" : "hidden"}>
               <ErrorBoundary>
@@ -1234,7 +2014,7 @@ export default function CanvasserDashboard() {
 
       {/* Mobile-Only Fixed Bottom Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#0c0d15]/90 backdrop-blur-2xl border-t border-white/[0.08] pb-safe z-50 px-2 py-2 shadow-2xl">
-        <div className="grid grid-cols-5 gap-1 max-w-md mx-auto p-1 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+        <div className="grid grid-cols-6 gap-1 max-w-md mx-auto p-1 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
           {navTabs.map(tab => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

@@ -116,9 +116,12 @@ export default function InvoiceDocumentModal({
   const [phone, setPhone] = useState('');
   const [docDate, setDocDate] = useState('');
   const [dueDate, setDueDate] = useState('');
-  const [extraCharges, setExtraCharges] = useState(0);
-  const [deliveryCharges, setDeliveryCharges] = useState(0);
-  const [discountAmount, setDiscountAmount] = useState(0);
+  const [extraCharges, setExtraCharges] = useState('');
+  const [deliveryCharges, setDeliveryCharges] = useState('');
+  const [discountAmount, setDiscountAmount] = useState('');
+  const [useGroups, setUseGroups] = useState(false);
+  const [inventorySuggestions, setInventorySuggestions] = useState([]);
+  const [activeItemSuggestIdx, setActiveItemSuggestIdx] = useState(null);
   const [showSizeColumn, setShowSizeColumn] = useState(false);
   const [supplyTypeOverride, setSupplyTypeOverride] = useState(null); // null = auto from district, 'intra' | 'inter'
 
@@ -225,6 +228,9 @@ export default function InvoiceDocumentModal({
   // Initialize Modal Values
   useEffect(() => {
     if (isOpen) {
+      mockApi.getInventoryItems().then(res => {
+        if (Array.isArray(res)) setInventorySuggestions(res);
+      }).catch(() => {});
       const isView = mode === 'view' && !!data;
       setFormMode(isView ? 'view' : (mode || 'create'));
       setPreviewTab(isView);
@@ -282,13 +288,16 @@ export default function InvoiceDocumentModal({
           const normalizedItems = data.items.map(i => ({
             name: i.name || i.item_name || i.product || (i.description ? `${i.product ? i.product + ' ' : ''}${i.description}` : 'Custom Product'),
             size: i.size || i['items.SIZE'] || i['items.Size'] || '-',
-            hsn: i.hsn || i.hsn_code || '611595',
+            hsn: i.hsn || i.hsn_code || '',
             gst_rate: [0, 5, 12, 18, 28].includes(Number(i.gst_rate)) ? Number(i.gst_rate) : 5,
-            quantity: Number(i.quantity || i.qty || 1),
+            quantity: i.quantity || i.qty || '',
             unit: i.unit || 'prs',
-            unit_rate: Number(i.unit_rate || i.rate || 0)
+            unit_rate: i.unit_rate || i.rate || '',
+            group_name: i.group_name || '',
+            inventory_id: i.inventory_id || ''
           }));
           setItems(normalizedItems);
+          setUseGroups(normalizedItems.some(it => it.group_name && it.group_name.trim() !== ''));
           setShowSizeColumn(normalizedItems.some(it => it.size && it.size.trim() !== '' && it.size.trim() !== '-'));
         } else if (data.product_interests) {
           const interests = typeof data.product_interests === 'string'
@@ -299,19 +308,22 @@ export default function InvoiceDocumentModal({
             setItems(interests.map(item => ({
               name: item,
               size: '-',
-              hsn: item.toLowerCase().includes('sock') ? '611595' : (item.toLowerCase().includes('shoe') ? '640411' : (item.toLowerCase().includes('belt') ? '392690' : '620342')),
+              hsn: '',
               gst_rate: 5,
-              quantity: Number(data.student_strength) || 100,
+              quantity: Number(data.student_strength) || '',
               unit: item.toLowerCase().includes('shoe') ? 'box' : 'prs',
-              unit_rate: item.toLowerCase().includes('shoe') ? 345 : 48
+              unit_rate: '',
+              group_name: ''
             })));
           } else {
-            setItems([{ name: 'Custom Product Item', size: '-', hsn: '611595', gst_rate: 5, quantity: 100, unit: 'prs', unit_rate: 50 }]);
+            setItems([{ name: 'Custom Product Item', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }]);
           }
+          setUseGroups(false);
         } else {
           setItems([
-            { name: '', size: '-', hsn: '611595', gst_rate: 5, quantity: 1, unit: 'prs', unit_rate: 0 }
+            { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }
           ]);
+          setUseGroups(false);
         }
       } else {
         // Brand new document
@@ -323,17 +335,18 @@ export default function InvoiceDocumentModal({
         setPhone('');
         setDocDate(formatForDateInput(new Date()));
         setDueDate(formatForDateInput(new Date(Date.now() + 86400000 * 15)));
-        setExtraCharges(0);
-        setDeliveryCharges(0);
-        setDiscountAmount(0);
+        setExtraCharges('');
+        setDeliveryCharges('');
+        setDiscountAmount('');
         setCanvasserId(String(currentUser?.id || 1));
         setCanvasserName(currentUser?.name || 'Gokul');
         setDocStatus(resolvedCategory === 'quote' ? 'Sent' : resolvedCategory === 'proforma' ? 'Sent' : 'Draft');
         setDocPaymentStatus('Unpaid');
         setDocPaidAmount(0);
         setDocTags([]);
+        setUseGroups(false);
         setItems([
-          { name: '', size: '-', hsn: '611595', gst_rate: 5, quantity: 1, unit: 'prs', unit_rate: 0 }
+          { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }
         ]);
       }
     }
@@ -429,11 +442,22 @@ export default function InvoiceDocumentModal({
   const roundUpFormatted = Math.abs(roundUpVal).toFixed(2);
 
   // Line Item Handlers
-  const handleAddItem = () => {
+  const handleAddItem = (groupName = '') => {
     setItems(prev => [
       ...prev,
-      { name: '', size: '-', hsn: '611595', gst_rate: 5, quantity: 1, unit: 'prs', unit_rate: 0 }
+      { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: useGroups ? (groupName || prev[prev.length - 1]?.group_name || 'GROUP 1') : '' }
     ]);
+  };
+
+  const handleAddGroup = () => {
+    const gName = window.prompt('Enter group name (e.g. MENS, WOMENS, UNIFORMS):');
+    if (gName && gName.trim()) {
+      setUseGroups(true);
+      setItems(prev => [
+        ...prev,
+        { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: gName.trim().toUpperCase() }
+      ]);
+    }
   };
 
   const handleRemoveItem = (index) => {
@@ -520,7 +544,7 @@ export default function InvoiceDocumentModal({
         due_date: dueDate,
         country_of_supply: "India",
         place_of_supply: isInterState ? (district || "Inter-State") : "Tamil Nadu (33)",
-        items: calculatedItems,
+        items: calculatedItems.map(it => useGroups ? it : { ...it, group_name: '' }),
         subtotal: subtotal,
         taxable_amount: taxableAmount,
         tax_amount: totalTax,
@@ -1295,6 +1319,26 @@ export default function InvoiceDocumentModal({
                   >
                     {showSizeColumn ? 'Hide Size Col' : '+ Show Size Col'}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !useGroups;
+                      setUseGroups(next);
+                      if (next && items.every(i => !i.group_name)) {
+                        setItems(prev => prev.map(i => ({ ...i, group_name: 'GROUP 1' })));
+                      }
+                    }}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer",
+                      useGroups
+                        ? "bg-purple-500/20 border-purple-500/40 text-purple-300"
+                        : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
+                    )}
+                    title="Toggle item grouping (e.g. Mens / Womens sections)"
+                  >
+                    {useGroups ? 'Groups: ON' : 'Groups: OFF'}
+                  </button>
                 </div>
                 <div className="flex items-center gap-2 text-gray-400 text-[11px]">
                   <span>Currency:</span>
@@ -1334,19 +1378,96 @@ export default function InvoiceDocumentModal({
                     <tbody className="divide-y divide-white/5 bg-black/20">
                       {calculatedItems.map((item, idx) => {
                         const gstRate = Number(item.gst_rate) || 0;
+                        const currentGroup = useGroups ? (item.group_name || 'GENERAL') : '';
+                        const prevGroup = idx > 0 && useGroups ? (calculatedItems[idx - 1].group_name || 'GENERAL') : '';
+                        const showGroupBanner = useGroups && (idx === 0 || currentGroup !== prevGroup);
+                        const matchingInv = activeItemSuggestIdx === idx && inventorySuggestions.length > 0
+                          ? inventorySuggestions.filter(inv => {
+                              const q = (item.name || '').toLowerCase().trim();
+                              return !q || (inv.name || '').toLowerCase().includes(q) || (inv.sku || '').toLowerCase().includes(q);
+                            }).slice(0, 6)
+                          : [];
+
                         return (
-                        <tr key={idx} className="hover:bg-white/[0.02] transition-colors">
+                        <React.Fragment key={idx}>
+                          {showGroupBanner && (
+                            <tr className="bg-purple-950/35 border-y border-purple-500/25">
+                              <td colSpan={13} className="py-1.5 px-3">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <Layers className="w-3.5 h-3.5 text-purple-400" />
+                                    <input
+                                      type="text"
+                                      value={item.group_name || ''}
+                                      placeholder="Group Name (e.g. MENS)"
+                                      onChange={(e) => {
+                                        const newName = e.target.value;
+                                        setItems(prev => prev.map((it, i) => (i === idx || (it.group_name || 'GENERAL') === currentGroup) ? { ...it, group_name: newName } : it));
+                                      }}
+                                      className="bg-transparent border-b border-purple-400/30 focus:border-purple-400 text-xs font-black uppercase tracking-wider text-purple-200 focus:outline-none px-1 py-0.5"
+                                    />
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddItem(currentGroup)}
+                                    className="text-[10px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+                                  >
+                                    + Add Row to {currentGroup}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        <tr className="hover:bg-white/[0.02] transition-colors">
                           <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-[11px] font-bold">
                             {idx + 1}.
                           </td>
-                          <td className="py-2 px-2">
+                          <td className="py-2 px-2 relative">
                             <input
                               type="text"
                               value={item.name}
-                              onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
-                              placeholder="e.g. Socks"
+                              onFocus={() => setActiveItemSuggestIdx(idx)}
+                              onBlur={() => setTimeout(() => setActiveItemSuggestIdx(prev => prev === idx ? null : prev), 180)}
+                              onChange={(e) => {
+                                handleItemChange(idx, 'name', e.target.value);
+                                setActiveItemSuggestIdx(idx);
+                              }}
+                              placeholder="Type item or pick from inventory..."
                               className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-xs font-bold focus:outline-none focus:border-amber-400"
                             />
+                            {matchingInv.length > 0 && (
+                              <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-[#12141e] border border-amber-400/40 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-white/5">
+                                {matchingInv.map(inv => (
+                                  <button
+                                    key={inv.id}
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      setItems(prev => {
+                                        const updated = [...prev];
+                                        updated[idx] = {
+                                          ...updated[idx],
+                                          name: inv.name,
+                                          inventory_id: inv.id,
+                                          hsn: inv.hsn || '',
+                                          unit: inv.unit || 'pcs',
+                                          gst_rate: Number(inv.gst_rate ?? 5),
+                                          unit_rate: inv.sale_price ? String(inv.sale_price) : (inv.purchase_price ? String(inv.purchase_price) : '')
+                                        };
+                                        return updated;
+                                      });
+                                      setActiveItemSuggestIdx(null);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                                  >
+                                    <span className="font-bold text-white truncate">{inv.name}</span>
+                                    <span className="text-[10px] font-mono text-amber-300 shrink-0">
+                                      Stock: {inv.current_stock ?? 0} {inv.unit} · ₹{inv.sale_price || 0}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </td>
                           {showSizeColumn && (
                             <td className="py-2 px-1">
@@ -1364,8 +1485,8 @@ export default function InvoiceDocumentModal({
                               type="text"
                               value={item.hsn}
                               onChange={(e) => handleItemChange(idx, 'hsn', e.target.value)}
-                              placeholder="611595"
-                              className="w-full px-1.5 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono focus:outline-none focus:border-amber-400"
+                              placeholder="HSN"
+                              className="w-full px-1.5 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono placeholder-gray-600 focus:outline-none focus:border-amber-400"
                             />
                           </td>
                           <td className="py-2 px-1">
@@ -1385,10 +1506,11 @@ export default function InvoiceDocumentModal({
                           <td className="py-2 px-1">
                             <input
                               type="number"
-                              min="1"
+                              min="0"
+                              placeholder="0"
                               value={item.quantity}
-                              onChange={(e) => handleItemChange(idx, 'quantity', Number(e.target.value))}
-                              className="w-full px-1 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono tabular-nums font-bold focus:outline-none focus:border-amber-400"
+                              onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
+                              className="w-full px-1 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono tabular-nums font-bold placeholder-gray-600 focus:outline-none focus:border-amber-400"
                             />
                           </td>
                           <td className="py-2 px-1">
@@ -1410,9 +1532,11 @@ export default function InvoiceDocumentModal({
                             <input
                               type="number"
                               step="0.01"
+                              min="0"
+                              placeholder="0.00"
                               value={item.unit_rate}
-                              onChange={(e) => handleItemChange(idx, 'unit_rate', Number(e.target.value))}
-                              className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-right text-xs font-mono tabular-nums font-bold focus:outline-none focus:border-amber-400"
+                              onChange={(e) => handleItemChange(idx, 'unit_rate', e.target.value)}
+                              className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-right text-xs font-mono tabular-nums font-bold placeholder-gray-600 focus:outline-none focus:border-amber-400"
                             />
                           </td>
                           <td className="py-2.5 px-2 text-right font-mono tabular-nums text-gray-300 text-xs">
@@ -1450,21 +1574,32 @@ export default function InvoiceDocumentModal({
                             </button>
                           </td>
                         </tr>
+                        </React.Fragment>
                         );
                       })}
                     </tbody>
                   </table>
                 </div>
 
-                {/* Refrens Add Line Button */}
-                <button
-                  type="button"
-                  onClick={handleAddItem}
-                  className="w-full py-2.5 border-2 border-dashed border-purple-500/30 hover:border-purple-400/60 rounded-2xl text-purple-300 hover:text-white hover:bg-purple-500/10 transition-all font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-                >
-                  <Plus className="w-4 h-4 text-purple-400" />
-                  <span>+ Add New Line Item</span>
-                </button>
+                {/* Refrens Add Line & Group Buttons */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleAddItem()}
+                    className="flex-1 py-2.5 border-2 border-dashed border-purple-500/30 hover:border-purple-400/60 rounded-2xl text-purple-300 hover:text-white hover:bg-purple-500/10 transition-all font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                  >
+                    <Plus className="w-4 h-4 text-purple-400" />
+                    <span>+ Add New Line Item</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddGroup}
+                    className="px-4 py-2.5 border-2 border-dashed border-amber-400/30 hover:border-amber-400/60 rounded-2xl text-amber-300 hover:text-white hover:bg-amber-400/10 transition-all font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shrink-0"
+                  >
+                    <Layers className="w-4 h-4 text-amber-400" />
+                    <span>+ Add Item Group</span>
+                  </button>
+                </div>
               </div>
 
               {/* ── 6. Bottom Columns: Bank / UPI / Terms (Left) & Totals (Right) ─ */}
@@ -1776,19 +1911,33 @@ export default function InvoiceDocumentModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {calculatedItems.map((item, idx) => (
-                      <tr key={idx}>
-                        <td className="py-2 px-2 text-center border-r border-slate-300 text-slate-500 font-mono">{idx + 1}</td>
-                        <td className="py-2 px-3 border-r border-slate-300 font-medium text-[#0f172a]">{item.name || 'Custom Item'}</td>
-                        {showSizeColumn && <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.size || '-'}</td>}
-                        <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.hsn || '-'}</td>
-                        <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.gst_rate}%</td>
-                        <td className="py-2 px-2 text-center border-r border-slate-300 font-mono font-medium">{item.quantity} {item.unit}</td>
-                        <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.unit_rate)}</td>
-                        <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.amount)}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#0f172a]">{formatINR(item.total)}</td>
-                      </tr>
-                    ))}
+                    {calculatedItems.map((item, idx) => {
+                      const currentGroup = useGroups ? (item.group_name || 'GENERAL') : '';
+                      const prevGroup = idx > 0 && useGroups ? (calculatedItems[idx - 1].group_name || 'GENERAL') : '';
+                      const showGroupHeader = useGroups && (idx === 0 || currentGroup !== prevGroup);
+                      return (
+                        <React.Fragment key={idx}>
+                          {showGroupHeader && (
+                            <tr className="bg-slate-50 border-y border-slate-300">
+                              <td colSpan={showSizeColumn ? 9 : 8} className="py-1.5 px-3 font-bold uppercase tracking-wider text-[10px] text-[#0f172a]">
+                                {currentGroup}
+                              </td>
+                            </tr>
+                          )}
+                          <tr>
+                            <td className="py-2 px-2 text-center border-r border-slate-300 text-slate-500 font-mono">{idx + 1}</td>
+                            <td className="py-2 px-3 border-r border-slate-300 font-medium text-[#0f172a]">{item.name || 'Custom Item'}</td>
+                            {showSizeColumn && <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.size || '-'}</td>}
+                            <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.hsn || '-'}</td>
+                            <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.gst_rate}%</td>
+                            <td className="py-2 px-2 text-center border-r border-slate-300 font-mono font-medium">{item.quantity} {item.unit}</td>
+                            <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.unit_rate)}</td>
+                            <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.amount)}</td>
+                            <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#0f172a]">{formatINR(item.total)}</td>
+                          </tr>
+                        </React.Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
 

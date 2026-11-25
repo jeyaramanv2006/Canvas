@@ -602,6 +602,7 @@ export async function createInvoice(req, res) {
     }
 
     const created = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
+    await syncInventoryFromLineItems(body.items || [], 1, 'sale');
     return res.status(201).json({
       ...created,
       items: JSON.parse(created.items || '[]'),
@@ -616,6 +617,7 @@ export async function updateInvoice(req, res) {
   try {
     const id = extractDocumentId(req);
     const body = req.body;
+    const prevInv = await db.prepare('SELECT items FROM invoices WHERE id = ?').get(id);
 
     const updates = [];
     const params = [];
@@ -672,6 +674,10 @@ export async function updateInvoice(req, res) {
     if (!updated) {
       return res.status(404).json({ error: 'Invoice not found: ' + id });
     }
+    if (body.items !== undefined) {
+      if (prevInv?.items) await syncInventoryFromLineItems(prevInv.items, -1, 'sale');
+      await syncInventoryFromLineItems(body.items, 1, 'sale');
+    }
     return res.json({
       ...updated,
       items: typeof updated.items === 'string' ? JSON.parse(updated.items || '[]') : (updated.items || []),
@@ -685,8 +691,12 @@ export async function updateInvoice(req, res) {
 export async function deleteInvoice(req, res) {
   try {
     const id = extractDocumentId(req);
+    const existingInv = await db.prepare('SELECT items FROM invoices WHERE id = ?').get(id);
     await db.prepare('DELETE FROM payments WHERE invoice_id = ?').run(id);
     await db.prepare('DELETE FROM invoices WHERE id = ?').run(id);
+    if (existingInv?.items) {
+      await syncInventoryFromLineItems(existingInv.items, -1, 'sale');
+    }
 
     return res.json({ success: true, message: 'Invoice deleted' });
   } catch (error) {
@@ -1318,6 +1328,9 @@ export async function deleteClient(req, res) {
 
     // Check force deletion or archive
     const force = req.query?.force === 'true';
+    if (existing.status !== 'Deleted' && existing.groups) {
+      await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
+    }
     if (force) {
       await db.prepare('DELETE FROM clients WHERE id = ?').run(id);
       return res.json({ success: true, message: `Client ${id} permanently removed.` });
@@ -1637,6 +1650,9 @@ export async function deleteVendor(req, res) {
     }
 
     const force = req.query?.force === 'true';
+    if (existing.status !== 'Deleted' && existing.groups) {
+      await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
+    }
     if (force) {
       await db.prepare('DELETE FROM vendors WHERE id = ?').run(id);
       return res.json({ success: true, message: `Vendor ${id} permanently removed.` });
@@ -1774,6 +1790,7 @@ export async function createPurchase(req, res) {
     );
 
     const created = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(newId);
+    await syncInventoryFromLineItems(groups || [], 1, 'purchase');
     return res.status(201).json({
       ...created,
       groups: typeof created.groups === 'string' ? JSON.parse(created.groups || '[]') : (created.groups || []),
@@ -1866,6 +1883,10 @@ export async function updatePurchase(req, res) {
     await db.prepare(updateQuery).run(...values);
 
     const updated = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
+    if (groups !== undefined) {
+      if (existing.groups) await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
+      await syncInventoryFromLineItems(groups, 1, 'purchase');
+    }
     return res.json({
       ...updated,
       groups: typeof updated.groups === 'string' ? JSON.parse(updated.groups || '[]') : (updated.groups || []),
@@ -1886,6 +1907,9 @@ export async function deletePurchase(req, res) {
     }
 
     const force = req.query?.force === 'true';
+    if (existing.status !== 'Deleted' && existing.groups) {
+      await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
+    }
     if (force) {
       await db.prepare('DELETE FROM purchase_bills WHERE id = ?').run(id);
       return res.json({ success: true, message: `Purchase bill ${id} permanently removed.` });
@@ -2129,6 +2153,389 @@ export async function deletePayout(req, res) {
       await db.prepare("UPDATE payout_receipts SET status = 'Cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(existing.id);
       return res.json({ success: true, message: `Payout receipt ${existing.receipt_no} marked as cancelled.` });
     }
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+// ── Inventory Auto-Sync Helper (Purchase & Tax Invoice Stock Ledger) ──────────
+async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode) {
+  try {
+    let parsed = rawItemsOrGroups;
+    if (typeof parsed === 'string') {
+      try { parsed = JSON.parse(parsed || '[]'); } catch { parsed = []; }
+    }
+    if (!Array.isArray(parsed) || parsed.length === 0) return;
+
+    // Flatten grouped items (e.g. [{ name, items: [...] }] or flat items)
+    const flatItems = [];
+    for (const entry of parsed) {
+      if (entry && Array.isArray(entry.items)) {
+        for (const sub of entry.items) flatItems.push(sub);
+      } else if (entry) {
+        flatItems.push(entry);
+      }
+    }
+
+    for (const it of flatItems) {
+      const name = String(it.name || it.description || it.item_name || '').trim();
+      const qty = Math.max(0, Number(it.quantity ?? it.qty ?? 0)) * deltaSign;
+      if (!name || qty === 0) continue;
+
+      let existing = null;
+      if (it.inventory_id) {
+        existing = await db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(it.inventory_id);
+      }
+      if (!existing) {
+        existing = await db.prepare('SELECT * FROM inventory_items WHERE LOWER(name) = LOWER(?) LIMIT 1').get(name);
+      }
+
+      if (existing) {
+        const curPurchased = Number(existing.purchased_qty || 0);
+        const curSold = Number(existing.sold_qty || 0);
+        const curOpening = Number(existing.opening_stock || 0);
+        const nextPurchased = mode === 'purchase' ? Math.max(0, curPurchased + qty) : curPurchased;
+        const nextSold = mode === 'sale' ? Math.max(0, curSold + qty) : curSold;
+        const nextStock = curOpening + nextPurchased - nextSold;
+
+        await db.prepare(`
+          UPDATE inventory_items
+          SET purchased_qty = ?, sold_qty = ?, current_stock = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `).run(nextPurchased, nextSold, nextStock, existing.id);
+      } else if (deltaSign > 0) {
+        // Auto-register new item into virtual inventory
+        const newId = `INV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+        const purchasedQty = mode === 'purchase' ? qty : 0;
+        const soldQty = mode === 'sale' ? qty : 0;
+        const currentStock = purchasedQty - soldQty;
+        const rate = Number(it.unit_rate ?? it.rate ?? 0) || 0;
+
+        await db.prepare(`
+          INSERT INTO inventory_items (
+            id, name, sku, category, hsn, unit, gst_rate,
+            purchase_price, sale_price, opening_stock, purchased_qty, sold_qty, current_stock, reorder_level
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          newId,
+          name,
+          '',
+          it.category || 'General',
+          it.hsn || '',
+          it.unit || 'pcs',
+          Number(it.gst_rate ?? it.gstRate ?? 5),
+          mode === 'purchase' ? rate : 0,
+          mode === 'sale' ? rate : 0,
+          0,
+          purchasedQty,
+          soldQty,
+          currentStock,
+          10
+        );
+      }
+    }
+  } catch (err) {
+    console.error('[Inventory Sync] Non-fatal error:', err.message);
+  }
+}
+
+// ── Regular Expenses (Canvasser Field Petrol / Food / Other Logs) ─────────────
+export async function getRegularExpenses(req, res) {
+  try {
+    const user = req.user;
+    const { canvasser_id, category, from, to } = req.query || {};
+    const isCanvasserOnly = ['canvasser', 'cvs'].includes(String(user?.role || '').toLowerCase());
+
+    let query = 'SELECT * FROM regular_expenses WHERE 1=1';
+    const params = [];
+
+    if (isCanvasserOnly) {
+      query += ' AND canvasser_id = ?';
+      params.push(user.id);
+    } else if (canvasser_id && canvasser_id !== 'all') {
+      query += ' AND canvasser_id = ?';
+      params.push(Number(canvasser_id));
+    }
+
+    if (category && category !== 'all') {
+      query += ' AND LOWER(category) = LOWER(?)';
+      params.push(category);
+    }
+    if (from) {
+      query += ' AND expense_date >= ?';
+      params.push(from);
+    }
+    if (to) {
+      query += ' AND expense_date <= ?';
+      params.push(to);
+    }
+
+    query += ' ORDER BY expense_date DESC, created_at DESC';
+    const rows = await db.prepare(query).all(...params);
+    const parsedRows = (rows || []).map(r => ({
+      ...r,
+      petrol_amount: Number(r.petrol_amount || 0),
+      food_amount: Number(r.food_amount || 0),
+      other_expenses: typeof r.other_expenses === 'string' ? (() => { try { return JSON.parse(r.other_expenses || '[]'); } catch { return []; } })() : (r.other_expenses || []),
+      attachments: typeof r.attachments === 'string' ? (() => { try { return JSON.parse(r.attachments || '[]'); } catch { return []; } })() : (r.attachments || [])
+    }));
+    return res.json(parsedRows);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function createRegularExpense(req, res) {
+  try {
+    const user = req.user;
+    let {
+      expense_date,
+      category = 'Daily Log',
+      amount,
+      petrol_amount = 0,
+      food_amount = 0,
+      other_expenses = [],
+      attachments = [],
+      notes = '',
+      district = ''
+    } = req.body;
+
+    if (!expense_date) {
+      return res.status(400).json({ error: 'Valid expense_date is required.' });
+    }
+
+    let parsedOthers = Array.isArray(other_expenses) ? other_expenses : [];
+    if (typeof other_expenses === 'string') {
+      try { parsedOthers = JSON.parse(other_expenses); } catch { parsedOthers = []; }
+    }
+    const othersSum = parsedOthers.reduce((s, itm) => s + (Number(itm?.amount) || 0), 0);
+
+    let numPetrol = Number(petrol_amount || 0);
+    let numFood = Number(food_amount || 0);
+
+    // Legacy single category fallback
+    if (numPetrol === 0 && numFood === 0 && othersSum === 0 && amount) {
+      const numAmt = Number(amount);
+      if (category === 'Petrol') numPetrol = numAmt;
+      else if (category === 'Food') numFood = numAmt;
+      else if (numAmt > 0) {
+        parsedOthers = [{ id: 'oth_1', name: category || 'Other', amount: numAmt }];
+      }
+    }
+
+    const totalAmount = numPetrol + numFood + othersSum;
+    if (totalAmount <= 0) {
+      return res.status(400).json({ error: 'Please enter at least one expense amount (Petrol, Food, or Other).' });
+    }
+
+    const id = `REG-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    const canvasserId = req.body.canvasser_id ? Number(req.body.canvasser_id) : user.id;
+    const canvasserName = req.body.canvasser_name || user.name || 'Canvasser';
+
+    const attachmentsStr = typeof attachments === 'string' ? attachments : JSON.stringify(attachments || []);
+    const othersStr = JSON.stringify(parsedOthers);
+
+    await db.prepare(`
+      INSERT INTO regular_expenses (
+        id, canvasser_id, canvasser_name, expense_date, category, amount,
+        petrol_amount, food_amount, other_expenses, attachments, notes, district
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, canvasserId, canvasserName, expense_date, category, totalAmount,
+      numPetrol, numFood, othersStr, attachmentsStr, notes, district
+    );
+
+    const created = await db.prepare('SELECT * FROM regular_expenses WHERE id = ?').get(id);
+    if (created) {
+      created.petrol_amount = Number(created.petrol_amount || 0);
+      created.food_amount = Number(created.food_amount || 0);
+      try { created.other_expenses = JSON.parse(created.other_expenses || '[]'); } catch { created.other_expenses = []; }
+      try { created.attachments = JSON.parse(created.attachments || '[]'); } catch { created.attachments = []; }
+    }
+    return res.status(201).json(created);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function updateRegularExpense(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM regular_expenses WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Expense record not found.' });
+
+    let {
+      expense_date,
+      category,
+      amount,
+      petrol_amount,
+      food_amount,
+      other_expenses,
+      attachments,
+      notes,
+      district
+    } = req.body;
+
+    let parsedOthers = other_expenses !== undefined
+      ? (Array.isArray(other_expenses) ? other_expenses : (() => { try { return JSON.parse(other_expenses); } catch { return []; } })())
+      : (() => { try { return JSON.parse(existing.other_expenses || '[]'); } catch { return []; } })();
+
+    const numPetrol = petrol_amount !== undefined ? Number(petrol_amount || 0) : Number(existing.petrol_amount || 0);
+    const numFood = food_amount !== undefined ? Number(food_amount || 0) : Number(existing.food_amount || 0);
+    const othersSum = parsedOthers.reduce((s, itm) => s + (Number(itm?.amount) || 0), 0);
+    const totalAmount = (numPetrol + numFood + othersSum) > 0
+      ? (numPetrol + numFood + othersSum)
+      : (amount !== undefined ? Number(amount) : existing.amount);
+
+    const attachmentsStr = attachments !== undefined
+      ? (typeof attachments === 'string' ? attachments : JSON.stringify(attachments || []))
+      : existing.attachments;
+    const othersStr = JSON.stringify(parsedOthers);
+
+    await db.prepare(`
+      UPDATE regular_expenses
+      SET expense_date = ?, category = ?, amount = ?, petrol_amount = ?, food_amount = ?,
+          other_expenses = ?, attachments = ?, notes = ?, district = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(
+      expense_date ?? existing.expense_date,
+      category ?? existing.category,
+      totalAmount,
+      numPetrol,
+      numFood,
+      othersStr,
+      attachmentsStr,
+      notes !== undefined ? notes : existing.notes,
+      district !== undefined ? district : existing.district,
+      id
+    );
+
+    const updated = await db.prepare('SELECT * FROM regular_expenses WHERE id = ?').get(id);
+    if (updated) {
+      updated.petrol_amount = Number(updated.petrol_amount || 0);
+      updated.food_amount = Number(updated.food_amount || 0);
+      try { updated.other_expenses = JSON.parse(updated.other_expenses || '[]'); } catch { updated.other_expenses = []; }
+      try { updated.attachments = JSON.parse(updated.attachments || '[]'); } catch { updated.attachments = []; }
+    }
+    return res.json(updated);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function deleteRegularExpense(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    await db.prepare('DELETE FROM regular_expenses WHERE id = ?').run(id);
+    return res.json({ success: true, id });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+// ── Inventory Items (Virtual Digital Stock Ledger) ────────────────────────────
+export async function getInventoryItems(req, res) {
+  try {
+    const rows = await db.prepare('SELECT * FROM inventory_items ORDER BY updated_at DESC, name ASC').all();
+    return res.json(rows || []);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function createInventoryItem(req, res) {
+  try {
+    const {
+      name,
+      sku = '',
+      category = 'General',
+      hsn = '',
+      unit = 'pcs',
+      gst_rate = 5,
+      purchase_price = 0,
+      sale_price = 0,
+      opening_stock = 0,
+      reorder_level = 10,
+      notes = ''
+    } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Item name is required.' });
+    }
+
+    const id = `INV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    const numOpening = Number(opening_stock) || 0;
+
+    await db.prepare(`
+      INSERT INTO inventory_items (
+        id, name, sku, category, hsn, unit, gst_rate,
+        purchase_price, sale_price, opening_stock, purchased_qty, sold_qty, current_stock, reorder_level, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?)
+    `).run(
+      id, name.trim(), sku, category, hsn, unit, Number(gst_rate) || 0,
+      Number(purchase_price) || 0, Number(sale_price) || 0, numOpening, numOpening, Number(reorder_level) || 10, notes
+    );
+
+    const created = await db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
+    return res.status(201).json(created);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function updateInventoryItem(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Inventory item not found.' });
+
+    const b = req.body;
+    const openingStock = b.opening_stock !== undefined ? Number(b.opening_stock) : Number(existing.opening_stock || 0);
+    const purchasedQty = b.purchased_qty !== undefined ? Number(b.purchased_qty) : Number(existing.purchased_qty || 0);
+    const soldQty = b.sold_qty !== undefined ? Number(b.sold_qty) : Number(existing.sold_qty || 0);
+    const currentStock = b.current_stock !== undefined ? Number(b.current_stock) : (openingStock + purchasedQty - soldQty);
+
+    await db.prepare(`
+      UPDATE inventory_items
+      SET name = ?, sku = ?, category = ?, hsn = ?, unit = ?, gst_rate = ?,
+          purchase_price = ?, sale_price = ?, opening_stock = ?, purchased_qty = ?,
+          sold_qty = ?, current_stock = ?, reorder_level = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(
+      b.name !== undefined ? b.name.trim() : existing.name,
+      b.sku !== undefined ? b.sku : existing.sku,
+      b.category !== undefined ? b.category : existing.category,
+      b.hsn !== undefined ? b.hsn : existing.hsn,
+      b.unit !== undefined ? b.unit : existing.unit,
+      b.gst_rate !== undefined ? Number(b.gst_rate) : Number(existing.gst_rate),
+      b.purchase_price !== undefined ? Number(b.purchase_price) : Number(existing.purchase_price),
+      b.sale_price !== undefined ? Number(b.sale_price) : Number(existing.sale_price),
+      openingStock,
+      purchasedQty,
+      soldQty,
+      currentStock,
+      b.reorder_level !== undefined ? Number(b.reorder_level) : Number(existing.reorder_level),
+      b.notes !== undefined ? b.notes : existing.notes,
+      id
+    );
+
+    const updated = await db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
+    return res.json(updated);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function deleteInventoryItem(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    await db.prepare('DELETE FROM inventory_items WHERE id = ?').run(id);
+    return res.json({ success: true, id });
   } catch (error) {
     return res.status(500).json({ error: error.message });
   }

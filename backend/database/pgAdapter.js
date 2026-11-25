@@ -366,6 +366,43 @@ export async function initPgDB() {
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS regular_expenses (
+      id VARCHAR(100) PRIMARY KEY,
+      canvasser_id INTEGER NOT NULL,
+      canvasser_name TEXT NOT NULL,
+      expense_date VARCHAR(50) NOT NULL,
+      category VARCHAR(50) DEFAULT 'Daily Log',
+      amount NUMERIC(15, 2) NOT NULL,
+      petrol_amount NUMERIC(15, 2) DEFAULT 0,
+      food_amount NUMERIC(15, 2) DEFAULT 0,
+      other_expenses TEXT DEFAULT '[]',
+      attachments TEXT DEFAULT '[]',
+      notes TEXT,
+      district VARCHAR(120),
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_items (
+      id VARCHAR(100) PRIMARY KEY,
+      name TEXT NOT NULL,
+      sku VARCHAR(100),
+      category VARCHAR(120) DEFAULT 'General',
+      hsn VARCHAR(50) DEFAULT '',
+      unit VARCHAR(50) DEFAULT 'pcs',
+      gst_rate NUMERIC(6, 2) DEFAULT 5,
+      purchase_price NUMERIC(15, 2) DEFAULT 0,
+      sale_price NUMERIC(15, 2) DEFAULT 0,
+      opening_stock NUMERIC(15, 2) DEFAULT 0,
+      purchased_qty NUMERIC(15, 2) DEFAULT 0,
+      sold_qty NUMERIC(15, 2) DEFAULT 0,
+      current_stock NUMERIC(15, 2) DEFAULT 0,
+      reorder_level NUMERIC(15, 2) DEFAULT 10,
+      notes TEXT,
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   try {
@@ -375,6 +412,10 @@ export async function initPgDB() {
     await p.query("ALTER TABLE invoices ADD COLUMN IF NOT EXISTS proforma_id VARCHAR(100)");
     await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS notes TEXT");
     await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
+    await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS petrol_amount NUMERIC(15, 2) DEFAULT 0");
+    await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS food_amount NUMERIC(15, 2) DEFAULT 0");
+    await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS other_expenses TEXT DEFAULT '[]'");
+    await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS attachments TEXT DEFAULT '[]'");
   } catch (err) {
     // Migration check silent fallback
   }

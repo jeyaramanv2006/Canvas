@@ -154,6 +154,18 @@ app.post(['/api/financials/payouts', '/api/payouts'], authenticateToken, financi
 app.put(['/api/financials/payouts/:id', '/api/financials/payouts/*', '/api/payouts/:id', '/api/payouts/*'], authenticateToken, financialsController.updatePayout);
 app.delete(['/api/financials/payouts/:id', '/api/financials/payouts/*', '/api/payouts/:id', '/api/payouts/*'], authenticateToken, financialsController.deletePayout);
 
+// Regular Expenses (Canvasser Field Petrol / Food / Other Logs)
+app.get(['/api/financials/regular-expenses', '/api/regular-expenses'], authenticateToken, financialsController.getRegularExpenses);
+app.post(['/api/financials/regular-expenses', '/api/regular-expenses'], authenticateToken, financialsController.createRegularExpense);
+app.put(['/api/financials/regular-expenses/:id', '/api/regular-expenses/:id'], authenticateToken, financialsController.updateRegularExpense);
+app.delete(['/api/financials/regular-expenses/:id', '/api/regular-expenses/:id'], authenticateToken, financialsController.deleteRegularExpense);
+
+// Inventory Items (Virtual Digital Stock Ledger)
+app.get(['/api/financials/inventory', '/api/inventory'], authenticateToken, financialsController.getInventoryItems);
+app.post(['/api/financials/inventory', '/api/inventory'], authenticateToken, financialsController.createInventoryItem);
+app.put(['/api/financials/inventory/:id', '/api/inventory/:id'], authenticateToken, financialsController.updateInventoryItem);
+app.delete(['/api/financials/inventory/:id', '/api/inventory/:id'], authenticateToken, financialsController.deleteInventoryItem);
+
 // ── AI Assistant (Gemini Streaming & Text-to-SQL) ───────────────────────────
 app.post('/api/assistant/chat-stream', authenticateToken, assistantController.streamChat);
 
