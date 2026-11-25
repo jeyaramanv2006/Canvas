@@ -6260,6 +6260,31 @@ export default function InvoicingModule({ currentUser }) {
                 />
               </div>
 
+              {/* Actions Column Toggle */}
+              <button
+                type="button"
+                onClick={() => setShowActionsColumn(!showActionsColumn)}
+                className={cn(
+                  "px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer select-none shrink-0",
+                  showActionsColumn
+                    ? "bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-sm shadow-amber-400/10 font-bold"
+                    : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-white/70 hover:text-white"
+                )}
+                title={showActionsColumn ? "Hide Actions Sidebar to expand table view" : "Show Actions Sidebar"}
+              >
+                {showActionsColumn ? (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Actions Bar: Visible</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="w-3.5 h-3.5 text-gray-400" />
+                    <span>Actions Bar: Hidden</span>
+                  </>
+                )}
+              </button>
+
               {/* Download CSV Button */}
               <button
                 type="button"
@@ -6371,13 +6396,15 @@ export default function InvoicingModule({ currentUser }) {
                   <th className="py-3 px-3 text-center align-middle">Currency</th>
                   <th className="py-3 px-3 text-center align-middle">Status</th>
                   <th className="py-3 px-3 text-center align-middle">Last Comm</th>
-                  <th className="py-3 px-4 text-center align-middle sticky right-0 bg-[#0c0d15] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[180px]">Actions</th>
+                  {showActionsColumn && (
+                    <th className="py-3 px-4 text-center align-middle sticky right-0 bg-[#0c0d15] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] min-w-[180px]">Actions</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
                 {filteredVendors.length === 0 ? (
                   <tr>
-                    <td colSpan="11" className="py-12 text-center text-gray-400 align-middle">
+                    <td colSpan={showActionsColumn ? 11 : 10} className="py-12 text-center text-gray-400 align-middle">
                       <Building2 className="w-10 h-10 mx-auto mb-2 text-white/20" />
                       <p className="text-sm font-semibold text-white/60">No vendors or suppliers found</p>
                       <p className="text-xs text-white/40 mt-1">Try adjusting your search or filters, or add a new vendor.</p>
@@ -6504,11 +6531,12 @@ export default function InvoicingModule({ currentUser }) {
                         </td>
 
                         {/* Actions */}
-                        <td className={cn(
-                          "py-6 px-4 text-center whitespace-nowrap align-middle sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors min-w-[180px]",
-                          isMenuOpen ? "z-[60]" : "z-20"
-                        )}>
-                          <div className="flex items-center justify-center gap-2 text-gray-400 relative">
+                        {showActionsColumn && (
+                          <td className={cn(
+                            "py-6 px-4 text-center whitespace-nowrap align-middle sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)] transition-colors min-w-[180px]",
+                            isMenuOpen ? "z-[60]" : "z-20"
+                          )}>
+                            <div className="flex items-center justify-center gap-2 text-gray-400 relative">
                             
                             {/* 1. Eye (View Vendor Profile) */}
                             <button
@@ -6782,7 +6810,8 @@ export default function InvoicingModule({ currentUser }) {
 
                           </div>
                         </td>
-                      </tr>
+                      )}
+                    </tr>
                     );
                   })
                 )}
@@ -6896,6 +6925,30 @@ export default function InvoicingModule({ currentUser }) {
               </div>
 
               <div className="flex items-center gap-2">
+                {/* Actions Column Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setShowActionsColumn(!showActionsColumn)}
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer select-none",
+                    showActionsColumn
+                      ? "bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-sm shadow-amber-400/10 font-bold"
+                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-white/70 hover:text-white"
+                  )}
+                  title={showActionsColumn ? "Hide Actions Sidebar to expand table view" : "Show Actions Sidebar"}
+                >
+                  {showActionsColumn ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Actions Bar: Visible</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5 text-gray-400" />
+                      <span>Actions Bar: Hidden</span>
+                    </>
+                  )}
+                </button>
                 <button
                   type="button"
                   onClick={handleExportPurchasesCSV}
@@ -6939,7 +6992,7 @@ export default function InvoicingModule({ currentUser }) {
               <table className="w-full text-left text-xs border-separate border-spacing-0">
                 <thead>
                   <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px] whitespace-nowrap">
-                    <th className="py-3 px-3 w-10 text-center">
+                    <th className="py-3 px-3 w-10 text-center align-middle">
                       <input
                         type="checkbox"
                         checked={selectedPurchaseIds.size > 0 && selectedPurchaseIds.size === filteredPurchases.length}
@@ -6947,25 +7000,27 @@ export default function InvoicingModule({ currentUser }) {
                         className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-amber-400/20 cursor-pointer"
                       />
                     </th>
-                    <th className="py-3 px-2 text-center w-8">#</th>
-                    <th className="py-3 px-3">Expense Date ↑ ∇</th>
-                    <th className="py-3 px-3 text-center" title="Expand Line Items">+</th>
-                    <th className="py-3 px-3">Invoice # ↑ ∇</th>
-                    <th className="py-3 px-4">Vendor ∇</th>
-                    <th className="py-3 px-3 text-right">Amount ↑ ∇</th>
-                    <th className="py-3 px-3 text-center">Status ∇</th>
-                    <th className="py-3 px-3 text-right">Sub Total ↑ ∇</th>
-                    <th className="py-3 px-3 text-right">Expenditure Amount in INR</th>
-                    <th className="py-3 px-3">Tags ∇</th>
-                    <th className="py-3 px-3 text-center sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px]">
-                      Actions
-                    </th>
+                    <th className="py-3 px-2 text-center align-middle w-8">#</th>
+                    <th className="py-3 px-3 text-center align-middle">Expense Date</th>
+                    <th className="py-3 px-3 text-center align-middle" title="Expand Line Items">+</th>
+                    <th className="py-3 px-3 text-center align-middle">Invoice #</th>
+                    <th className="py-3 px-4 text-center align-middle">Vendor</th>
+                    <th className="py-3 px-3 text-center align-middle">Amount</th>
+                    <th className="py-3 px-3 text-center align-middle">Status</th>
+                    <th className="py-3 px-3 text-center align-middle">Sub Total</th>
+                    <th className="py-3 px-3 text-center align-middle">Expenditure Amount in INR</th>
+                    <th className="py-3 px-3 text-center align-middle">Tags</th>
+                    {showActionsColumn && (
+                      <th className="py-3 px-3 text-center align-middle sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px]">
+                        Actions
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.04]">
                   {filteredPurchases.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="py-12 text-center text-gray-500">
+                      <td colSpan={showActionsColumn ? 12 : 11} className="py-12 text-center text-gray-500 align-middle">
                         <ShoppingBag className="w-10 h-10 mx-auto text-gray-600 mb-2 opacity-50" />
                         <div className="text-sm font-semibold text-gray-400">No purchases or expense bills found</div>
                         <div className="text-xs text-gray-600 mt-1">Try adjusting your filters or record a new expense bill.</div>
@@ -6992,7 +7047,7 @@ export default function InvoicingModule({ currentUser }) {
                             activeActionMenuPurchaseId === pb.id && "relative z-[60]"
                           )}>
                             {/* Checkbox */}
-                            <td className="py-3.5 px-3 text-center">
+                            <td className="py-6 px-3 text-center align-middle w-10">
                               <input
                                 type="checkbox"
                                 checked={isSelected}
@@ -7002,13 +7057,13 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* # Index */}
-                            <td className="py-3.5 px-2 text-center text-gray-500 font-mono font-medium">{idx + 1}</td>
+                            <td className="py-6 px-2 text-center align-middle text-gray-500 font-mono font-medium text-xs w-8">{idx + 1}</td>
 
                             {/* Expense Date */}
-                            <td className="py-3.5 px-3 text-gray-300 font-medium whitespace-nowrap">{pb.expenseDate}</td>
+                            <td className="py-6 px-3 text-center align-middle text-gray-300 font-medium whitespace-nowrap text-xs">{pb.expenseDate}</td>
 
                             {/* + Expand Toggle */}
-                            <td className="py-3.5 px-3 text-center">
+                            <td className="py-6 px-3 text-center align-middle">
                               <button
                                 type="button"
                                 onClick={() => toggleExpandPurchase(pb.id)}
@@ -7023,12 +7078,12 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* Invoice # */}
-                            <td className="py-3.5 px-3 font-mono font-bold text-amber-400 whitespace-nowrap">
+                            <td className="py-6 px-3 text-center align-middle font-mono font-bold text-amber-400 whitespace-nowrap text-xs">
                               {pb.invoiceNumber}
                             </td>
 
                             {/* Vendor */}
-                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight whitespace-nowrap">
+                            <td className="py-6 px-4 text-center align-middle font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight whitespace-nowrap text-xs">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -7036,36 +7091,34 @@ export default function InvoicingModule({ currentUser }) {
                                   if (vMatch) handleOpenVendorDrawer(vMatch);
                                   else showToast(`Vendor profile for ${pb.vendorName}`);
                                 }}
-                                className="hover:underline text-left cursor-pointer"
+                                className="hover:underline cursor-pointer inline-block"
                               >
                                 {pb.vendorName}
                               </button>
                             </td>
 
                             {/* Amount */}
-                            <td className="py-3.5 px-3 text-right font-mono font-black text-white whitespace-nowrap">
+                            <td className="py-6 px-3 text-center align-middle font-mono font-black text-white whitespace-nowrap text-xs">
                               {formatINR(pb.amount)}
                             </td>
 
                             {/* Status (with Due Date Underneath per PDF Page 13) */}
-                            <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                              <div className="flex flex-col items-center gap-0.5">
-                                <div className="flex items-center gap-1">
-                                  <span className={cn(
-                                    "px-2 py-0.5 rounded-full text-[10px] font-bold border",
-                                    pb.status === 'Paid' ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
-                                    pb.isOverdue || pb.status === 'Overdue' ? "bg-rose-500/20 text-rose-300 border-rose-500/30" :
-                                    pb.status === 'Part Paid' ? "bg-blue-500/20 text-blue-300 border-blue-500/30" :
-                                    "bg-amber-500/20 text-amber-300 border-amber-500/30"
-                                  )}>
-                                    {pb.status}
+                            <td className="py-6 px-3 text-center align-middle whitespace-nowrap">
+                              <div className="flex flex-col items-center justify-center gap-0.5">
+                                <span className={cn(
+                                  "font-bold text-xs uppercase tracking-wider",
+                                  pb.status === 'Paid' ? "text-emerald-400" :
+                                  pb.isOverdue || pb.status === 'Overdue' ? "text-rose-400" :
+                                  pb.status === 'Part Paid' ? "text-blue-400" :
+                                  "text-amber-400"
+                                )}>
+                                  {pb.status}
+                                </span>
+                                {pb.isOverdue && (
+                                  <span className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">
+                                    Overdue
                                   </span>
-                                  {pb.isOverdue && (
-                                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-600/30 text-rose-200 border border-rose-500/40">
-                                      Overdue
-                                    </span>
-                                  )}
-                                </div>
+                                )}
                                 <span className="text-[10px] text-gray-400 font-normal">
                                   Due on {pb.dueDate}
                                 </span>
@@ -7073,18 +7126,18 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* Sub Total */}
-                            <td className="py-3.5 px-3 text-right font-mono text-gray-300 whitespace-nowrap">
+                            <td className="py-6 px-3 text-center align-middle font-mono text-gray-300 whitespace-nowrap text-xs">
                               {formatINR(pb.subtotal || pb.amount)}
                             </td>
 
                             {/* Expenditure Amount in INR */}
-                            <td className="py-3.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
+                            <td className="py-6 px-3 text-center align-middle font-mono font-bold text-white whitespace-nowrap text-xs">
                               {formatINR(pb.amount)}
                             </td>
 
                             {/* Tags */}
-                            <td className="py-3.5 px-3 whitespace-nowrap">
-                              <div className="flex items-center gap-1">
+                            <td className="py-6 px-3 text-center align-middle whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-1">
                                 {(pb.tags || []).map(t => (
                                   <span key={t} className="px-1.5 py-0.5 rounded text-[10px] bg-white/5 border border-white/10 text-gray-300">
                                     {t}
@@ -7101,11 +7154,12 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* ── Sticky Right Action Column (Zero Overlap) ─────────── */}
-                            <td className={cn(
-                              "py-3.5 px-3 text-center sticky right-0 bg-[#0c0d15] group-hover:bg-[#141522] transition-colors border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px] whitespace-nowrap",
-                              activeActionMenuPurchaseId === pb.id ? "z-[60]" : "z-20"
-                            )}>
-                              <div className="flex items-center justify-center gap-1 text-gray-400 relative">
+                            {showActionsColumn && (
+                              <td className={cn(
+                                "py-6 px-3 text-center align-middle sticky right-0 bg-[#0c0d15] group-hover:bg-[#141522] transition-colors border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_16px_rgba(0,0,0,0.6)] w-[170px] min-w-[170px] whitespace-nowrap",
+                                activeActionMenuPurchaseId === pb.id ? "z-[60]" : "z-20"
+                              )}>
+                                <div className="flex items-center justify-center gap-1 text-gray-400 relative">
                                 
                                 {/* Quick Preview shortcut */}
                                 <button
@@ -7355,12 +7409,13 @@ export default function InvoicingModule({ currentUser }) {
                                 </div>
                               </div>
                             </td>
-                          </tr>
+                          )}
+                        </tr>
 
-                          {/* ── 6.5 Expandable Line Items Drawer (Item Grouping Engine) ──── */}
-                          {isExpanded && (
-                            <tr className="bg-black/40 border-b border-white/10">
-                              <td colSpan={12} className="p-4 sm:p-5">
+                        {/* ── 6.5 Expandable Line Items Drawer (Item Grouping Engine) ──── */}
+                        {isExpanded && (
+                          <tr className="bg-black/40 border-b border-white/10">
+                            <td colSpan={showActionsColumn ? 12 : 11} className="p-4 sm:p-5">
                                 <div className="space-y-4">
                                   
                                   {/* Drawer Header with Item Count & Groups */}
@@ -7709,6 +7764,31 @@ export default function InvoicingModule({ currentUser }) {
               </div>
 
               <div className="flex items-center gap-2">
+                {/* Actions Column Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setShowActionsColumn(!showActionsColumn)}
+                  className={cn(
+                    "px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 cursor-pointer select-none",
+                    showActionsColumn
+                      ? "bg-amber-400/20 text-amber-300 border-amber-400/40 shadow-sm shadow-amber-400/10 font-bold"
+                      : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-white/70 hover:text-white"
+                  )}
+                  title={showActionsColumn ? "Hide Actions Sidebar to expand table view" : "Show Actions Sidebar"}
+                >
+                  {showActionsColumn ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Actions Bar: Visible</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5 text-gray-400" />
+                      <span>Actions Bar: Hidden</span>
+                    </>
+                  )}
+                </button>
+
                 <button
                   type="button"
                   onClick={handleExportPayoutsCSV}
@@ -7735,7 +7815,7 @@ export default function InvoicingModule({ currentUser }) {
               <table className="w-full text-left text-xs border-separate border-spacing-0">
                 <thead>
                   <tr className="bg-white/[0.03] border-b border-white/10 text-gray-400 font-bold uppercase tracking-wider text-[10px] select-none">
-                    <th className="py-3 px-3 w-10 text-center">
+                    <th className="py-3 px-3 w-10 text-center align-middle">
                       <input
                         type="checkbox"
                         checked={selectedPayoutIds.size === filteredPayouts.length && filteredPayouts.length > 0}
@@ -7743,44 +7823,46 @@ export default function InvoicingModule({ currentUser }) {
                         className="rounded border-white/20 bg-white/5 text-amber-400 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                       />
                     </th>
-                    <th className="py-3 px-3 w-10 text-center">#</th>
-                    <th className="py-3 px-3 cursor-pointer hover:text-white transition-colors">
-                      <div className="flex items-center gap-1">
+                    <th className="py-3 px-3 w-10 text-center align-middle">#</th>
+                    <th className="py-3 px-3 text-center align-middle cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center justify-center gap-1">
                         <span>Date</span>
                         <ChevronDown className="w-3 h-3 text-amber-400" />
                       </div>
                     </th>
-                    <th className="py-3 px-2 text-center w-12" title="Expand Purchases">+</th>
-                    <th className="py-3 px-3 cursor-pointer hover:text-white transition-colors">
-                      <div className="flex items-center gap-1">
+                    <th className="py-3 px-2 text-center align-middle w-12" title="Expand Purchases">+</th>
+                    <th className="py-3 px-3 text-center align-middle cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center justify-center gap-1">
                         <span>Receipt No</span>
                         <ArrowUpRight className="w-3 h-3 text-amber-400" />
                       </div>
                     </th>
-                    <th className="py-3 px-4 cursor-pointer hover:text-white transition-colors">
-                      <div className="flex items-center gap-1">
+                    <th className="py-3 px-4 text-center align-middle cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center justify-center gap-1">
                         <span>Vendor / Client</span>
                         <Filter className="w-2.5 h-2.5 text-gray-500" />
                       </div>
                     </th>
-                    <th className="py-3 px-3 text-right cursor-pointer hover:text-white transition-colors">
-                      <div className="flex items-center justify-end gap-1">
+                    <th className="py-3 px-3 text-center align-middle cursor-pointer hover:text-white transition-colors">
+                      <div className="flex items-center justify-center gap-1">
                         <span>Amount</span>
                         <ArrowUpRight className="w-3 h-3 text-amber-400" />
                       </div>
                     </th>
-                    <th className="py-3 px-3 text-center">Type</th>
-                    <th className="py-3 px-3 text-center">Status</th>
-                    <th className="py-3 px-4 text-center w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]">
-                      Actions
-                    </th>
+                    <th className="py-3 px-3 text-center align-middle">Type</th>
+                    <th className="py-3 px-3 text-center align-middle">Status</th>
+                    {showActionsColumn && (
+                      <th className="py-3 px-4 text-center align-middle w-[170px] min-w-[170px] max-w-[170px] sticky right-0 bg-[#0c0d15] z-20 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)]">
+                        Actions
+                      </th>
+                    )}
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-white/[0.04]">
                   {filteredPayouts.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-12 text-center text-gray-400">
+                      <td colSpan={showActionsColumn ? 10 : 9} className="py-12 text-center text-gray-400 align-middle">
                         <CreditCard className="w-8 h-8 text-white/20 mx-auto mb-2" />
                         <div className="text-sm font-bold text-white">No Payout Receipts Found</div>
                         <div className="text-xs text-gray-400 mt-1">No outward payment vouchers match current filters or search query.</div>
@@ -7803,7 +7885,7 @@ export default function InvoicingModule({ currentUser }) {
                             )}
                           >
                             {/* Checkbox */}
-                            <td className="py-3.5 px-3 text-center">
+                            <td className="py-6 px-3 text-center align-middle w-10">
                               <input
                                 type="checkbox"
                                 checked={isSelected}
@@ -7813,17 +7895,17 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* # Index */}
-                            <td className="py-3.5 px-3 text-center text-gray-400 font-mono text-xs">
+                            <td className="py-6 px-3 text-center align-middle text-gray-400 font-mono text-xs w-10">
                               {idx + 1}
                             </td>
 
                             {/* Date */}
-                            <td className="py-3.5 px-3 text-gray-300 font-medium whitespace-nowrap text-xs">
+                            <td className="py-6 px-3 text-center align-middle text-gray-300 font-medium whitespace-nowrap text-xs">
                               {po.date}
                             </td>
 
                             {/* + Expand Purchases Toggle */}
-                            <td className="py-3.5 px-2 text-center">
+                            <td className="py-6 px-2 text-center align-middle w-12">
                               <button
                                 type="button"
                                 onClick={() => toggleExpandPayout(po.id)}
@@ -7840,7 +7922,7 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* Receipt No */}
-                            <td className="py-3.5 px-3 font-mono font-bold text-amber-400 whitespace-nowrap">
+                            <td className="py-6 px-3 text-center align-middle font-mono font-bold text-amber-400 whitespace-nowrap text-xs">
                               <span
                                 onClick={() => setQuickPreviewPayout(po)}
                                 className="hover:underline cursor-pointer"
@@ -7850,45 +7932,46 @@ export default function InvoicingModule({ currentUser }) {
                             </td>
 
                             {/* Vendor / Client */}
-                            <td className="py-3.5 px-4 font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight">
-                              <div className="flex items-center gap-1.5">
+                            <td className="py-6 px-4 text-center align-middle font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-tight text-xs">
+                              <div className="flex items-center justify-center gap-1.5">
                                 <span>{po.vendorName}</span>
                               </div>
                             </td>
 
                             {/* Amount */}
-                            <td className="py-3.5 px-3 text-right font-mono font-black text-white text-xs">
+                            <td className="py-6 px-3 text-center align-middle font-mono font-black text-white text-xs whitespace-nowrap">
                               {formatINR(po.amount)}
                             </td>
 
                             {/* Type */}
-                            <td className="py-3.5 px-3 text-center">
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-gray-300 border border-white/10">
+                            <td className="py-6 px-3 text-center align-middle text-xs whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded bg-white/5 text-gray-300 border border-white/10 text-[11px] font-medium">
                                 {po.type}
                               </span>
                             </td>
 
-                            {/* Status */}
-                            <td className="py-3.5 px-3 text-center">
+                            {/* Status - Clean colored text without pill badge outline */}
+                            <td className="py-6 px-3 text-center align-middle whitespace-nowrap">
                               <span className={cn(
-                                "px-2.5 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap",
+                                "font-bold text-xs uppercase tracking-wider",
                                 po.status === 'Settled'
-                                  ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30"
+                                  ? "text-emerald-400"
                                   : po.status === 'Advance'
-                                  ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
-                                  : "bg-rose-500/20 text-rose-400 border-rose-500/30"
+                                  ? "text-amber-400"
+                                  : "text-rose-400"
                               )}>
                                 {po.status}
                               </span>
                             </td>
 
                             {/* Sticky Dedicated Actions Column (PDF Page 15 & 16) */}
-                            <td className={cn(
-                              "py-3.5 px-3 text-center whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
-                              isActionMenuOpen ? "z-[60]" : "z-20",
-                              isSelected ? "bg-[#252014] group-hover:bg-[#2d2818]" : "bg-[#0c0d15] group-hover:bg-[#161824]"
-                            )}>
-                              <div className="flex items-center justify-center gap-1 relative">
+                            {showActionsColumn && (
+                              <td className={cn(
+                                "py-6 px-3 text-center align-middle whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
+                                isActionMenuOpen ? "z-[60]" : "z-20",
+                                isSelected ? "bg-[#252014] group-hover:bg-[#2d2818]" : "bg-[#0c0d15] group-hover:bg-[#161824]"
+                              )}>
+                                <div className="flex items-center justify-center gap-1 relative">
                                 {/* Shortcut 1: Quick Preview (Eye) */}
                                 <button
                                   type="button"
@@ -8067,12 +8150,13 @@ export default function InvoicingModule({ currentUser }) {
                                 </AnimatePresence>
                               </div>
                             </td>
-                          </tr>
+                          )}
+                        </tr>
 
-                          {/* ── Expandable Linked Purchases Drawer (PDF Page 15) ── */}
-                          {isExpanded && (
-                            <tr className="bg-[#08090f]/90 border-y border-amber-400/20">
-                              <td colSpan={10} className="p-4 sm:p-5">
+                        {/* ── Expandable Linked Purchases Drawer (PDF Page 15) ── */}
+                        {isExpanded && (
+                          <tr className="bg-[#08090f]/90 border-y border-amber-400/20">
+                            <td colSpan={showActionsColumn ? 10 : 9} className="p-4 sm:p-5">
                                 <div className="space-y-3">
                                   <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2">
