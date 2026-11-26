@@ -8478,7 +8478,7 @@ export default function InvoicingModule({ currentUser }) {
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 py-2 pr-1 space-y-4 scrollbar-thin scrollbar-thumb-white/10">
+            <div className="overflow-y-auto flex-1 py-2 px-1.5 space-y-4 scrollbar-thin scrollbar-thumb-white/10">
               {/* If no invoice pre-selected, provide selector */}
               {!selectedInvoiceForPay ? (
               <div className="space-y-2">

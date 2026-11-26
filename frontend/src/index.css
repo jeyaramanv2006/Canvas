@@ -69,23 +69,37 @@
   will-change: opacity, transform;
 }
 
-/* Custom scrollbar for web view */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* ── Completely Hide Visible Scrollbars Globally While Preserving Full Scroll Action ── */
+/* Supports Chrome, Safari, Edge, Firefox, and mobile browsers without affecting mouse/touch scrolling */
+* {
+  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important; /* IE and legacy Edge */
 }
 
-::-webkit-scrollbar-track {
-  background: #111217;
+*::-webkit-scrollbar {
+  display: none !important; /* Chrome, Safari, Edge, Opera */
+  width: 0 !important;
+  height: 0 !important;
 }
 
-::-webkit-scrollbar-thumb {
-  background: #27272e;
-  border-radius: 4px;
+/* Explicit overrides for any legacy classes */
+.no-scrollbar,
+.custom-scrollbar,
+.scrollbar-none,
+.scrollbar-thin,
+[class*="scrollbar-"] {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+.no-scrollbar::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar,
+.scrollbar-thin::-webkit-scrollbar,
+[class*="scrollbar-"]::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 /* Print Optimization for Invoices and Quotations (No Black Page / Clean White Print with Watermark) */

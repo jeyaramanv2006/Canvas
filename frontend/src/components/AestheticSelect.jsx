@@ -38,11 +38,15 @@ export default function AestheticSelect({
         const rect = buttonRef.current.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom;
         const openUpwards = spaceBelow < 260 && rect.top > 260;
+        const width = Math.max(rect.width, 210);
+        // Ensure menu doesn't overflow right viewport edge while staying aligned to the button's left
+        const maxLeft = Math.max(8, window.innerWidth - width - 12);
+        const left = Math.max(8, Math.min(rect.left, maxLeft));
 
         setCoords({
           top: openUpwards ? rect.top - 6 : rect.bottom + 6,
-          left: Math.max(8, Math.min(rect.left, window.innerWidth - 240)),
-          width: Math.max(rect.width, 210),
+          left,
+          width,
           openUpwards
         });
       };
@@ -127,9 +131,9 @@ export default function AestheticSelect({
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           "w-full flex items-center justify-between gap-2.5 transition-all duration-200 cursor-pointer text-left select-none",
-          "bg-[#0e1017]/90 hover:bg-[#141724]/90 text-white border border-white/[0.08] hover:border-amber-400/40",
-          "shadow-lg backdrop-blur-xl focus:outline-none focus:ring-1 focus:ring-amber-400/50",
-          isOpen && "border-amber-400/60 ring-1 ring-amber-400/30 bg-[#141724]",
+          "bg-[#0e1017]/90 hover:bg-[#141724]/90 text-white border border-white/[0.08] hover:border-amber-400/50",
+          "shadow-lg backdrop-blur-xl focus:outline-none focus:border-amber-400/80 focus:ring-1 focus:ring-inset focus:ring-amber-400/40",
+          isOpen && "!border-amber-400/80 ring-1 ring-inset ring-amber-400/40 bg-[#141724]",
           disabled && "opacity-40 cursor-not-allowed pointer-events-none",
           sizeClasses[size] || sizeClasses.md,
           buttonClassName
