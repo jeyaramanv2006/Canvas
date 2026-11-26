@@ -1811,12 +1811,12 @@ export default function RegularExpensesPanel({
         <div className="fixed inset-0 z-[99990] flex items-center justify-center p-3 sm:p-5">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setDayModalOpen(false)}
           />
 
           {/* Dialog Container */}
-          <div className="relative w-full max-w-4xl max-h-[90vh] bg-[#0c0d16] border border-white/15 rounded-3xl p-5 sm:p-7 shadow-2xl z-10 flex flex-col space-y-5 overflow-hidden">
+          <div className="relative w-full max-w-lg md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#0c0d16] border border-white/15 rounded-3xl p-5 sm:p-7 shadow-2xl z-10 flex flex-col space-y-5 overflow-hidden">
             
             {/* Sticky Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08] shrink-0">
@@ -2208,12 +2208,12 @@ export default function RegularExpensesPanel({
       {/* Add / Edit Regular Expense Modal (Daily Log Format) */}
       {modalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-md" onClick={() => setModalOpen(false)} />
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity" onClick={() => setModalOpen(false)} />
           <form
             onSubmit={handleSave}
-            className="relative w-full max-w-lg bg-[#12141f] border border-white/15 rounded-3xl p-6 space-y-4 shadow-2xl z-10 max-h-[92vh] overflow-y-auto"
+            className="relative w-full max-w-lg md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#12141f] border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl z-10 flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
               <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
                 <Wallet className="w-4 h-4 text-amber-400" />
                 <span>{editingId ? 'Edit Daily Regular Expense' : 'Log Daily Regular Expense'}</span>
@@ -2223,218 +2223,236 @@ export default function RegularExpensesPanel({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Date</label>
-                <AestheticDatePicker
-                  value={formData.expense_date}
-                  onChange={(val) => setFormData(p => ({ ...p, expense_date: val }))}
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Canvasser</label>
-                <input
-                  type="text"
-                  placeholder="Canvasser Name"
-                  value={formData.canvasser_name}
-                  onChange={(e) => setFormData(p => ({ ...p, canvasser_name: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 overflow-y-auto flex-1 py-3 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+              {/* Left Column: Core Info & Breakdown */}
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Date</label>
+                    <AestheticDatePicker
+                      value={formData.expense_date}
+                      onChange={(val) => setFormData(p => ({ ...p, expense_date: val }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Canvasser</label>
+                    <input
+                      type="text"
+                      placeholder="Canvasser Name"
+                      value={formData.canvasser_name}
+                      onChange={(e) => setFormData(p => ({ ...p, canvasser_name: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
 
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">District / Route</label>
-              <input
-                type="text"
-                placeholder="e.g. Salem - Namakkal Route"
-                value={formData.district}
-                onChange={(e) => setFormData(p => ({ ...p, district: e.target.value }))}
-                className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-              />
-            </div>
-
-            {/* Core Expenses: Petrol & Food */}
-            <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">Core Expenses</div>
-              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center gap-1">
-                    <Fuel className="w-3 h-3 text-amber-400" /> Petrol (₹)
-                  </label>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">District / Route</label>
                   <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    placeholder="0"
-                    value={formData.petrol_amount}
-                    onChange={(e) => setFormData(p => ({ ...p, petrol_amount: e.target.value }))}
-                    className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300 placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    type="text"
+                    placeholder="e.g. Salem - Namakkal Route"
+                    value={formData.district}
+                    onChange={(e) => setFormData(p => ({ ...p, district: e.target.value }))}
+                    className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
                   />
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center gap-1">
-                    <Utensils className="w-3 h-3 text-sky-400" /> Food (₹)
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    placeholder="0"
-                    value={formData.food_amount}
-                    onChange={(e) => setFormData(p => ({ ...p, food_amount: e.target.value }))}
-                    className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-sky-300 placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                  />
-                </div>
-              </div>
-            </div>
 
-            {/* Others Section */}
-            <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
-                  <Wallet className="w-3 h-3 text-purple-400" />
-                  <span>Other Expenses (Named)</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAddOtherExpenseItem}
-                  className="px-2 py-1 rounded-lg bg-purple-400/15 hover:bg-purple-400/25 text-purple-300 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>Add Item</span>
-                </button>
-              </div>
-
-              {(formData.other_expenses || []).length === 0 ? (
-                <p className="text-[11px] text-gray-500 italic">No other expenses added.</p>
-              ) : (
-                <div className="space-y-2">
-                  {formData.other_expenses.map((item, idx) => (
-                    <div key={item.id || idx} className="flex items-center gap-2">
+                {/* Core Expenses: Petrol & Food */}
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">Core Expenses</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center gap-1">
+                        <Fuel className="w-3 h-3 text-amber-400" /> Petrol (₹)
+                      </label>
                       <input
-                        type="text"
-                        placeholder="Item name (e.g. Toll / Parking)"
-                        value={item.name}
-                        onChange={(e) => handleUpdateOtherExpenseItem(idx, 'name', e.target.value)}
-                        className="flex-1 bg-[#0c0d15] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-purple-400"
+                        type="number"
+                        step="any"
+                        min="0"
+                        placeholder="0"
+                        value={formData.petrol_amount}
+                        onChange={(e) => setFormData(p => ({ ...p, petrol_amount: e.target.value }))}
+                        className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300 placeholder-gray-600 focus:outline-none focus:border-amber-400"
                       />
-                      <div className="w-24 shrink-0 relative">
-                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-mono">₹</span>
-                        <input
-                          type="number"
-                          step="any"
-                          min="0"
-                          placeholder="0"
-                          value={item.amount}
-                          onChange={(e) => handleUpdateOtherExpenseItem(idx, 'amount', e.target.value)}
-                          className="w-full bg-[#0c0d15] border border-white/10 rounded-xl pl-6 pr-2 py-1.5 text-xs font-mono font-bold text-white placeholder-gray-600 focus:outline-none focus:border-purple-400"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveOtherExpenseItem(idx)}
-                        className="p-1.5 rounded-lg hover:bg-rose-500/15 text-gray-400 hover:text-rose-400 cursor-pointer shrink-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
                     </div>
-                  ))}
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center gap-1">
+                        <Utensils className="w-3 h-3 text-sky-400" /> Food (₹)
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        placeholder="0"
+                        value={formData.food_amount}
+                        onChange={(e) => setFormData(p => ({ ...p, food_amount: e.target.value }))}
+                        className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-sky-300 placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                      />
+                    </div>
+                  </div>
                 </div>
-              )}
-            </div>
 
-            {/* Bill Proofs (ImageKit Cloud Upload) */}
-            <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                  <Camera className="w-3 h-3 text-amber-400" />
-                  <span>Bill Proofs &amp; Receipts</span>
-                </span>
-                <label className={cn(
-                  "px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer",
-                  uploadingReceipt
-                    ? "bg-amber-400/20 text-amber-300 animate-pulse pointer-events-none"
-                    : "bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 border border-white/10"
-                )}>
-                  {uploadingReceipt ? (
-                    <>
-                      <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
-                      <span>Uploading...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-3 h-3" />
-                      <span>Upload Proof</span>
-                    </>
-                  )}
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Notes / Remarks</label>
                   <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    disabled={uploadingReceipt}
-                    onChange={handleFileUpload}
-                    className="hidden"
+                    type="text"
+                    placeholder="Optional remarks..."
+                    value={formData.notes}
+                    onChange={(e) => setFormData(p => ({ ...p, notes: e.target.value }))}
+                    className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
                   />
-                </label>
+                </div>
+
+                {/* Total Badge in Modal */}
+                {(() => {
+                  const p = Number(formData.petrol_amount) || 0;
+                  const f = Number(formData.food_amount) || 0;
+                  const o = (formData.other_expenses || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+                  const grandTotal = p + f + o;
+                  return (
+                    <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-3 flex items-center justify-between">
+                      <div className="text-[11px] font-bold uppercase text-amber-300">Grand Total:</div>
+                      <div className="text-lg font-black font-mono text-amber-400">{formatINR(grandTotal)}</div>
+                    </div>
+                  );
+                })()}
               </div>
 
-              {(formData.attachments || []).length > 0 && (
-                <div className="grid grid-cols-4 gap-2 pt-1">
-                  {formData.attachments.map((att, idx) => (
-                    <div key={idx} className="relative group rounded-xl overflow-hidden border border-white/10 aspect-square bg-black/40">
-                      <img
-                        src={att.url}
-                        alt={att.name || 'Receipt'}
-                        onClick={() => setLightboxUrl(att.url)}
-                        className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveAttachment(idx)}
-                        className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors cursor-pointer"
-                        title="Delete attachment"
-                      >
-                        <X className="w-2.5 h-2.5" />
-                      </button>
+              {/* Right Column: Other Expenses & Bill Proofs */}
+              <div className="space-y-4">
+                {/* Others Section */}
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                      <Wallet className="w-3 h-3 text-purple-400" />
+                      <span>Other Expenses (Named)</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleAddOtherExpenseItem}
+                      className="px-2 py-1 rounded-lg bg-purple-400/15 hover:bg-purple-400/25 text-purple-300 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add Item</span>
+                    </button>
+                  </div>
+
+                  {(formData.other_expenses || []).length === 0 ? (
+                    <p className="text-[11px] text-gray-500 italic">No other expenses added.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {formData.other_expenses.map((item, idx) => (
+                        <div key={item.id || idx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Item name (e.g. Toll / Parking)"
+                            value={item.name}
+                            onChange={(e) => handleUpdateOtherExpenseItem(idx, 'name', e.target.value)}
+                            className="flex-1 bg-[#0c0d15] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-purple-400"
+                          />
+                          <div className="w-24 shrink-0 relative">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-mono">₹</span>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              placeholder="0"
+                              value={item.amount}
+                              onChange={(e) => handleUpdateOtherExpenseItem(idx, 'amount', e.target.value)}
+                              className="w-full bg-[#0c0d15] border border-white/10 rounded-xl pl-6 pr-2 py-1.5 text-xs font-mono font-bold text-white placeholder-gray-600 focus:outline-none focus:border-purple-400"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveOtherExpenseItem(idx)}
+                            className="p-1.5 rounded-lg hover:bg-rose-500/15 text-gray-400 hover:text-rose-400 cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
+
+                {/* Bill Proofs (ImageKit Cloud Upload) */}
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                      <Camera className="w-3 h-3 text-amber-400" />
+                      <span>Bill Proofs &amp; Receipts</span>
+                    </span>
+                    <label className={cn(
+                      "px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer",
+                      uploadingReceipt
+                        ? "bg-amber-400/20 text-amber-300 animate-pulse pointer-events-none"
+                        : "bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 border border-white/10"
+                    )}>
+                      {uploadingReceipt ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+                          <span>Uploading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-3 h-3" />
+                          <span>Upload Proof</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={uploadingReceipt}
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {(formData.attachments || []).length > 0 && (
+                    <div className="grid grid-cols-4 gap-2 pt-1">
+                      {formData.attachments.map((att, idx) => (
+                        <div key={idx} className="relative group rounded-xl overflow-hidden border border-white/10 aspect-square bg-black/40">
+                          <img
+                            src={att.url}
+                            alt={att.name || 'Receipt'}
+                            onClick={() => setLightboxUrl(att.url)}
+                            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAttachment(idx)}
+                            className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors cursor-pointer"
+                            title="Delete attachment"
+                          >
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Notes / Remarks</label>
-              <input
-                type="text"
-                placeholder="Optional remarks..."
-                value={formData.notes}
-                onChange={(e) => setFormData(p => ({ ...p, notes: e.target.value }))}
-                className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-              />
+            {/* Footer */}
+            <div className="pt-3 border-t border-white/10 shrink-0 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-white/10 text-white/70 hover:text-white hover:bg-white/[0.05] font-semibold text-xs transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving || uploadingReceipt}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg shadow-amber-400/20 active:scale-[0.99] transition-all disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : (editingId ? 'Update Daily Log' : 'Save Daily Expense Log')}
+              </button>
             </div>
-
-            {/* Total Badge in Modal */}
-            {(() => {
-              const p = Number(formData.petrol_amount) || 0;
-              const f = Number(formData.food_amount) || 0;
-              const o = (formData.other_expenses || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-              const grandTotal = p + f + o;
-              return (
-                <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-3 flex items-center justify-between">
-                  <div className="text-[11px] font-bold uppercase text-amber-300">Grand Total:</div>
-                  <div className="text-lg font-black font-mono text-amber-400">{formatINR(grandTotal)}</div>
-                </div>
-              );
-            })()}
-
-            <button
-              type="submit"
-              disabled={saving || uploadingReceipt}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg shadow-amber-400/20 active:scale-[0.99] transition-all disabled:opacity-50"
-            >
-              {saving ? 'Saving...' : (editingId ? 'Update Daily Log' : 'Save Daily Expense Log')}
-            </button>
           </form>
         </div>,
         document.body
@@ -2442,7 +2460,7 @@ export default function RegularExpensesPanel({
 
       {/* Lightbox Modal */}
       {lightboxUrl && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setLightboxUrl(null)}>
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setLightboxUrl(null)}>
           <div className="relative max-w-2xl max-h-[90vh] bg-[#0c0d15] border border-white/20 rounded-3xl p-3 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
             <button
               type="button"

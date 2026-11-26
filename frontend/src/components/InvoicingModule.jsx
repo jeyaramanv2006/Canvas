@@ -3091,7 +3091,7 @@ export default function InvoicingModule({ currentUser }) {
         {mobileSidebarOpen && (
           <div className="fixed inset-0 z-[9999] lg:hidden">
             <div
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm"
               onClick={() => setMobileSidebarOpen(false)}
             />
             <motion.div
@@ -8446,14 +8446,14 @@ export default function InvoicingModule({ currentUser }) {
       {/* ── 5. Payment Recording Modal ───────────────────────────────────────── */}
       {payModalOpen && createPortal(
         <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200"
           onClick={() => setPayModalOpen(false)}
         >
           <div
-            className="bg-[#0e1017]/95 border border-white/[0.12] rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-5 my-auto relative z-10 transition-all backdrop-blur-2xl"
+            className="bg-[#0e1017]/95 border border-white/[0.12] rounded-3xl p-6 max-w-md md:max-w-3xl md:h-[620px] md:max-h-[86vh] w-full shadow-2xl flex flex-col my-auto relative z-10 transition-all backdrop-blur-2xl overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-500/10 text-emerald-400 rounded-2xl border border-emerald-500/20 shadow-sm shadow-emerald-500/10">
                   <CreditCard className="w-5 h-5" />
@@ -8478,8 +8478,9 @@ export default function InvoicingModule({ currentUser }) {
               </button>
             </div>
 
-            {/* If no invoice pre-selected, provide selector */}
-            {!selectedInvoiceForPay ? (
+            <div className="overflow-y-auto flex-1 py-2 pr-1 space-y-4 scrollbar-thin scrollbar-thumb-white/10">
+              {/* If no invoice pre-selected, provide selector */}
+              {!selectedInvoiceForPay ? (
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-gray-300">
                   Select Tax Invoice to Issue Receipt *
@@ -8654,6 +8655,7 @@ export default function InvoicingModule({ currentUser }) {
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>,
         document.body
@@ -8662,11 +8664,11 @@ export default function InvoicingModule({ currentUser }) {
       {/* ── 5B. Payment Receipt View & Print Modal ────────────────────────────── */}
       {viewingReceipt && createPortal(
         <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200"
           onClick={() => setViewingReceipt(null)}
         >
           <div
-            className="bg-[#0e1017]/95 border border-emerald-500/30 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-6 my-auto relative z-10 transition-all backdrop-blur-2xl"
+            className="bg-[#0e1017]/95 border border-emerald-500/30 rounded-3xl p-6 sm:p-8 max-w-lg md:max-w-2xl w-full shadow-2xl space-y-6 my-auto relative z-10 transition-all backdrop-blur-2xl"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
@@ -9003,7 +9005,7 @@ export default function InvoicingModule({ currentUser }) {
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setQuickPreviewQuote(null)}
           />
 
@@ -9330,7 +9332,7 @@ export default function InvoicingModule({ currentUser }) {
       {viewClientDrawerData && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setViewClientDrawerData(null)}
           />
           <motion.div
@@ -9986,17 +9988,17 @@ export default function InvoicingModule({ currentUser }) {
       {clientModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setClientModalOpen(false)}
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="relative w-full max-w-xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+            className="relative w-full max-w-xl md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
                   <User className="w-5 h-5" />
@@ -10018,7 +10020,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSaveClient} className="space-y-4">
+            <form onSubmit={handleSaveClient} className="space-y-4 overflow-y-auto flex-1 pr-1 custom-scrollbar">
               
               {/* Institution / Client Name */}
               <div>
@@ -10264,7 +10266,7 @@ export default function InvoicingModule({ currentUser }) {
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setQuickPreviewPurchase(null)}
           />
 
@@ -10580,17 +10582,17 @@ export default function InvoicingModule({ currentUser }) {
       {purchaseModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setPurchaseModalOpen(false)}
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="relative w-full max-w-3xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+            className="relative w-full max-w-3xl md:max-w-5xl md:h-[720px] md:max-h-[88vh] bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 flex flex-col overflow-hidden"
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black font-extrabold">
                   <ShoppingBag className="w-5 h-5" />
@@ -10614,7 +10616,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSavePurchase} className="space-y-4">
+            <form onSubmit={handleSavePurchase} className="space-y-4 overflow-y-auto flex-1 pr-1 custom-scrollbar">
               
               {/* Row 1: Vendor & Invoice Number */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -11054,7 +11056,7 @@ export default function InvoicingModule({ currentUser }) {
       {viewVendorDrawerData && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setViewVendorDrawerData(null)}
           />
           <motion.div
@@ -11486,17 +11488,17 @@ export default function InvoicingModule({ currentUser }) {
       {vendorModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setVendorModalOpen(false)}
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="relative w-full max-w-xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 max-h-[90vh] overflow-y-auto space-y-5"
+            className="relative w-full max-w-xl md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
                   <Building2 className="w-5 h-5" />
@@ -11518,7 +11520,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSaveVendor} className="space-y-4">
+            <form onSubmit={handleSaveVendor} className="space-y-4 overflow-y-auto flex-1 pr-1 custom-scrollbar">
               
               {/* Vendor Name */}
               <div>
@@ -11792,7 +11794,7 @@ export default function InvoicingModule({ currentUser }) {
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setQuickPreviewPayout(null)}
           />
 
@@ -12047,9 +12049,9 @@ export default function InvoicingModule({ currentUser }) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="relative w-full max-w-2xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto"
+            className="relative w-full max-w-2xl md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+            <div className="flex items-center justify-between pb-4 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-amber-400" />
                 <h3 className="text-base font-black text-white tracking-tight uppercase">
@@ -12065,7 +12067,7 @@ export default function InvoicingModule({ currentUser }) {
               </button>
             </div>
 
-            <form onSubmit={handleSavePayout} className="space-y-4 pt-4">
+            <form onSubmit={handleSavePayout} className="space-y-4 pt-4 overflow-y-auto flex-1 pr-1 custom-scrollbar">
               {/* Row 1: Vendor & Receipt No */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>

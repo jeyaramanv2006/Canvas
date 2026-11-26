@@ -164,7 +164,7 @@ export default function VerifySchoolDiscoveryModal({ isOpen, onClose, visit, onV
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="bg-gradient-to-b from-[#1c1d27] to-[#13141a] border border-white/10 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-auto max-h-[90vh] flex flex-col"
+        className="bg-gradient-to-b from-[#1c1d27] to-[#13141a] border border-white/10 rounded-3xl w-full max-w-2xl md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] overflow-hidden shadow-2xl my-auto flex flex-col"
       >
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-white/10 flex items-start justify-between bg-black/40">

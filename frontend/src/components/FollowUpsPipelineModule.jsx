@@ -787,11 +787,11 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
       {/* ── Viewport-Centered Reschedule / Done Modal via Portal ── */}
       {rescheduleVisit && createPortal(
         <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto"
+          className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm overflow-y-auto"
           onClick={() => setRescheduleVisit(null)}
         >
           <div
-            className="bg-[#0c0d15]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-lg w-full space-y-4 shadow-2xl backdrop-blur-3xl animate-in fade-in zoom-in-95 my-auto relative overflow-visible"
+            className="bg-[#0c0d15]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-lg md:max-w-2xl w-full space-y-4 shadow-2xl backdrop-blur-3xl animate-in fade-in zoom-in-95 my-auto relative overflow-visible"
             onClick={e => e.stopPropagation()}
           >
             {/* Luminous Top Catch Rim */}

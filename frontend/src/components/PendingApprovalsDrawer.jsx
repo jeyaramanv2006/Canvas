@@ -113,7 +113,7 @@ export default function PendingApprovalsDrawer({ isOpen, onClose, currentUser, o
   const pendingList = approvals.filter(a => a.status === 'PENDING');
 
   const drawerContent = (
-    <div className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex justify-end" onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex justify-end" onClick={onClose}>
       <motion.div 
         initial={{ x: '100%' }}
         animate={{ x: 0 }}

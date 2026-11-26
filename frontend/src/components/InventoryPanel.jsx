@@ -392,12 +392,13 @@ export default function InventoryPanel({
       {/* Add / Edit Inventory Item Modal */}
       {modalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity" onClick={() => setModalOpen(false)} />
           <form
             onSubmit={handleSave}
-            className="relative w-full max-w-lg bg-[#12141f] border border-white/15 rounded-3xl p-6 space-y-4 shadow-2xl z-10"
+            className="relative w-full max-w-lg md:max-w-4xl lg:max-w-5xl md:h-[600px] md:max-h-[85vh] bg-[#12141f] border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl z-10 flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
               <h3 className="text-sm font-black text-white uppercase tracking-wider">
                 {editingItem ? `Edit ${editingItem.name}` : 'Add Inventory Item'}
               </h3>
@@ -406,63 +407,99 @@ export default function InventoryPanel({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Item Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Navy School Socks (Size 5)"
-                  value={formData.name}
-                  onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Category</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Socks, Shoes, Uniforms"
-                  value={formData.category}
-                  onChange={(e) => setFormData(p => ({ ...p, category: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">SKU / Code</label>
-                <input
-                  type="text"
-                  placeholder="e.g. SCK-NVY-05"
-                  value={formData.sku}
-                  onChange={(e) => setFormData(p => ({ ...p, sku: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">HSN / SAC</label>
-                <input
-                  type="text"
-                  placeholder="e.g. 611595"
-                  value={formData.hsn}
-                  onChange={(e) => setFormData(p => ({ ...p, hsn: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
+            {/* Scrollable Form Body: 2 Columns on PC */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 overflow-y-auto flex-1 py-3 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+              {/* Left Column: Basic Information & Codes */}
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Unit</label>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Item Name *</label>
                   <input
                     type="text"
-                    placeholder="pcs / prs"
-                    value={formData.unit}
-                    onChange={(e) => setFormData(p => ({ ...p, unit: e.target.value }))}
+                    required
+                    placeholder="e.g. Navy School Socks (Size 5)"
+                    value={formData.name}
+                    onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))}
                     className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
                   />
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Category</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Socks, Shoes, Uniforms"
+                      value={formData.category}
+                      onChange={(e) => setFormData(p => ({ ...p, category: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">SKU / Code</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. SCK-NVY-05"
+                      value={formData.sku}
+                      onChange={(e) => setFormData(p => ({ ...p, sku: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">HSN / SAC</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 611595"
+                      value={formData.hsn}
+                      onChange={(e) => setFormData(p => ({ ...p, hsn: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Unit</label>
+                    <input
+                      type="text"
+                      placeholder="pcs / prs"
+                      value={formData.unit}
+                      onChange={(e) => setFormData(p => ({ ...p, unit: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Pricing & Inventory Thresholds */}
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Purchase Price (₹)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="0.00"
+                      value={formData.purchase_price}
+                      onChange={(e) => setFormData(p => ({ ...p, purchase_price: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Sale Price (₹)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="0.00"
+                      value={formData.sale_price}
+                      onChange={(e) => setFormData(p => ({ ...p, sale_price: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">GST %</label>
                   <input
@@ -474,64 +511,52 @@ export default function InventoryPanel({
                     className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
                   />
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Purchase Price (₹)</label>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="0.00"
-                  value={formData.purchase_price}
-                  onChange={(e) => setFormData(p => ({ ...p, purchase_price: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Opening Stock</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="0"
+                      value={formData.opening_stock}
+                      onChange={(e) => setFormData(p => ({ ...p, opening_stock: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Sale Price (₹)</label>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="0.00"
-                  value={formData.sale_price}
-                  onChange={(e) => setFormData(p => ({ ...p, sale_price: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Opening Stock</label>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="0"
-                  value={formData.opening_stock}
-                  onChange={(e) => setFormData(p => ({ ...p, opening_stock: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Low Stock Alert Level</label>
-                <input
-                  type="number"
-                  step="any"
-                  placeholder="10"
-                  value={formData.reorder_level}
-                  onChange={(e) => setFormData(p => ({ ...p, reorder_level: e.target.value }))}
-                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                />
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Low Stock Alert Level</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="10"
+                      value={formData.reorder_level}
+                      onChange={(e) => setFormData(p => ({ ...p, reorder_level: e.target.value }))}
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black text-xs uppercase tracking-wider cursor-pointer"
-            >
-              {saving ? 'Saving...' : (editingItem ? 'Update Item' : 'Add to Inventory')}
-            </button>
+            {/* Footer */}
+            <div className="pt-3 border-t border-white/10 shrink-0 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-white/10 text-white/70 hover:text-white hover:bg-white/[0.05] font-semibold text-xs transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black text-xs uppercase tracking-wider cursor-pointer shadow-lg shadow-amber-400/20 active:scale-[0.99] transition-all disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : (editingItem ? 'Update Item' : 'Add to Inventory')}
+              </button>
+            </div>
           </form>
         </div>,
         document.body

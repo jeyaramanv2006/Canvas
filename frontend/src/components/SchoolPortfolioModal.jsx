@@ -54,12 +54,12 @@ export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, school
   const payments = data?.payments || [];
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        className="relative w-full max-w-5xl bg-gradient-to-br from-[#161720] via-[#121319] to-[#0c0d12] border border-white/15 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto"
+        className="relative w-full max-w-5xl md:h-[720px] md:max-h-[88vh] bg-gradient-to-br from-[#161720] via-[#121319] to-[#0c0d12] border border-white/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden my-auto"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
@@ -534,7 +534,7 @@ export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, school
       <AnimatePresence>
         {selectedVisitForDetails && (
           <div 
-            className="fixed inset-0 z-[10000] bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
             onClick={() => setSelectedVisitForDetails(null)}
           >
             <motion.div
@@ -658,7 +658,7 @@ export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, school
       <AnimatePresence>
         {previewImage && (
           <div 
-            className="fixed inset-0 z-[10001] bg-black/95 flex items-center justify-center p-4"
+            className="fixed inset-0 z-[10001] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setPreviewImage(null)}
           >
             <div className="relative max-w-xl max-h-[85vh] bg-[#14151e] border border-white/20 rounded-3xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>

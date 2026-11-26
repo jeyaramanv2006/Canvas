@@ -766,8 +766,8 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
 
       {/* ── ADD / EDIT MODAL ───────────────────────────────────────────────── */}
       {modalOpen && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-lg w-full space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto max-h-[90vh] overflow-y-auto relative">
+        <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-lg md:max-w-3xl md:h-[620px] md:max-h-[85vh] w-full flex flex-col space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto overflow-y-auto relative">
             <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
 
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">

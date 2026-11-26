@@ -1017,11 +1017,11 @@ export default function CFODashboard() {
       <AnimatePresence>
         {showAlertsDrawer && createPortal(
           <div
-            className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
             onClick={() => setShowAlertsDrawer(false)}
           >
             <div
-              className="bg-gradient-to-br from-[#1c1d27] via-[#161720] to-[#121319] border border-white/20 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 text-white my-auto"
+              className="bg-gradient-to-br from-[#1c1d27] via-[#161720] to-[#121319] border border-white/20 rounded-3xl p-6 max-w-lg md:max-w-2xl w-full shadow-2xl space-y-4 text-white my-auto"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3 border-b border-white/10">

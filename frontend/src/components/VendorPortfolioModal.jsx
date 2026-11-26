@@ -80,12 +80,12 @@ export default function VendorPortfolioModal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        className="relative w-full max-w-5xl bg-gradient-to-br from-[#161720] via-[#121319] to-[#0c0d12] border border-white/15 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto"
+        className="relative w-full max-w-5xl md:h-[720px] md:max-h-[88vh] bg-gradient-to-br from-[#161720] via-[#121319] to-[#0c0d12] border border-white/15 rounded-3xl shadow-2xl flex flex-col overflow-hidden my-auto"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}

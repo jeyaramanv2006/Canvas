@@ -709,8 +709,8 @@ export default function UserManagementModule({ currentUser }) {
 
       {/* ── CREATE USER MODAL ──────────────────────────────────────────────── */}
       {createModalOpen && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto max-h-[90vh] overflow-y-auto relative">
+        <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md md:max-w-2xl md:h-[580px] md:max-h-[85vh] w-full flex flex-col space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto overflow-y-auto relative">
             <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
 
             <div className="flex items-center gap-3">
@@ -795,8 +795,8 @@ export default function UserManagementModule({ currentUser }) {
 
       {/* ── EDIT ROLE MODAL ────────────────────────────────────────────────── */}
       {editRoleModalOpen && selectedUser && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto max-h-[90vh] overflow-y-auto relative">
+        <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md md:max-w-xl w-full space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto max-h-[90vh] overflow-y-auto relative">
             <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-purple-400/40 to-transparent pointer-events-none" />
 
             <div className="flex items-center gap-3">

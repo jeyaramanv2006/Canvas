@@ -2024,12 +2024,12 @@ export default function CanvasserDashboard() {
             <div className="fixed inset-0 z-[99990] flex items-center justify-center p-3 sm:p-5">
               {/* Backdrop */}
               <div
-                className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+                className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
                 onClick={() => setIsDayActivityModalOpen(false)}
               />
 
               {/* Dialog Container */}
-              <div className="relative w-full max-w-4xl max-h-[90vh] bg-[#0c0d16] border border-white/15 rounded-3xl p-5 sm:p-7 shadow-2xl z-10 flex flex-col space-y-5 overflow-hidden">
+              <div className="relative w-full max-w-lg md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#0c0d16] border border-white/15 rounded-3xl p-5 sm:p-7 shadow-2xl z-10 flex flex-col space-y-5 overflow-hidden">
                 
                 {/* Sticky Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08] shrink-0">
@@ -2361,12 +2361,13 @@ export default function CanvasserDashboard() {
           {/* ── DEDICATED MODAL FOR LOGGING & EDITING EXPENSES ── */}
           {isExpenseModalOpen && createPortal(
             <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-              <div className="fixed inset-0 bg-black/80 backdrop-blur-md" onClick={() => setIsExpenseModalOpen(false)} />
+              <div className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity" onClick={() => setIsExpenseModalOpen(false)} />
               <form
                 onSubmit={handleSaveRegularExpense}
-                className="relative w-full max-w-lg bg-[#12141f] border border-white/15 rounded-3xl p-6 space-y-4 shadow-2xl z-10 max-h-[92vh] overflow-y-auto"
+                className="relative w-full max-w-lg md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#12141f] border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl z-10 flex flex-col overflow-hidden"
               >
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
                   <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
                     <Wallet className="w-4 h-4 text-amber-400" />
                     <span>{editingExpenseId ? 'Edit Daily Expense Log' : 'Log Daily Canvassing Expense'}</span>
@@ -2380,211 +2381,221 @@ export default function CanvasserDashboard() {
                   </button>
                 </div>
 
-                {/* Date & District */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Date of Canvassing</label>
-                    <AestheticDatePicker
-                      value={expenseForm.expense_date}
-                      onChange={(val) => setExpenseForm(prev => ({ ...prev, expense_date: val }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">District / Route</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Salem - Namakkal Route"
-                      value={expenseForm.district}
-                      onChange={(e) => setExpenseForm(prev => ({ ...prev, district: e.target.value }))}
-                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
-                    />
-                  </div>
-                </div>
-
-                {/* Core Daily Expenses: Petrol & Food */}
-                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Core Canvassing Expenses</div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
-                        <Fuel className="w-3 h-3 text-amber-400" /> Petrol &amp; Fuel (₹)
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        placeholder="0"
-                        value={expenseForm.petrol_amount}
-                        onChange={(e) => setExpenseForm(prev => ({ ...prev, petrol_amount: e.target.value }))}
-                        className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300 placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
-                        <Utensils className="w-3 h-3 text-sky-400" /> Food &amp; Meals (₹)
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        placeholder="0"
-                        value={expenseForm.food_amount}
-                        onChange={(e) => setExpenseForm(prev => ({ ...prev, food_amount: e.target.value }))}
-                        className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-sky-300 placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Other Expenses (Named & Dynamic) */}
-                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
-                      <Wallet className="w-3 h-3 text-purple-400" />
-                      <span>Other Expenses (Custom Named)</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleAddOtherExpenseItem}
-                      className="px-2 py-1 rounded-lg bg-purple-400/15 hover:bg-purple-400/25 text-purple-300 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>Add Item</span>
-                    </button>
-                  </div>
-
-                  {(expenseForm.other_expenses || []).length === 0 ? (
-                    <p className="text-[11px] text-gray-500 italic">No other expenses added. Click "+ Add Item" to name and enter custom expenses (Toll, Auto, Parking, etc.).</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {expenseForm.other_expenses.map((item, idx) => (
-                        <div key={item.id || idx} className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="Expense name (e.g. Toll Gate / Auto)"
-                            value={item.name}
-                            onChange={(e) => handleUpdateOtherExpenseItem(idx, 'name', e.target.value)}
-                            className="flex-1 bg-[#0c0d15] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-purple-400/60"
-                          />
-                          <div className="w-24 shrink-0 relative">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-mono">₹</span>
-                            <input
-                              type="number"
-                              step="any"
-                              min="0"
-                              placeholder="0"
-                              value={item.amount}
-                              onChange={(e) => handleUpdateOtherExpenseItem(idx, 'amount', e.target.value)}
-                              className="w-full bg-[#0c0d15] border border-white/10 rounded-xl pl-6 pr-2 py-1.5 text-xs font-mono font-bold text-white placeholder-gray-600 focus:outline-none focus:border-purple-400/60"
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveOtherExpenseItem(idx)}
-                            className="p-1.5 rounded-lg hover:bg-rose-500/15 text-gray-400 hover:text-rose-400 cursor-pointer shrink-0"
-                            title="Remove item"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Cloud Bill Proof Upload (ImageKit) */}
-                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                      <Camera className="w-3 h-3 text-amber-400" />
-                      <span>Bill Proof &amp; Receipts (ImageKit)</span>
-                    </span>
-                    <label className={cn(
-                      "px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer",
-                      uploadingReceipt
-                        ? "bg-amber-400/20 text-amber-300 animate-pulse pointer-events-none"
-                        : "bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 border border-white/10"
-                    )}>
-                      {uploadingReceipt ? (
-                        <>
-                          <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
-                          <span>Uploading...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-3 h-3" />
-                          <span>Add Photo / Bill</span>
-                        </>
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        disabled={uploadingReceipt}
-                        onChange={handleExpenseFileUpload}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-
-                  {(expenseForm.attachments || []).length > 0 && (
-                    <div className="grid grid-cols-4 gap-2 pt-1">
-                      {expenseForm.attachments.map((att, idx) => (
-                        <div key={idx} className="relative group rounded-xl overflow-hidden border border-white/10 aspect-square bg-black/40">
-                          <img
-                            src={att.url}
-                            alt={att.name || 'Receipt'}
-                            onClick={() => setExpenseLightboxUrl(att.url)}
-                            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveExpenseAttachment(idx)}
-                            className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors cursor-pointer"
-                            title="Delete attachment"
-                          >
-                            <X className="w-2.5 h-2.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Notes / Route remarks */}
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Notes / Remarks</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Fuel filled at Salem BPCL / Route included 4 schools"
-                    value={expenseForm.notes}
-                    onChange={(e) => setExpenseForm(prev => ({ ...prev, notes: e.target.value }))}
-                    className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
-                  />
-                </div>
-
-                {/* Auto-Calculated Daily Total Bar */}
-                {(() => {
-                  const p = Number(expenseForm.petrol_amount) || 0;
-                  const f = Number(expenseForm.food_amount) || 0;
-                  const o = (expenseForm.other_expenses || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-                  const grandTotal = p + f + o;
-                  return (
-                    <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-3.5 flex items-center justify-between">
+                {/* Form Body - Responsive 2 Column on PC */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 overflow-y-auto flex-1 py-3 pr-1 scrollbar-thin scrollbar-thumb-white/10">
+                  {/* Left Column: Route, Core Expenses, Notes, Daily Total */}
+                  <div className="space-y-4">
+                    {/* Date & District */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Daily Grand Total</div>
-                        <div className="text-[11px] text-gray-400 mt-0.5 font-mono">
-                          Petrol ₹{p} + Food ₹{f} + Others ₹{o}
-                        </div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Date of Canvassing</label>
+                        <AestheticDatePicker
+                          value={expenseForm.expense_date}
+                          onChange={(val) => setExpenseForm(prev => ({ ...prev, expense_date: val }))}
+                        />
                       </div>
-                      <div className="text-xl font-black font-mono text-amber-400">
-                        ₹{grandTotal.toLocaleString('en-IN')}
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">District / Route</label>
+                        <input
+                          type="text"
+                          placeholder="e.g. Salem - Namakkal Route"
+                          value={expenseForm.district}
+                          onChange={(e) => setExpenseForm(prev => ({ ...prev, district: e.target.value }))}
+                          className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                        />
                       </div>
                     </div>
-                  );
-                })()}
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                    {/* Core Daily Expenses: Petrol & Food */}
+                    <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Core Canvassing Expenses</div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
+                            <Fuel className="w-3 h-3 text-amber-400" /> Petrol &amp; Fuel (₹)
+                          </label>
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            placeholder="0"
+                            value={expenseForm.petrol_amount}
+                            onChange={(e) => setExpenseForm(prev => ({ ...prev, petrol_amount: e.target.value }))}
+                            className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300 placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1">
+                            <Utensils className="w-3 h-3 text-sky-400" /> Food &amp; Meals (₹)
+                          </label>
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            placeholder="0"
+                            value={expenseForm.food_amount}
+                            onChange={(e) => setExpenseForm(prev => ({ ...prev, food_amount: e.target.value }))}
+                            className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-sky-300 placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Notes / Route remarks */}
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Notes / Remarks</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Fuel filled at Salem BPCL / Route included 4 schools"
+                        value={expenseForm.notes}
+                        onChange={(e) => setExpenseForm(prev => ({ ...prev, notes: e.target.value }))}
+                        className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-amber-400/60"
+                      />
+                    </div>
+
+                    {/* Auto-Calculated Daily Total Bar */}
+                    {(() => {
+                      const p = Number(expenseForm.petrol_amount) || 0;
+                      const f = Number(expenseForm.food_amount) || 0;
+                      const o = (expenseForm.other_expenses || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+                      const grandTotal = p + f + o;
+                      return (
+                        <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-3.5 flex items-center justify-between">
+                          <div>
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Daily Grand Total</div>
+                            <div className="text-[11px] text-gray-400 mt-0.5 font-mono">
+                              Petrol ₹{p} + Food ₹{f} + Others ₹{o}
+                            </div>
+                          </div>
+                          <div className="text-xl font-black font-mono text-amber-400">
+                            ₹{grandTotal.toLocaleString('en-IN')}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Right Column: Other Expenses & Bill Proofs */}
+                  <div className="space-y-4">
+                    {/* Other Expenses (Named & Dynamic) */}
+                    <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                          <Wallet className="w-3 h-3 text-purple-400" />
+                          <span>Other Expenses (Custom Named)</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleAddOtherExpenseItem}
+                          className="px-2 py-1 rounded-lg bg-purple-400/15 hover:bg-purple-400/25 text-purple-300 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add Item</span>
+                        </button>
+                      </div>
+
+                      {(expenseForm.other_expenses || []).length === 0 ? (
+                        <p className="text-[11px] text-gray-500 italic">No other expenses added. Click "+ Add Item" to name and enter custom expenses (Toll, Auto, Parking, etc.).</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {expenseForm.other_expenses.map((item, idx) => (
+                            <div key={item.id || idx} className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                placeholder="Expense name (e.g. Toll Gate / Auto)"
+                                value={item.name}
+                                onChange={(e) => handleUpdateOtherExpenseItem(idx, 'name', e.target.value)}
+                                className="flex-1 bg-[#0c0d15] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-purple-400/60"
+                              />
+                              <div className="w-24 shrink-0 relative">
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs font-mono">₹</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  placeholder="0"
+                                  value={item.amount}
+                                  onChange={(e) => handleUpdateOtherExpenseItem(idx, 'amount', e.target.value)}
+                                  className="w-full bg-[#0c0d15] border border-white/10 rounded-xl pl-6 pr-2 py-1.5 text-xs font-mono font-bold text-white placeholder-gray-600 focus:outline-none focus:border-purple-400/60"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveOtherExpenseItem(idx)}
+                                className="p-1.5 rounded-lg hover:bg-rose-500/15 text-gray-400 hover:text-rose-400 cursor-pointer shrink-0"
+                                title="Remove item"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Cloud Bill Proof Upload (ImageKit) */}
+                    <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                          <Camera className="w-3 h-3 text-amber-400" />
+                          <span>Bill Proof &amp; Receipts (ImageKit)</span>
+                        </span>
+                        <label className={cn(
+                          "px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer",
+                          uploadingReceipt
+                            ? "bg-amber-400/20 text-amber-300 animate-pulse pointer-events-none"
+                            : "bg-white/[0.06] hover:bg-white/[0.12] text-amber-300 border border-white/10"
+                        )}>
+                          {uploadingReceipt ? (
+                            <>
+                              <Loader2 className="w-3 h-3 animate-spin text-amber-400" />
+                              <span>Uploading...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3" />
+                              <span>Add Photo / Bill</span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            disabled={uploadingReceipt}
+                            onChange={handleExpenseFileUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+
+                      {(expenseForm.attachments || []).length > 0 && (
+                        <div className="grid grid-cols-4 gap-2 pt-1">
+                          {expenseForm.attachments.map((att, idx) => (
+                            <div key={idx} className="relative group rounded-xl overflow-hidden border border-white/10 aspect-square bg-black/40">
+                              <img
+                                src={att.url}
+                                alt={att.name || 'Receipt'}
+                                onClick={() => setExpenseLightboxUrl(att.url)}
+                                className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveExpenseAttachment(idx)}
+                                className="absolute top-1 right-1 p-1 rounded-full bg-black/75 hover:bg-rose-600 text-white transition-colors cursor-pointer"
+                                title="Delete attachment"
+                              >
+                                <X className="w-2.5 h-2.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10 shrink-0">
                   <button
                     type="button"
                     onClick={() => setIsExpenseModalOpen(false)}
@@ -2607,7 +2618,7 @@ export default function CanvasserDashboard() {
 
           {/* Lightbox Modal for Bill Proof Receipts */}
           {expenseLightboxUrl && createPortal(
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setExpenseLightboxUrl(null)}>
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setExpenseLightboxUrl(null)}>
               <div className="relative max-w-2xl max-h-[90vh] bg-[#0c0d15] border border-white/20 rounded-3xl p-3 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
                 <button
                   type="button"
@@ -2640,7 +2651,7 @@ export default function CanvasserDashboard() {
 
           {/* Lightbox Modal for Bill Proof Receipts */}
           {expenseLightboxUrl && createPortal(
-            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md" onClick={() => setExpenseLightboxUrl(null)}>
+            <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={() => setExpenseLightboxUrl(null)}>
               <div className="relative max-w-2xl max-h-[90vh] bg-[#0c0d15] border border-white/20 rounded-3xl p-3 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
                 <button
                   type="button"
@@ -2741,7 +2752,7 @@ export default function CanvasserDashboard() {
       {/* Image Lightbox Modal */}
       {previewImage && createPortal(
         <div 
-          className="fixed inset-0 z-[99999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[99999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setPreviewImage(null)}
         >
           <div className="relative max-w-xl max-h-[85vh] p-2 bg-[#16171d] border border-white/20 rounded-3xl shadow-2xl overflow-hidden my-auto" onClick={e => e.stopPropagation()}>

@@ -20,12 +20,12 @@ export default function EditHistoryModal({ isOpen, onClose, visit }) {
 
   const modalContent = (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="bg-[#0c0d15]/95 border border-white/[0.12] rounded-3xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden text-white my-auto backdrop-blur-2xl"
+          className="bg-[#0c0d15]/95 border border-white/[0.12] rounded-3xl w-full max-w-xl md:max-w-3xl lg:max-w-4xl md:h-[620px] md:max-h-[85vh] flex flex-col shadow-2xl overflow-hidden text-white my-auto backdrop-blur-2xl"
         >
           {/* Modal Header */}
           <div className="flex items-center justify-between p-5 sm:p-6 border-b border-white/[0.08] bg-black/40 sticky top-0 z-10">

@@ -665,7 +665,7 @@ export default function FieldVisitRegistry({ currentUser }) {
       <AnimatePresence>
         {previewImage && createPortal(
           <div 
-            className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
             onClick={() => setPreviewImage(null)}
           >
             <div 
