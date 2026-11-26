@@ -652,12 +652,16 @@ export const mockApi = {
   async addPurchase(purchaseData) {
     invalidateSessionCache('purchases');
     invalidateSessionCache('vendors');
+    invalidateSessionCache('cfo_analytics');
+    invalidateSessionCache('ceo_mis');
     return await api.post('/financials/purchases', purchaseData);
   },
 
   async updatePurchase(id, purchaseData) {
     invalidateSessionCache('purchases');
     invalidateSessionCache('vendors');
+    invalidateSessionCache('cfo_analytics');
+    invalidateSessionCache('ceo_mis');
     const encId = encodeURIComponent(id);
     return await api.put(`/financials/purchases/${encId}`, purchaseData);
   },
@@ -665,6 +669,8 @@ export const mockApi = {
   async deletePurchase(id, force = false) {
     invalidateSessionCache('purchases');
     invalidateSessionCache('vendors');
+    invalidateSessionCache('cfo_analytics');
+    invalidateSessionCache('ceo_mis');
     const encId = encodeURIComponent(id);
     return await api.delete(`/financials/purchases/${encId}?force=${force}`);
   },
@@ -887,13 +893,10 @@ export const mockApi = {
   async getCFOAnalytics(options = {}) {
     const forceRefresh = Boolean(options?.forceRefresh);
     return cachedGet('cfo_analytics', async () => {
-      // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
-      if (!HIDE_REFRENS_FOR_PRESENTATION) {
-        try {
-          return await api.get('/cfo/analytics');
-        } catch (err) {
-          console.warn('Backend /cfo/analytics endpoint unreachable, calculating from active entities:', err);
-        }
+      try {
+        return await api.get('/cfo/analytics');
+      } catch (err) {
+        console.warn('Backend /cfo/analytics endpoint unreachable, calculating from active entities:', err);
       }
       const [invoices, payments, quotations] = await Promise.all([
         this.getInvoices().catch(() => []),
@@ -1006,13 +1009,10 @@ export const mockApi = {
   async getCEODashboardHubData(options = {}) {
     const forceRefresh = Boolean(options?.forceRefresh);
     return cachedGet('ceo_mis', async () => {
-      // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
-      if (!HIDE_REFRENS_FOR_PRESENTATION) {
-        try {
-          return await api.get('/ceo/mis');
-        } catch (err) {
-          console.warn('Backend /ceo/mis endpoint unreachable, calculating from active entities:', err);
-        }
+      try {
+        return await api.get('/ceo/mis');
+      } catch (err) {
+        console.warn('Backend /ceo/mis endpoint unreachable, calculating from active entities:', err);
       }
       const [invoices, visits, quotations, payments, users] = await Promise.all([
         this.getInvoices().catch(() => []),
@@ -1348,10 +1348,6 @@ export const mockApi = {
 
   async getCEOExecutiveMIS() {
     return await api.get('/ceo/executive-mis');
-  },
-
-  async getCFOAnalytics() {
-    return await api.get('/cfo/analytics');
   },
 
   async getAuditLogs(params = {}) {

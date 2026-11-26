@@ -894,18 +894,23 @@ export async function getPayments(req, res) {
 // ── CFO Executive Financial Analytics Aggregator ─────────────────────────────
 export async function getCFOAnalytics(req, res) {
   try {
-    let invSql = 'SELECT id, grand_total, paid_amount, outstanding_balance, due_date, created_at FROM invoices WHERE 1=1';
+    let invSql = 'SELECT id, school_name, district, canvasser_name, items, grand_total, paid_amount, outstanding_balance, due_date, created_at FROM invoices WHERE 1=1';
+    let qtnSql = 'SELECT id FROM quotations WHERE 1=1';
     let paySql = 'SELECT id, amount, recorded_at FROM payments WHERE 1=1';
     // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
     if (HIDE_REFRENS_FOR_PRESENTATION) {
       invSql += " AND canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'";
+      qtnSql += " AND canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'";
       paySql += " AND invoice_id NOT LIKE 'A%' AND notes NOT LIKE '%Refrens%'";
     }
     invSql += ' ORDER BY created_at DESC';
     paySql += ' ORDER BY recorded_at DESC';
 
-    const invoices = (await db.prepare(invSql).all()) || [];
-    const payments = (await db.prepare(paySql).all()) || [];
+    const [invoices, quotations, payments] = await Promise.all([
+      db.prepare(invSql).all().then(r => r || []),
+      db.prepare(qtnSql).all().then(r => r || []),
+      db.prepare(paySql).all().then(r => r || [])
+    ]);
 
     const totalInvoiced = invoices.reduce((sum, i) => sum + (Number(i.grand_total) || 0), 0);
     const totalCollected = invoices.reduce((sum, i) => sum + (Number(i.paid_amount) || 0), 0);
@@ -2366,6 +2371,11 @@ export async function updateRegularExpense(req, res) {
     const existing = await db.prepare('SELECT * FROM regular_expenses WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ error: 'Expense record not found.' });
 
+    const isCanvasserOnly = ['canvasser', 'cvs'].includes(String(req.user?.role || '').toLowerCase());
+    if (isCanvasserOnly && Number(existing.canvasser_id) !== Number(req.user?.id)) {
+      return res.status(403).json({ error: 'Access denied: You can only edit your own expense logs.' });
+    }
+
     let {
       expense_date,
       category,
@@ -2429,6 +2439,14 @@ export async function deleteRegularExpense(req, res) {
   try {
     const rawId = req.params.id || req.params[0] || '';
     const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT id, canvasser_id FROM regular_expenses WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Expense record not found.' });
+
+    const isCanvasserOnly = ['canvasser', 'cvs'].includes(String(req.user?.role || '').toLowerCase());
+    if (isCanvasserOnly && Number(existing.canvasser_id) !== Number(req.user?.id)) {
+      return res.status(403).json({ error: 'Access denied: You can only delete your own expense logs.' });
+    }
+
     await db.prepare('DELETE FROM regular_expenses WHERE id = ?').run(id);
     return res.json({ success: true, id });
   } catch (error) {

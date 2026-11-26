@@ -1650,6 +1650,7 @@ export default function InvoicingModule({ currentUser }) {
       await mockApi.updatePayout(po.id, { status: 'Settled' });
       setPayouts(prev => prev.map(p => p.id === po.id ? { ...p, status: 'Settled' } : p));
       showToast(`Payout receipt #${po.receiptNo} marked as Settled.`);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to update payout status');
     }
@@ -1661,6 +1662,7 @@ export default function InvoicingModule({ currentUser }) {
       setPayouts(prev => prev.map(p => p.id === po.id ? { ...p, status: 'Cancelled' } : p));
       showToast(`Payout receipt #${po.receiptNo} cancelled.`);
       if (quickPreviewPayout?.id === po.id) setQuickPreviewPayout(null);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to delete payout receipt');
     }
@@ -1820,6 +1822,7 @@ export default function InvoicingModule({ currentUser }) {
         showToast(`New purchase bill #${created.id} recorded successfully.`);
       }
       setPurchaseModalOpen(false);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to save purchase bill');
     }
@@ -1836,6 +1839,7 @@ export default function InvoicingModule({ currentUser }) {
       await mockApi.updatePurchase(pb.id, payload);
       setPurchases(prev => prev.map(p => p.id === pb.id ? { ...p, ...payload } : p));
       showToast(`Purchase bill #${pb.id} marked as fully Paid.`);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to update payment status');
     }
@@ -1847,6 +1851,7 @@ export default function InvoicingModule({ currentUser }) {
       setPurchases(prev => prev.map(p => p.id === pb.id ? { ...p, status: 'Deleted' } : p));
       showToast(`Purchase bill #${pb.id} marked as deleted.`);
       if (quickPreviewPurchase?.id === pb.id) setQuickPreviewPurchase(null);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to delete purchase bill');
     }
@@ -1866,6 +1871,7 @@ export default function InvoicingModule({ currentUser }) {
       const created = await mockApi.addPurchase(payload);
       setPurchases(prev => [created, ...prev]);
       showToast(`Duplicated purchase bill created as #${created.id}.`);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to duplicate purchase bill');
     }
@@ -1988,6 +1994,7 @@ export default function InvoicingModule({ currentUser }) {
         showToast(`New vendor "${vendorFormData.name}" created successfully.`);
       }
       setVendorModalOpen(false);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to save vendor');
     }
@@ -1999,6 +2006,7 @@ export default function InvoicingModule({ currentUser }) {
       await mockApi.updateVendor(v.id, { status: newStatus });
       setVendors(prev => prev.map(item => item.id === v.id ? { ...item, status: newStatus } : item));
       showToast(`Vendor "${v.name}" marked as ${newStatus}.`);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to update vendor status');
     }
@@ -2011,6 +2019,7 @@ export default function InvoicingModule({ currentUser }) {
       showToast(`Vendor "${v.name}" removed successfully.`);
       if (viewVendorDrawerData?.id === v.id) setViewVendorDrawerData(null);
       if (portfolioVendor?.id === v.id) setPortfolioVendor(null);
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(err.message || 'Failed to delete vendor');
     }
@@ -2192,7 +2201,7 @@ export default function InvoicingModule({ currentUser }) {
       if (type === 'quote') await mockApi.addQuotation(copyPayload, currentUser?.id, currentUser?.name);
       else if (type === 'proforma') await mockApi.addProformaInvoice(copyPayload, currentUser?.id, currentUser?.name);
       else await mockApi.addInvoice(copyPayload, currentUser?.id, currentUser?.name);
-      await loadAllFinancialData();
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast("Failed to duplicate document: " + err.message);
     }
@@ -2357,7 +2366,7 @@ export default function InvoicingModule({ currentUser }) {
       }
       showToast(`Successfully deleted ${count} selected ${label}.`);
       setBulkDeleteTarget(null);
-      await loadAllFinancialData();
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast(`Bulk delete error: ${err.message}`);
     }
@@ -2379,7 +2388,7 @@ export default function InvoicingModule({ currentUser }) {
       }
       setDeleteModalOpen(false);
       setItemToDelete(null);
-      await loadAllFinancialData();
+      await loadAllFinancialData(true);
     } catch (err) {
       showToast("Failed to delete: " + err.message);
     } finally {
@@ -2403,7 +2412,7 @@ export default function InvoicingModule({ currentUser }) {
       else if (type === 'proforma') await mockApi.updateProformaInvoice(doc.id, { tags: updatedTags });
       else if (type === 'invoice') await mockApi.updateInvoice(doc.id, { tags: updatedTags });
       else if (type === 'payment') await mockApi.updatePayment(doc.id, { tags: updatedTags });
-      await loadAllFinancialData();
+      await loadAllFinancialData(true);
     } catch (e) {
       console.error("Failed to add tag:", e);
     } finally {
@@ -2420,7 +2429,7 @@ export default function InvoicingModule({ currentUser }) {
       else if (type === 'proforma') await mockApi.updateProformaInvoice(doc.id, { tags: updatedTags });
       else if (type === 'invoice') await mockApi.updateInvoice(doc.id, { tags: updatedTags });
       else if (type === 'payment') await mockApi.updatePayment(doc.id, { tags: updatedTags });
-      await loadAllFinancialData();
+      await loadAllFinancialData(true);
     } catch (e) {
       console.error("Failed to remove tag:", e);
     }
@@ -8872,7 +8881,7 @@ export default function InvoicingModule({ currentUser }) {
           }
           mode={docModalMode}
           currentUser={currentUser}
-          onSaveSuccess={loadAllFinancialData}
+          onSaveSuccess={() => loadAllFinancialData(true)}
           onOpenPaymentModal={() => {
             setDocModalOpen(false);
             setSelectedDoc(null);

@@ -135,7 +135,7 @@ export default function RegularExpensesPanel({
   useEffect(() => {
     if (!propVisits) {
       setLoadingVisits(true);
-      mockApi.getVisits()
+      mockApi.getVisits({}, { forceRefresh: true })
         .then(res => {
           const list = Array.isArray(res) ? res : (res?.visits || []);
           setFetchedVisits(list);

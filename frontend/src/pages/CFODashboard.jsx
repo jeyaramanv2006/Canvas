@@ -136,16 +136,17 @@ export default function CFODashboard() {
     ];
   }, [liveData]);
 
-  // Sales Trend chart data (combining live database monthly billed with benchmark timeline)
+  // Sales Trend chart data (live database monthly billed)
   const salesTrendData = useMemo(() => {
     if (!liveData?.monthlyTrend?.length) return CFO_REPORTS_DATA.sales_trend;
-    return liveData.monthlyTrend.map(m => {
-      const fallback = CFO_REPORTS_DATA.sales_trend.find(s => s.month === m.month);
+    return liveData.monthlyTrend.map((m, idx, arr) => {
+      const prevSales = idx > 0 ? arr[idx - 1].sales : m.sales;
+      const diffPct = prevSales > 0 ? (((m.sales - prevSales) / prevSales) * 100).toFixed(1) : '0.0';
       return {
         month: m.month,
-        sales: m.sales > 0 ? m.sales : (fallback?.sales || 20),
-        lastMonth: fallback?.lastMonth || 18,
-        growth: fallback?.growth || '+15.0%'
+        sales: Number(m.sales || 0),
+        lastMonth: Number(prevSales || 0),
+        growth: `${Number(diffPct) >= 0 ? '+' : ''}${diffPct}%`
       };
     });
   }, [liveData]);
@@ -153,27 +154,24 @@ export default function CFODashboard() {
   // GP Trend chart data
   const gpTrendData = useMemo(() => {
     return salesTrendData.map(s => {
-      const gp = Number((s.sales * 0.344).toFixed(1));
+      const gp = Number((s.sales * (grossProfitMargin / 100)).toFixed(2));
       return {
         month: s.month,
         sales: s.sales,
-        gp: gp > 0 ? gp : 8.5,
-        gp_pct: 34
+        gp,
+        gp_pct: Math.round(grossProfitMargin)
       };
     });
-  }, [salesTrendData]);
+  }, [salesTrendData, grossProfitMargin]);
 
   // Collection vs Sales chart data
   const collectionVsSalesData = useMemo(() => {
     if (!liveData?.monthlyTrend?.length) return CFO_REPORTS_DATA.collection_vs_sales;
-    return liveData.monthlyTrend.map(m => {
-      const fallback = CFO_REPORTS_DATA.collection_vs_sales.find(c => c.month === m.month);
-      return {
-        month: m.month,
-        sales: m.sales > 0 ? m.sales : (fallback?.sales || 25),
-        collection: m.collections > 0 ? m.collections : (fallback?.collection || 18)
-      };
-    });
+    return liveData.monthlyTrend.map(m => ({
+      month: m.month,
+      sales: Number(m.sales || 0),
+      collection: Number(m.collections || 0)
+    }));
   }, [liveData]);
 
   // Month-on-month comparison with dynamic live values
