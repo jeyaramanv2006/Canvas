@@ -6283,7 +6283,7 @@ export default function InvoicingModule({ currentUser }) {
         <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
           
           {/* Top Toolbar: Search, Filters, Add Vendor Button */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
             <div className="flex items-center gap-2 text-xs text-white/60 shrink-0">
               <span>Showing <strong className="text-white font-mono font-bold">1 to {filteredVendors.length}</strong> of <strong className="text-amber-400 font-mono font-bold">{displayVendors.length}</strong> Vendors &amp; Suppliers</span>
               {selectedVendorIds.size > 0 && (
@@ -6295,7 +6295,7 @@ export default function InvoicingModule({ currentUser }) {
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Vendor Search */}
-              <div className="relative min-w-[200px] flex-1 sm:flex-initial">
+              <div className="relative w-56 sm:w-64 shrink-0">
                 <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -6316,7 +6316,7 @@ export default function InvoicingModule({ currentUser }) {
               </div>
 
               {/* Status Filter */}
-              <div className="w-32 relative z-40 shrink-0">
+              <div className="w-36 relative z-40 shrink-0">
                 <AestheticSelect
                   value={vendorStatusFilter}
                   onChange={setVendorStatusFilter}
