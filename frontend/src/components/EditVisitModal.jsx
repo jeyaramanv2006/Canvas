@@ -8,6 +8,7 @@ import { compressImage } from '../lib/imageUtils';
 import EditHistoryModal from './EditHistoryModal';
 import CompanyProductSelector from './CompanyProductSelector';
 import AestheticDatePicker from './AestheticDatePicker';
+import AestheticSelect from './AestheticSelect';
 
 const DEFAULT_PRODUCTS = ["Socks", "Belts", "Ties", "Shoes", "Uniforms", "Bags", "Track Pants"];
 const INTEREST_LEVELS = [
@@ -175,7 +176,7 @@ export default function EditVisitModal({ isOpen, onClose, visit, onSave, onDelet
 
   const modalContent = (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -239,16 +240,18 @@ export default function EditVisitModal({ isOpen, onClose, visit, onSave, onDelet
                     className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-11 pr-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner text-sm"
                   />
                 </div>
-                <select
+                <AestheticSelect
                   value={formData.institution_type || 'School'}
-                  onChange={e => setFormData({ ...formData, institution_type: e.target.value })}
-                  className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-amber-400/20 appearance-none cursor-pointer text-sm"
-                >
-                  <option value="School">School</option>
-                  <option value="College">College</option>
-                  <option value="Distributor">Distributor</option>
-                  <option value="Trust/Group">Trust / Group</option>
-                </select>
+                  onChange={val => setFormData({ ...formData, institution_type: val })}
+                  options={[
+                    { value: 'School', label: 'School' },
+                    { value: 'College', label: 'College' },
+                    { value: 'Distributor', label: 'Distributor' },
+                    { value: 'Trust/Group', label: 'Trust / Group' }
+                  ]}
+                  size="md"
+                  buttonClassName="bg-black/40 border-white/[0.08] hover:border-white/20 py-3 px-4 rounded-2xl text-sm"
+                />
               </div>
             </div>
 

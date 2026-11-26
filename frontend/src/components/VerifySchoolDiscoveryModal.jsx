@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import { cn } from '../lib/utils';
+import AestheticSelect from './AestheticSelect';
 
 export default function VerifySchoolDiscoveryModal({ isOpen, onClose, visit, onVerified }) {
   useEffect(() => {
@@ -158,7 +159,7 @@ export default function VerifySchoolDiscoveryModal({ isOpen, onClose, visit, onV
   if (!isOpen || !visit) return null;
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/40 backdrop-blur-sm overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -401,18 +402,20 @@ export default function VerifySchoolDiscoveryModal({ isOpen, onClose, visit, onV
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-gray-400 uppercase">Education Board</label>
-                  <select
+                  <AestheticSelect
                     value={newSchoolForm.board}
-                    onChange={e => setNewSchoolForm({ ...newSchoolForm, board: e.target.value })}
-                    className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-gray-200 focus:outline-none focus:ring-1 focus:ring-emerald-400"
-                  >
-                    <option value="Matriculation">Matriculation</option>
-                    <option value="CBSE">CBSE</option>
-                    <option value="State Board">State Board</option>
-                    <option value="ICSE">ICSE</option>
-                    <option value="International">International / IGCSE</option>
-                    <option value="College">College / Higher Ed</option>
-                  </select>
+                    onChange={val => setNewSchoolForm({ ...newSchoolForm, board: val })}
+                    options={[
+                      { value: 'Matriculation', label: 'Matriculation' },
+                      { value: 'CBSE', label: 'CBSE' },
+                      { value: 'State Board', label: 'State Board' },
+                      { value: 'ICSE', label: 'ICSE' },
+                      { value: 'International', label: 'International / IGCSE' },
+                      { value: 'College', label: 'College / Higher Ed' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-black/50 border-white/10 hover:border-emerald-400/80 py-2 text-xs text-gray-200"
+                  />
                 </div>
 
                 <div className="space-y-1">

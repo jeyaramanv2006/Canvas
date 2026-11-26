@@ -274,21 +274,20 @@ export default function SchoolSearchPicker({
               }}
               className="bg-[#14151f] border border-white/10 focus:border-amber-400/80 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-amber-400/30 transition-all"
             />
-            <select
+            <AestheticSelect
               value={selectedDistrict || 'Chennai'}
-              onChange={(e) => onSchoolChange({
+              onChange={(val) => onSchoolChange({
                 school_name: query,
-                district: e.target.value,
+                district: val,
                 institution_type: selectedInstitutionType || 'School',
                 is_from_master_db: false,
                 master_school_id: null
               })}
-              className="bg-[#14151f] border border-white/10 focus:border-amber-400/80 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none cursor-pointer"
-            >
-              {TAMIL_NADU_DISTRICTS.map(d => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
+              options={TAMIL_NADU_DISTRICTS.map(d => ({ value: d, label: d }))}
+              searchable={true}
+              size="sm"
+              buttonClassName="bg-[#14151f] border-white/10 hover:border-amber-400/80 py-2.5 text-xs text-white"
+            />
           </div>
         </div>
       )}

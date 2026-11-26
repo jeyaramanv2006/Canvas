@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import {
   Fuel, Utensils, Wallet, Search, Download, Plus, Edit2, Trash2,
   TrendingUp, Users, Calendar, X, BarChart3, Camera, Eye, Loader2,
-  LayoutGrid, Table as TableIcon, ChevronLeft, ChevronRight,
-  Building2, MapPin, Phone, User, Clock, CheckCircle2, CalendarDays
+  LayoutGrid, Table as TableIcon, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
+  Building2, MapPin, Phone, User, Clock, CheckCircle2, CalendarDays,
+  Target, Award, Zap, Layers, Sparkles, ArrowUpDown, PieChart as PieChartIcon
 } from 'lucide-react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -18,12 +19,25 @@ import { cn, formatRelativeExpenseDate } from '../lib/utils';
 import { compressImage } from '../lib/imageUtils';
 
 const CATEGORY_COLORS = {
-  Petrol: '#f59e0b',
-  Food: '#38bdf8',
-  Other: '#a855f7'
+  Petrol: '#f59e0b', // Amber Gold
+  Food: '#38bdf8',   // Sky Cyan
+  Other: '#a855f7'   // Violet Purple
 };
 
-const CANVASSER_PALETTE = ['#f59e0b', '#38bdf8', '#10b981', '#a855f7', '#fb7185', '#eab308'];
+const CANVASSER_PALETTE = [
+  '#f59e0b', // Amber
+  '#10b981', // Emerald
+  '#38bdf8', // Sky
+  '#8b5cf6', // Violet
+  '#f43f5e', // Rose Coral
+  '#14b8a6', // Teal
+  '#eab308', // Gold
+  '#6366f1', // Indigo
+  '#06b6d4', // Cyan
+  '#ec4899', // Pink
+  '#84cc16', // Lime
+  '#a855f7'  // Purple
+];
 
 function getWeekLabel(dateStr) {
   if (!dateStr) return 'Unknown';
@@ -48,7 +62,8 @@ export default function RegularExpensesPanel({
   const [canvasserFilter, setCanvasserFilter] = useState('All');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [showCharts, setShowCharts] = useState(true);
+  const [showCharts, setShowCharts] = useState(false); // Collapsed by default
+  const [trendsTab, setTrendsTab] = useState('leaderboard'); // 'leaderboard' | 'roi' | 'rhythm'
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table' | 'calendar'
 
   const [fetchedVisits, setFetchedVisits] = useState([]);
@@ -116,56 +131,6 @@ export default function RegularExpensesPanel({
     });
   }, [expenses, searchTerm, canvasserFilter, dateFrom, dateTo]);
 
-  // Metrics & Trends
-  const metrics = useMemo(() => {
-    const total = filteredExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-    const petrol = filteredExpenses.reduce((s, e) => s + (Number(e.petrol_amount) || (e.category === 'Petrol' ? Number(e.amount) : 0)), 0);
-    const food = filteredExpenses.reduce((s, e) => s + (Number(e.food_amount) || (e.category === 'Food' ? Number(e.amount) : 0)), 0);
-    const other = Math.max(0, total - petrol - food);
-
-    // By canvasser (Who spends more)
-    const byCanvasserMap = {};
-    filteredExpenses.forEach(e => {
-      const name = e.canvasser_name || 'Unknown';
-      if (!byCanvasserMap[name]) byCanvasserMap[name] = { name, Petrol: 0, Food: 0, Other: 0, total: 0, count: 0 };
-      const p = Number(e.petrol_amount) || (e.category === 'Petrol' ? Number(e.amount) : 0);
-      const f = Number(e.food_amount) || (e.category === 'Food' ? Number(e.amount) : 0);
-      const o = Math.max(0, (Number(e.amount) || 0) - p - f);
-
-      byCanvasserMap[name].Petrol += p;
-      byCanvasserMap[name].Food += f;
-      byCanvasserMap[name].Other += o;
-      byCanvasserMap[name].total += (Number(e.amount) || 0);
-      byCanvasserMap[name].count += 1;
-    });
-    const byCanvasser = Object.values(byCanvasserMap).sort((a, b) => b.total - a.total);
-    const topSpender = byCanvasser[0] || null;
-
-    // Weekly spendings per canvasser
-    const weekMap = {};
-    const canvasserNames = byCanvasser.map(c => c.name).slice(0, 5);
-    filteredExpenses.forEach(e => {
-      const wk = getWeekLabel(e.expense_date);
-      if (!weekMap[wk]) {
-        weekMap[wk] = { week: wk, sortKey: e.expense_date || '' };
-        canvasserNames.forEach(n => { weekMap[wk][n] = 0; });
-      }
-      const name = e.canvasser_name || 'Unknown';
-      if (canvasserNames.includes(name)) {
-        weekMap[wk][name] = (weekMap[wk][name] || 0) + (Number(e.amount) || 0);
-      }
-    });
-    const weeklyTrend = Object.values(weekMap).sort((a, b) => a.sortKey.localeCompare(b.sortKey)).slice(-8);
-
-    const categoryPie = [
-      { name: 'Petrol', value: petrol },
-      { name: 'Food', value: food },
-      { name: 'Other', value: other }
-    ].filter(c => c.value > 0);
-
-    return { total, petrol, food, other, byCanvasser, topSpender, weeklyTrend, canvasserNames, categoryPie };
-  }, [filteredExpenses]);
-
   // Load visits if not passed directly via props
   useEffect(() => {
     if (!propVisits) {
@@ -185,6 +150,156 @@ export default function RegularExpensesPanel({
   const allVisits = useMemo(() => {
     return propVisits || fetchedVisits;
   }, [propVisits, fetchedVisits]);
+
+  // Fleet Multi-Canvasser Metrics & Comprehensive Trends
+  const metrics = useMemo(() => {
+    const total = filteredExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const petrol = filteredExpenses.reduce((s, e) => s + (Number(e.petrol_amount) || (e.category === 'Petrol' ? Number(e.amount) : 0)), 0);
+    const food = filteredExpenses.reduce((s, e) => s + (Number(e.food_amount) || (e.category === 'Food' ? Number(e.amount) : 0)), 0);
+    const other = Math.max(0, total - petrol - food);
+
+    // Map visits in active date range by canvasser name (lowercase)
+    const visitsMap = {};
+    (allVisits || []).forEach(v => {
+      const d = (v.date_of_visit || '').split('T')[0];
+      if (dateFrom && d < dateFrom) return;
+      if (dateTo && d > dateTo) return;
+      const vName = (v.canvasser_name || '').trim();
+      if (!vName) return;
+      const key = vName.toLowerCase();
+      visitsMap[key] = (visitsMap[key] || 0) + 1;
+    });
+
+    // Multi-canvasser breakdown across all active canvassers in filtered expenses
+    const byCanvasserMap = {};
+    filteredExpenses.forEach(e => {
+      const name = (e.canvasser_name || 'Unknown').trim();
+      const key = name.toLowerCase();
+      if (!byCanvasserMap[key]) {
+        byCanvasserMap[key] = {
+          name,
+          Petrol: 0,
+          Food: 0,
+          Other: 0,
+          total: 0,
+          count: 0,
+          activeDates: new Set(),
+          districts: new Set()
+        };
+      }
+      const p = Number(e.petrol_amount) || (e.category === 'Petrol' ? Number(e.amount) : 0);
+      const f = Number(e.food_amount) || (e.category === 'Food' ? Number(e.amount) : 0);
+      const o = Math.max(0, (Number(e.amount) || 0) - p - f);
+
+      byCanvasserMap[key].Petrol += p;
+      byCanvasserMap[key].Food += f;
+      byCanvasserMap[key].Other += o;
+      byCanvasserMap[key].total += (Number(e.amount) || 0);
+      byCanvasserMap[key].count += 1;
+      if (e.expense_date) byCanvasserMap[key].activeDates.add(e.expense_date);
+      if (e.district) byCanvasserMap[key].districts.add(e.district);
+    });
+
+    const canvassersList = Object.values(byCanvasserMap).map(c => {
+      const key = c.name.toLowerCase();
+      const visits = visitsMap[key] || 0;
+      const activeDays = c.activeDates.size || 1;
+      const dailyBurnRate = Math.round(c.total / activeDays);
+      const costPerVisit = visits > 0 ? Math.round(c.total / visits) : null;
+      return {
+        name: c.name,
+        Petrol: c.Petrol,
+        Food: c.Food,
+        Other: c.Other,
+        total: c.total,
+        count: c.count,
+        activeDays,
+        districtsCount: c.districts.size,
+        visits,
+        dailyBurnRate,
+        costPerVisit
+      };
+    }).sort((a, b) => b.total - a.total);
+
+    const topSpender = canvassersList[0] || null;
+
+    // Fleet-level summary KPIs
+    const fleetTotalSpend = total;
+    const fleetTotalVisits = canvassersList.reduce((s, c) => s + c.visits, 0);
+    const totalPersonDays = canvassersList.reduce((s, c) => s + c.activeDays, 0);
+    const fleetDailyBurnRate = totalPersonDays > 0 ? Math.round(fleetTotalSpend / totalPersonDays) : 0;
+    const fleetCostPerVisit = fleetTotalVisits > 0 ? Math.round(fleetTotalSpend / fleetTotalVisits) : 0;
+
+    // Most cost-efficient canvasser (lowest ₹/visit with >= 1 visit and total > 0)
+    const efficientCandidates = canvassersList.filter(c => c.visits > 0 && c.total > 0);
+    const mostEfficient = efficientCandidates.length > 0
+      ? [...efficientCandidates].sort((a, b) => a.costPerVisit - b.costPerVisit)[0]
+      : null;
+
+    // Top visits explorer
+    const topVisitsCanvasser = [...canvassersList].sort((a, b) => b.visits - a.visits)[0] || null;
+
+    // Day of Week Spending Rhythm (Mon to Sun)
+    const daysOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const dayRhythmMap = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+    filteredExpenses.forEach(e => {
+      if (!e.expense_date) return;
+      const d = new Date(e.expense_date + 'T00:00:00');
+      if (isNaN(d.getTime())) return;
+      const dayIdx = d.getDay(); // 0 = Sun, 1 = Mon ...
+      const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dayIdx];
+      dayRhythmMap[dayName] = (dayRhythmMap[dayName] || 0) + (Number(e.amount) || 0);
+    });
+    const dayOfWeekData = daysOrder.map(day => ({
+      day,
+      amount: dayRhythmMap[day] || 0
+    }));
+
+    // Itemized Other Expenses Breakdown
+    const otherItemsMap = {};
+    filteredExpenses.forEach(e => {
+      if (Array.isArray(e.other_expenses)) {
+        e.other_expenses.forEach(item => {
+          const raw = (item.name || '').trim();
+          if (!raw) return;
+          const normalized = raw.charAt(0).toUpperCase() + raw.slice(1);
+          if (!otherItemsMap[normalized]) {
+            otherItemsMap[normalized] = { name: normalized, amount: 0, count: 0 };
+          }
+          otherItemsMap[normalized].amount += Number(item.amount) || 0;
+          otherItemsMap[normalized].count += 1;
+        });
+      }
+    });
+    const otherItemsBreakdown = Object.values(otherItemsMap).sort((a, b) => b.amount - a.amount);
+
+    // Category Pie Data
+    const categoryPie = [
+      { name: 'Petrol', value: petrol },
+      { name: 'Food', value: food },
+      { name: 'Other', value: other }
+    ].filter(c => c.value > 0);
+
+    return {
+      total,
+      petrol,
+      food,
+      other,
+      topSpender,
+      canvassersList,
+      byCanvasser: canvassersList,
+      fleetTotalSpend,
+      fleetTotalVisits,
+      totalPersonDays,
+      fleetDailyBurnRate,
+      fleetCostPerVisit,
+      mostEfficient,
+      topVisitsCanvasser,
+      dayOfWeekData,
+      otherItemsBreakdown,
+      categoryPie
+    };
+  }, [filteredExpenses, allVisits, dateFrom, dateTo]);
 
   // Calendar calculations (Pure local-integer math to prevent UTC / timezone shift bugs)
   const calendarGrid = useMemo(() => {
@@ -621,107 +736,540 @@ export default function RegularExpensesPanel({
         </div>
       </div>
 
-      {/* Compact Trends & Analytics Row */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 shadow-xl">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-amber-400" />
-            <h3 className="text-xs font-black uppercase tracking-wider text-white">Spend Trends &amp; Canvasser Breakdown</h3>
+      {/* Fleet Intelligence & Multi-Canvasser Trends (Collapsed by Default) */}
+      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 shadow-xl backdrop-blur-2xl transition-all">
+        {/* Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-500/20 via-sky-500/20 to-purple-500/20 border border-white/10 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+              <BarChart3 className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
+                  Fleet Trends &amp; Multi-Canvasser Intelligence
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/25">
+                  {metrics.canvassersList.length} Canvassers Fleet
+                </span>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-0.5">
+                Comparing spend allocation, field visit efficiency (ROI), daily burn rates &amp; itemized other costs
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowCharts(!showCharts)}
-            className="text-[11px] font-semibold text-amber-400 hover:text-amber-300 cursor-pointer"
-          >
-            {showCharts ? 'Collapse Charts' : 'Show Charts'}
-          </button>
+
+          <div className="flex items-center gap-2.5 self-end sm:self-auto">
+            {/* Quick overview pills when collapsed */}
+            {!showCharts && metrics.canvassersList.length > 0 && (
+              <div className="hidden md:flex items-center gap-2 text-[11px] font-mono mr-1">
+                <span className="px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06] text-gray-300">
+                  Fleet ROI: <strong className="text-emerald-400 font-bold">{metrics.fleetCostPerVisit > 0 ? `₹${formatINR(metrics.fleetCostPerVisit)}/visit` : '—'}</strong>
+                </span>
+                <span className="px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06] text-gray-300">
+                  Burn: <strong className="text-sky-400 font-bold">₹{formatINR(metrics.fleetDailyBurnRate)}/day</strong>
+                </span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowCharts(!showCharts)}
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/15 to-amber-500/5 hover:from-amber-500/25 hover:to-amber-500/15 border border-amber-500/30 text-amber-300 hover:text-amber-200 text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
+            >
+              <span>{showCharts ? 'Collapse Trends' : 'Analyze Fleet Trends'}</span>
+              {showCharts ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          </div>
         </div>
 
+        {/* Expanded Trends Content */}
         {showCharts && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* Chart 1: Who Spends More (Canvasser Leaderboard) */}
-            <div className="lg:col-span-5 bg-white/[0.02] border border-white/[0.05] rounded-2xl p-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Who Spends More (By Canvasser)</div>
-              {metrics.byCanvasser.length === 0 ? (
-                <div className="h-[175px] flex items-center justify-center text-xs text-gray-500">No expense data yet</div>
-              ) : (
-                <div className="h-[175px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={metrics.byCanvasser.slice(0, 6)} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                      <XAxis dataKey="name" tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#12141c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '11px' }}
-                        formatter={(v) => formatINR(v)}
-                      />
-                      <Bar dataKey="Petrol" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="Food" stackId="a" fill="#38bdf8" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="Other" stackId="a" fill="#a855f7" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+          <div className="mt-5 space-y-5 pt-4 border-t border-white/[0.06]">
+            {/* 4 Fleet Intelligence Badges */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
+                  <span>Fleet Cost Per Visit (ROI)</span>
+                  <Target className="w-3.5 h-3.5 text-emerald-400" />
                 </div>
-              )}
+                <div className="text-lg font-black font-mono text-emerald-300 mt-1">
+                  {metrics.fleetCostPerVisit > 0 ? `${formatINR(metrics.fleetCostPerVisit)}` : '—'}
+                  <span className="text-[11px] font-normal text-gray-400 ml-1">/ visit</span>
+                </div>
+                <div className="text-[10px] text-gray-400 mt-0.5 truncate">
+                  {metrics.fleetTotalVisits} total visits across {formatINR(metrics.fleetTotalSpend)} spend
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
+                  <span>Daily Team Burn Rate</span>
+                  <Zap className="w-3.5 h-3.5 text-sky-400" />
+                </div>
+                <div className="text-lg font-black font-mono text-sky-300 mt-1">
+                  {formatINR(metrics.fleetDailyBurnRate)}
+                  <span className="text-[11px] font-normal text-gray-400 ml-1">/ active day</span>
+                </div>
+                <div className="text-[10px] text-gray-400 mt-0.5 truncate">
+                  Across {metrics.totalPersonDays} canvasser field days
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
+                  <span>Most Cost-Efficient</span>
+                  <Award className="w-3.5 h-3.5 text-amber-400" />
+                </div>
+                <div className="text-sm font-black text-white mt-1 truncate">
+                  {metrics.mostEfficient ? metrics.mostEfficient.name : '—'}
+                </div>
+                <div className="text-[10px] text-amber-400 font-mono mt-0.5 truncate">
+                  {metrics.mostEfficient
+                    ? `${formatINR(metrics.mostEfficient.costPerVisit)}/visit (${metrics.mostEfficient.visits} visits)`
+                    : 'Awaiting visit logs'}
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+                <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
+                  <span>Top Field Explorer</span>
+                  <Users className="w-3.5 h-3.5 text-purple-400" />
+                </div>
+                <div className="text-sm font-black text-white mt-1 truncate">
+                  {metrics.topVisitsCanvasser ? metrics.topVisitsCanvasser.name : '—'}
+                </div>
+                <div className="text-[10px] text-purple-300 font-mono mt-0.5 truncate">
+                  {metrics.topVisitsCanvasser && metrics.topVisitsCanvasser.visits > 0
+                    ? `${metrics.topVisitsCanvasser.visits} visits (${formatINR(metrics.topVisitsCanvasser.total)} spend)`
+                    : 'Awaiting visit logs'}
+                </div>
+              </div>
             </div>
 
-            {/* Chart 2: Weekly Canvasser Spendings */}
-            <div className="lg:col-span-5 bg-white/[0.02] border border-white/[0.05] rounded-2xl p-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-2">Weekly Spendings per Canvasser</div>
-              {metrics.weeklyTrend.length === 0 ? (
-                <div className="h-[175px] flex items-center justify-center text-xs text-gray-500">No weekly trend yet</div>
-              ) : (
-                <div className="h-[175px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={metrics.weeklyTrend} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                      <XAxis dataKey="week" tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#12141c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '11px' }}
-                        formatter={(v) => formatINR(v)}
-                      />
-                      {metrics.canvasserNames.map((name, idx) => (
-                        <Bar key={name} dataKey={name} fill={CANVASSER_PALETTE[idx % CANVASSER_PALETTE.length]} radius={[3, 3, 0, 0]} />
-                      ))}
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
+            {/* Sub-Tab Navigation */}
+            <div className="flex items-center gap-2 border-b border-white/[0.06] pb-3 overflow-x-auto">
+              <button
+                type="button"
+                onClick={() => setTrendsTab('leaderboard')}
+                className={cn(
+                  'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5',
+                  trendsTab === 'leaderboard'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                    : 'bg-white/[0.03] text-gray-400 hover:text-white border border-white/[0.06]'
+                )}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Spend &amp; Composition ({metrics.canvassersList.length} Canvassers)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTrendsTab('roi')}
+                className={cn(
+                  'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5',
+                  trendsTab === 'roi'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
+                    : 'bg-white/[0.03] text-gray-400 hover:text-white border border-white/[0.06]'
+                )}
+              >
+                <Target className="w-3.5 h-3.5" />
+                <span>Spend vs. Visits ROI Matrix</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTrendsTab('rhythm')}
+                className={cn(
+                  'px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5',
+                  trendsTab === 'rhythm'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40 shadow-sm'
+                    : 'bg-white/[0.03] text-gray-400 hover:text-white border border-white/[0.06]'
+                )}
+              >
+                <CalendarDays className="w-3.5 h-3.5" />
+                <span>Day Rhythm &amp; Other Expenses</span>
+              </button>
             </div>
 
-            {/* Chart 3: Category Split */}
-            <div className="lg:col-span-2 bg-white/[0.02] border border-white/[0.05] rounded-2xl p-3">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">Category Split</div>
-              {metrics.categoryPie.length === 0 ? (
-                <div className="h-[175px] flex items-center justify-center text-xs text-gray-500">—</div>
-              ) : (
-                <div className="h-[175px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={metrics.categoryPie}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="45%"
-                        innerRadius={32}
-                        outerRadius={52}
-                        paddingAngle={3}
+            {/* TAB 1: Spend Leaderboard & Category Composition */}
+            {trendsTab === 'leaderboard' && (
+              <div className="space-y-4">
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-300">
+                        Multi-Canvasser Spend Allocation (Petrol · Food · Other)
+                      </h4>
+                      <p className="text-[11px] text-gray-500">
+                        Stacked comparison for all active field canvassers
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px]">
+                      <span className="flex items-center gap-1.5 text-gray-300">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#f59e0b]" /> Petrol
+                      </span>
+                      <span className="flex items-center gap-1.5 text-gray-300">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#38bdf8]" /> Food
+                      </span>
+                      <span className="flex items-center gap-1.5 text-gray-300">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#a855f7]" /> Other
+                      </span>
+                    </div>
+                  </div>
+
+                  {metrics.canvassersList.length === 0 ? (
+                    <div className="h-[220px] flex items-center justify-center text-xs text-gray-500">
+                      No expense data recorded in this period
+                    </div>
+                  ) : (
+                    <div className="h-[220px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={metrics.canvassersList}
+                          margin={{ top: 8, right: 12, left: 0, bottom: 20 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                          <XAxis
+                            dataKey="name"
+                            tick={{ fill: '#9ca3af', fontSize: 10 }}
+                            axisLine={false}
+                            tickLine={false}
+                            interval={0}
+                            angle={-15}
+                            textAnchor="end"
+                          />
+                          <YAxis
+                            tick={{ fill: '#9ca3af', fontSize: 10 }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={(v) => `₹${v >= 1000 ? `${(v/1000).toFixed(0)}k` : v}`}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: '#0c0d15',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              borderRadius: '14px',
+                              boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+                              fontSize: '11px',
+                              color: '#fff'
+                            }}
+                            formatter={(val, name) => [formatINR(val), name]}
+                          />
+                          <Bar dataKey="Petrol" stackId="spend" fill="#f59e0b" radius={[0, 0, 0, 0]} />
+                          <Bar dataKey="Food" stackId="spend" fill="#38bdf8" radius={[0, 0, 0, 0]} />
+                          <Bar dataKey="Other" stackId="spend" fill="#a855f7" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </div>
+
+                {/* Leaderboard Table */}
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 overflow-x-auto">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2.5">
+                    Canvasser Spend &amp; Daily Burn Rate Summary ({metrics.canvassersList.length} Canvassers)
+                  </div>
+                  <table className="w-full text-left text-xs border-collapse min-w-[600px]">
+                    <thead>
+                      <tr className="border-b border-white/[0.06] text-[10px] text-gray-400 uppercase tracking-wider font-semibold">
+                        <th className="py-2 px-2.5"># Rank</th>
+                        <th className="py-2 px-2.5">Canvasser</th>
+                        <th className="py-2 px-2.5 text-right">Petrol</th>
+                        <th className="py-2 px-2.5 text-right">Food</th>
+                        <th className="py-2 px-2.5 text-right">Other</th>
+                        <th className="py-2 px-2.5 text-right">Total Outlay</th>
+                        <th className="py-2 px-2.5 text-right">Active Days</th>
+                        <th className="py-2 px-2.5 text-right">Daily Burn</th>
+                        <th className="py-2 px-2.5 text-right">% of Fleet</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.04]">
+                      {metrics.canvassersList.map((c, idx) => {
+                        const pct = metrics.fleetTotalSpend > 0 ? Math.round((c.total / metrics.fleetTotalSpend) * 100) : 0;
+                        return (
+                          <tr key={c.name} className="hover:bg-white/[0.02] transition-colors">
+                            <td className="py-2 px-2.5 font-mono text-[11px] text-gray-500">#{idx + 1}</td>
+                            <td className="py-2 px-2.5 font-bold text-white flex items-center gap-2">
+                              <span
+                                className="w-2 h-2 rounded-full"
+                                style={{ backgroundColor: CANVASSER_PALETTE[idx % CANVASSER_PALETTE.length] }}
+                              />
+                              <span>{c.name}</span>
+                            </td>
+                            <td className="py-2 px-2.5 text-right font-mono text-amber-300/90">{formatINR(c.Petrol)}</td>
+                            <td className="py-2 px-2.5 text-right font-mono text-sky-300/90">{formatINR(c.Food)}</td>
+                            <td className="py-2 px-2.5 text-right font-mono text-purple-300/90">{formatINR(c.Other)}</td>
+                            <td className="py-2 px-2.5 text-right font-mono font-bold text-white">{formatINR(c.total)}</td>
+                            <td className="py-2 px-2.5 text-right font-mono text-gray-400">{c.activeDays} days</td>
+                            <td className="py-2 px-2.5 text-right font-mono text-sky-400 font-semibold">{formatINR(c.dailyBurnRate)}/day</td>
+                            <td className="py-2 px-2.5 text-right font-mono text-gray-400">
+                              <div className="inline-flex items-center gap-1.5">
+                                <div className="w-10 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                  <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span className="text-[10px] w-6 text-right">{pct}%</span>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 2: Spend vs Visits ROI Matrix */}
+            {trendsTab === 'roi' && (
+              <div className="space-y-4">
+                <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-300">
+                        Spend vs. School Visits ROI Analysis
+                      </h4>
+                      <p className="text-[11px] text-gray-500">
+                        Comparing total outlay (₹) with actual field visits completed (#)
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 text-[11px]">
+                      <span className="flex items-center gap-1.5 text-gray-300">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#38bdf8]" /> Total Spend (₹)
+                      </span>
+                      <span className="flex items-center gap-1.5 text-gray-300">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#10b981]" /> School Visits (#)
+                      </span>
+                    </div>
+                  </div>
+
+                  {metrics.canvassersList.length === 0 ? (
+                    <div className="h-[220px] flex items-center justify-center text-xs text-gray-500">
+                      No data to correlate
+                    </div>
+                  ) : (
+                    <div className="h-[230px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={metrics.canvassersList}
+                          margin={{ top: 8, right: 16, left: 0, bottom: 20 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                          <XAxis
+                            dataKey="name"
+                            tick={{ fill: '#9ca3af', fontSize: 10 }}
+                            axisLine={false}
+                            tickLine={false}
+                            interval={0}
+                            angle={-15}
+                            textAnchor="end"
+                          />
+                          <YAxis
+                            yAxisId="spend"
+                            tick={{ fill: '#38bdf8', fontSize: 10 }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={(v) => `₹${v >= 1000 ? `${(v/1000).toFixed(0)}k` : v}`}
+                          />
+                          <YAxis
+                            yAxisId="visits"
+                            orientation="right"
+                            tick={{ fill: '#10b981', fontSize: 10 }}
+                            axisLine={false}
+                            tickLine={false}
+                            tickFormatter={(v) => `${v}v`}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: '#0c0d15',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              borderRadius: '14px',
+                              boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+                              fontSize: '11px',
+                              color: '#fff'
+                            }}
+                            formatter={(val, name) => [
+                              name === 'Spend' ? formatINR(val) : `${val} visits`,
+                              name
+                            ]}
+                          />
+                          <Bar yAxisId="spend" dataKey="total" name="Spend" fill="#38bdf8" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                          <Bar yAxisId="visits" dataKey="visits" name="Visits" fill="#10b981" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </div>
+
+                {/* Efficiency Matrix Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {metrics.canvassersList.map((c) => {
+                    const hasVisits = c.visits > 0;
+                    const cost = c.costPerVisit;
+                    let badgeClass = 'bg-gray-500/10 text-gray-400 border-gray-500/20';
+                    let label = 'No Visits Logged';
+                    if (hasVisits) {
+                      if (cost <= 250) {
+                        badgeClass = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+                        label = 'High ROI Efficiency';
+                      } else if (cost <= 450) {
+                        badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+                        label = 'Moderate Cost/Visit';
+                      } else {
+                        badgeClass = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+                        label = 'High Acquisition Cost';
+                      }
+                    }
+
+                    return (
+                      <div
+                        key={c.name}
+                        className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between hover:border-white/15 transition-all"
                       >
-                        {metrics.categoryPie.map((entry) => (
-                          <Cell key={entry.name} fill={CATEGORY_COLORS[entry.name] || '#94a3b8'} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{ backgroundColor: '#12141c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '11px' }}
-                        formatter={(v) => formatINR(v)}
-                      />
-                      <Legend wrapperStyle={{ fontSize: '10px' }} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-bold text-white">{c.name}</div>
+                            <div className="text-[10px] text-gray-400 mt-0.5">
+                              {c.districtsCount} Districts · {c.activeDays} Active Days
+                            </div>
+                          </div>
+                          <span className={cn('px-2 py-0.5 rounded-lg text-[9px] font-bold border', badgeClass)}>
+                            {label}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 pt-2.5 border-t border-white/[0.05] grid grid-cols-3 gap-2 text-center">
+                          <div>
+                            <div className="text-[9px] uppercase tracking-wider text-gray-500">Spend</div>
+                            <div className="text-xs font-mono font-bold text-white mt-0.5">{formatINR(c.total)}</div>
+                          </div>
+                          <div>
+                            <div className="text-[9px] uppercase tracking-wider text-gray-500">Visits</div>
+                            <div className="text-xs font-mono font-bold text-emerald-400 mt-0.5">{c.visits}</div>
+                          </div>
+                          <div>
+                            <div className="text-[9px] uppercase tracking-wider text-gray-500">₹ / Visit</div>
+                            <div className="text-xs font-mono font-bold text-sky-400 mt-0.5">
+                              {hasVisits ? formatINR(cost) : '—'}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+
+            {/* TAB 3: Day Rhythm & Itemized Other Expenses */}
+            {trendsTab === 'rhythm' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                {/* Day-of-Week Rhythm */}
+                <div className="lg:col-span-5 bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4">
+                  <div className="text-xs font-bold uppercase tracking-wider text-gray-300 mb-1">
+                    Day-of-Week Spending Rhythm
+                  </div>
+                  <p className="text-[11px] text-gray-500 mb-3">
+                    Total fleet outlay distributed from Monday to Sunday
+                  </p>
+                  <div className="h-[200px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={metrics.dayOfWeekData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                        <XAxis dataKey="day" tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: '#0c0d15',
+                            border: '1px solid rgba(255,255,255,0.12)',
+                            borderRadius: '12px',
+                            fontSize: '11px',
+                            color: '#fff'
+                          }}
+                          formatter={(v) => [formatINR(v), 'Fleet Spend']}
+                        />
+                        <Bar dataKey="amount" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                {/* Itemized Other Expenses & Category Donut */}
+                <div className="lg:col-span-7 bg-white/[0.02] border border-white/[0.06] rounded-2xl p-4 flex flex-col justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-gray-300">
+                        Itemized Custom Other Expenses
+                      </div>
+                      <p className="text-[11px] text-gray-500">
+                        Breakdown of tolls, bus tickets, parking &amp; field stays
+                      </p>
+                    </div>
+                    <div className="text-[11px] font-mono text-purple-400 font-bold">
+                      Total Other: {formatINR(metrics.other)}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    {/* Donut Chart */}
+                    <div className="h-[180px] w-full flex items-center justify-center">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={metrics.categoryPie}
+                            dataKey="value"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={36}
+                            outerRadius={58}
+                            paddingAngle={4}
+                          >
+                            {metrics.categoryPie.map((entry) => (
+                              <Cell key={entry.name} fill={CATEGORY_COLORS[entry.name] || '#94a3b8'} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: '#0c0d15',
+                              border: '1px solid rgba(255,255,255,0.12)',
+                              borderRadius: '12px',
+                              fontSize: '11px',
+                              color: '#fff'
+                            }}
+                            formatter={(v) => formatINR(v)}
+                          />
+                          <Legend wrapperStyle={{ fontSize: '10px' }} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+
+                    {/* Ranked Items List */}
+                    <div className="space-y-1.5 max-h-[180px] overflow-y-auto pr-1">
+                      {metrics.otherItemsBreakdown.length === 0 ? (
+                        <div className="text-xs text-gray-500 italic py-6 text-center">
+                          No custom other items logged yet
+                        </div>
+                      ) : (
+                        metrics.otherItemsBreakdown.slice(0, 8).map((item) => (
+                          <div
+                            key={item.name}
+                            className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03] border border-white/[0.05] text-xs"
+                          >
+                            <span className="text-gray-300 font-medium truncate max-w-[140px]">
+                              {item.name}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[10px] text-gray-500 font-mono">({item.count}x)</span>
+                              <span className="font-mono font-bold text-purple-300">{formatINR(item.amount)}</span>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

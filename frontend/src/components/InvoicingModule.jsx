@@ -22,6 +22,7 @@ import RegularExpensesPanel from './RegularExpensesPanel';
 import InventoryPanel from './InventoryPanel';
 import AestheticSelect from './AestheticSelect';
 import AestheticDatePicker from './AestheticDatePicker';
+import ConfirmationModal from './ConfirmationModal';
 import { cn } from '../lib/utils';
 import {
   FileText,
@@ -1234,6 +1235,8 @@ export default function InvoicingModule({ currentUser }) {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [bulkDeleteTarget, setBulkDeleteTarget] = useState(null);
+  const [deletingClientTarget, setDeletingClientTarget] = useState(null);
 
   // Tag editing popover
   const [tagInputDocId, setTagInputDocId] = useState(null);
@@ -2191,7 +2194,7 @@ export default function InvoicingModule({ currentUser }) {
       else await mockApi.addInvoice(copyPayload, currentUser?.id, currentUser?.name);
       await loadAllFinancialData();
     } catch (err) {
-      alert("Failed to duplicate document: " + err.message);
+      showToast("Failed to duplicate document: " + err.message);
     }
   };
 
@@ -2311,7 +2314,7 @@ export default function InvoicingModule({ currentUser }) {
   };
 
   // Bulk Delete Handler across all 7 sections
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => {
     let count = 0;
     let label = '';
     if (activeTab === 'quotes') { count = selectedQuoteIds.size; label = 'quotations'; }
@@ -2323,8 +2326,12 @@ export default function InvoicingModule({ currentUser }) {
     else if (activeTab === 'payouts') { count = selectedPayoutIds.size; label = 'payouts'; }
 
     if (count === 0) return;
-    if (!window.confirm(`Are you sure you want to permanently delete ${count} selected ${label}?`)) return;
+    setBulkDeleteTarget({ count, label });
+  };
 
+  const executeBulkDelete = async () => {
+    if (!bulkDeleteTarget) return;
+    const { count, label } = bulkDeleteTarget;
     try {
       if (activeTab === 'quotes') {
         for (const id of selectedQuoteIds) { await mockApi.deleteQuotation(id); }
@@ -2349,6 +2356,7 @@ export default function InvoicingModule({ currentUser }) {
         setSelectedPayoutIds(new Set());
       }
       showToast(`Successfully deleted ${count} selected ${label}.`);
+      setBulkDeleteTarget(null);
       await loadAllFinancialData();
     } catch (err) {
       showToast(`Bulk delete error: ${err.message}`);
@@ -2373,7 +2381,7 @@ export default function InvoicingModule({ currentUser }) {
       setItemToDelete(null);
       await loadAllFinancialData();
     } catch (err) {
-      alert("Failed to delete: " + err.message);
+      showToast("Failed to delete: " + err.message);
     } finally {
       setDeleting(false);
     }
@@ -2500,14 +2508,20 @@ export default function InvoicingModule({ currentUser }) {
     }
   };
 
-  const handleDeleteClient = async (cl) => {
-    if (!window.confirm(`Permanently remove client "${cl.name}" from CRM directory?`)) return;
+  const handleDeleteClient = (cl) => {
+    setDeletingClientTarget(cl);
+  };
+
+  const executeDeleteClient = async () => {
+    if (!deletingClientTarget) return;
+    const cl = deletingClientTarget;
     try {
       await mockApi.deleteClient(cl.id);
       showToast(`Client "${cl.name}" deleted.`);
       if (viewClientDrawerData?.id === cl.id) {
         setViewClientDrawerData(null);
       }
+      setDeletingClientTarget(null);
       await loadAllFinancialData(true);
     } catch (err) {
       console.error('Failed to delete client:', err);
@@ -8571,15 +8585,17 @@ export default function InvoicingModule({ currentUser }) {
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2 sm:col-span-1">
                   <label className="block text-xs font-bold text-gray-300 mb-1.5">Payment Status</label>
-                  <select
+                  <AestheticSelect
                     value={payStatus}
-                    onChange={(e) => setPayStatus(e.target.value)}
-                    className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all cursor-pointer"
-                  >
-                    <option value="Completed">Completed</option>
-                    <option value="Pending Verification">Pending Verification</option>
-                    <option value="Reconciled">Reconciled</option>
-                  </select>
+                    onChange={setPayStatus}
+                    options={[
+                      { value: 'Completed', label: 'Completed' },
+                      { value: 'Pending Verification', label: 'Pending Verification' },
+                      { value: 'Reconciled', label: 'Reconciled' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-black/50 border-white/10 hover:border-emerald-400 py-2 text-xs text-white"
+                  />
                 </div>
                 <div className="col-span-2 sm:col-span-1">
                   <label className="block text-xs font-bold text-gray-300 mb-1.5">TDS Deducted (₹)</label>
@@ -8770,36 +8786,32 @@ export default function InvoicingModule({ currentUser }) {
       {/* ── 6. Delete Confirmation Modal (Gapless Renumbering Assurance) ───────── */}
       {deleteModalOpen && itemToDelete && createPortal(
         <div
-          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto animate-in fade-in duration-200"
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200"
           onClick={() => setDeleteModalOpen(false)}
         >
           <div
-            className="bg-[#0e1017]/95 border border-rose-500/30 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 my-auto relative z-10 transition-all backdrop-blur-2xl"
+            className="bg-[#0c0d15]/95 border border-rose-500/25 rounded-2xl p-4 sm:p-5 max-w-sm w-full shadow-2xl space-y-3.5 my-auto relative z-10 transition-all backdrop-blur-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
-              <div className="p-3 bg-rose-500/15 text-rose-400 rounded-2xl border border-rose-500/30">
-                <Trash2 className="w-6 h-6" />
+              <div className="p-2 bg-rose-500/15 text-rose-400 rounded-xl border border-rose-500/30 shrink-0">
+                <Trash2 className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-black text-white">Delete Document</h3>
+                <h3 className="text-sm font-bold text-white">Delete Document</h3>
                 <p className="text-xs text-rose-400 font-mono font-bold">{itemToDelete.id}</p>
               </div>
             </div>
 
             <p className="text-xs text-gray-300 leading-relaxed">
-              Are you sure you want to delete <span className="font-bold text-white">{itemToDelete.name || itemToDelete.id}</span>?
+              Permanently delete <span className="font-bold text-white">{itemToDelete.name || itemToDelete.id}</span>?
             </p>
 
-            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-[11px] text-rose-300/90 leading-relaxed">
-              ⚠️ This document will be permanently removed. Remaining document IDs will be retained as-is with no reassignment.
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/5">
+            <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-white/[0.06]">
               <button
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer transition-colors"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-gray-300 hover:text-white hover:bg-white/5 cursor-pointer transition-colors"
               >
                 Cancel
               </button>
@@ -8807,16 +8819,40 @@ export default function InvoicingModule({ currentUser }) {
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={deleting}
-                className="px-5 py-2.5 bg-rose-500 hover:bg-rose-400 text-white font-black text-xs rounded-xl shadow-lg shadow-rose-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-1.5 bg-rose-500 hover:bg-rose-400 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                {deleting ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                <span>Delete Permanently</span>
+                {deleting ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                <span>Delete</span>
               </button>
             </div>
           </div>
         </div>,
         document.body
       )}
+
+      {/* Bulk Delete In-App Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={!!bulkDeleteTarget}
+        title="Delete Selected Items"
+        message={bulkDeleteTarget ? `Permanently delete ${bulkDeleteTarget.count} selected ${bulkDeleteTarget.label}?` : ''}
+        confirmText="Delete Selected"
+        cancelText="Cancel"
+        isDanger={true}
+        onConfirm={executeBulkDelete}
+        onCancel={() => setBulkDeleteTarget(null)}
+      />
+
+      {/* Client Delete In-App Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={!!deletingClientTarget}
+        title="Remove Client"
+        message={deletingClientTarget ? `Remove "${deletingClientTarget.name}" from CRM directory?` : ''}
+        confirmText="Remove"
+        cancelText="Cancel"
+        isDanger={true}
+        onConfirm={executeDeleteClient}
+        onCancel={() => setDeletingClientTarget(null)}
+      />
 
       {/* ── 7. Document Creation/Viewer Modal ─────────────────────────────────── */}
       {docModalOpen && (
@@ -10030,17 +10066,19 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="text-[11px] font-bold text-gray-300 uppercase tracking-wider block mb-1">
                     Industry
                   </label>
-                  <select
+                  <AestheticSelect
                     value={clientFormData.industry}
-                    onChange={(e) => setClientFormData({ ...clientFormData, industry: e.target.value })}
-                    className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400/60 cursor-pointer"
-                  >
-                    <option value="Education">Education</option>
-                    <option value="Footwear">Footwear &amp; Retail</option>
-                    <option value="Uniforms">Uniforms &amp; Apparel</option>
-                    <option value="Government">Government / Public</option>
-                    <option value="Other">Other</option>
-                  </select>
+                    onChange={(val) => setClientFormData({ ...clientFormData, industry: val })}
+                    options={[
+                      { value: 'Education', label: 'Education' },
+                      { value: 'Footwear', label: 'Footwear & Retail' },
+                      { value: 'Uniforms', label: 'Uniforms & Apparel' },
+                      { value: 'Government', label: 'Government / Public' },
+                      { value: 'Other', label: 'Other' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-[#141620] border-white/10 hover:border-amber-400/60 py-2 text-xs text-white"
+                  />
                 </div>
               </div>
 
@@ -10584,10 +10622,9 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Vendor / Supplier <span className="text-rose-400">*</span>
                   </label>
-                  <select
+                  <AestheticSelect
                     value={purchaseFormData.vendor_name}
-                    onChange={(e) => {
-                      const vName = e.target.value;
+                    onChange={(vName) => {
                       const match = displayVendors.find(v => v.name === vName);
                       setPurchaseFormData(prev => ({
                         ...prev,
@@ -10595,14 +10632,15 @@ export default function InvoicingModule({ currentUser }) {
                         vendor_id: match ? match.id : ''
                       }));
                     }}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
-                  >
-                    {displayVendors.map(v => (
-                      <option key={v.id} value={v.name} className="bg-black text-white">
-                        {v.name} ({v.city})
-                      </option>
-                    ))}
-                  </select>
+                    options={displayVendors.map(v => ({
+                      value: v.name,
+                      label: `${v.name} (${v.city || 'Tamil Nadu'})`
+                    }))}
+                    searchable={true}
+                    size="sm"
+                    placeholder="Select vendor / supplier..."
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
 
                 <div>
@@ -10663,43 +10701,49 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Expenditure Type
                   </label>
-                  <select
+                  <AestheticSelect
                     value={purchaseFormData.expenditure_type}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, expenditure_type: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="Regular" className="bg-black">Regular</option>
-                    <option value="Petty" className="bg-black">Petty Expenditure</option>
-                    <option value="Recurring" className="bg-black">Recurring</option>
-                  </select>
+                    onChange={(val) => setPurchaseFormData(prev => ({ ...prev, expenditure_type: val }))}
+                    options={[
+                      { value: 'Regular', label: 'Regular' },
+                      { value: 'Petty', label: 'Petty Expenditure' },
+                      { value: 'Recurring', label: 'Recurring' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Bill Status
                   </label>
-                  <select
+                  <AestheticSelect
                     value={purchaseFormData.status}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="Part Paid" className="bg-black">Part Paid</option>
-                    <option value="Paid" className="bg-black">Paid</option>
-                    <option value="Overdue" className="bg-black">Overdue</option>
-                    <option value="Draft" className="bg-black">Draft</option>
-                  </select>
+                    onChange={(val) => setPurchaseFormData(prev => ({ ...prev, status: val }))}
+                    options={[
+                      { value: 'Part Paid', label: 'Part Paid' },
+                      { value: 'Paid', label: 'Paid' },
+                      { value: 'Overdue', label: 'Overdue' },
+                      { value: 'Draft', label: 'Draft' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Reverse Charge
                   </label>
-                  <select
+                  <AestheticSelect
                     value={purchaseFormData.reverse_charge}
-                    onChange={(e) => setPurchaseFormData(prev => ({ ...prev, reverse_charge: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="No" className="bg-black">No</option>
-                    <option value="Yes" className="bg-black">Yes</option>
-                  </select>
+                    onChange={(val) => setPurchaseFormData(prev => ({ ...prev, reverse_charge: val }))}
+                    options={[
+                      { value: 'No', label: 'No' },
+                      { value: 'Yes', label: 'Yes' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
               </div>
 
@@ -11995,7 +12039,7 @@ export default function InvoicingModule({ currentUser }) {
       {payoutModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
             onClick={() => setPayoutModalOpen(false)}
           />
 
@@ -12028,10 +12072,9 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Vendor / Supplier <span className="text-rose-400">*</span>
                   </label>
-                  <select
+                  <AestheticSelect
                     value={payoutFormData.vendor_name}
-                    onChange={(e) => {
-                      const vName = e.target.value;
+                    onChange={(vName) => {
                       const match = displayVendors.find(v => v.name === vName);
                       setPayoutFormData(prev => ({
                         ...prev,
@@ -12039,14 +12082,15 @@ export default function InvoicingModule({ currentUser }) {
                         vendor_id: match ? match.id : ''
                       }));
                     }}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
-                  >
-                    {displayVendors.map(v => (
-                      <option key={v.id} value={v.name} className="bg-black text-white">
-                        {v.name} ({v.city || 'Tamil Nadu'})
-                      </option>
-                    ))}
-                  </select>
+                    options={displayVendors.map(v => ({
+                      value: v.name,
+                      label: `${v.name} (${v.city || 'Tamil Nadu'})`
+                    }))}
+                    searchable={true}
+                    size="sm"
+                    placeholder="Select vendor / supplier..."
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
 
                 <div>
@@ -12098,29 +12142,33 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Payout Type
                   </label>
-                  <select
+                  <AestheticSelect
                     value={payoutFormData.type || 'Bill Settlement'}
-                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, type: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
-                  >
-                    <option value="Bill Settlement" className="bg-black text-white">Bill Settlement</option>
-                    <option value="Vendor Advance" className="bg-black text-white">Vendor Advance</option>
-                  </select>
+                    onChange={(val) => setPayoutFormData(prev => ({ ...prev, type: val }))}
+                    options={[
+                      { value: 'Bill Settlement', label: 'Bill Settlement' },
+                      { value: 'Vendor Advance', label: 'Vendor Advance' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Payout Status
                   </label>
-                  <select
+                  <AestheticSelect
                     value={payoutFormData.status}
-                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, status: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400 cursor-pointer"
-                  >
-                    <option value="Settled" className="bg-black text-white">Settled (Against Bill)</option>
-                    <option value="Advance" className="bg-black text-white">Advance (Pre-Invoice)</option>
-                    <option value="Cancelled" className="bg-black text-white">Cancelled</option>
-                  </select>
+                    onChange={(val) => setPayoutFormData(prev => ({ ...prev, status: val }))}
+                    options={[
+                      { value: 'Settled', label: 'Settled (Against Bill)' },
+                      { value: 'Advance', label: 'Advance (Pre-Invoice)' },
+                      { value: 'Cancelled', label: 'Cancelled' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
               </div>
 
@@ -12130,18 +12178,20 @@ export default function InvoicingModule({ currentUser }) {
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                     Payment Mode
                   </label>
-                  <select
+                  <AestheticSelect
                     value={payoutFormData.payment_mode}
-                    onChange={(e) => setPayoutFormData(prev => ({ ...prev, payment_mode: e.target.value }))}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
-                  >
-                    <option value="Bank Transfer" className="bg-black text-white">Bank Transfer (NEFT/RTGS)</option>
-                    <option value="NEFT" className="bg-black text-white">NEFT</option>
-                    <option value="RTGS" className="bg-black text-white">RTGS</option>
-                    <option value="UPI" className="bg-black text-white">UPI / GPay</option>
-                    <option value="Cheque" className="bg-black text-white">Cheque</option>
-                    <option value="Cash" className="bg-black text-white">Cash</option>
-                  </select>
+                    onChange={(val) => setPayoutFormData(prev => ({ ...prev, payment_mode: val }))}
+                    options={[
+                      { value: 'Bank Transfer', label: 'Bank Transfer (NEFT/RTGS)' },
+                      { value: 'NEFT', label: 'NEFT' },
+                      { value: 'RTGS', label: 'RTGS' },
+                      { value: 'UPI', label: 'UPI / GPay' },
+                      { value: 'Cheque', label: 'Cheque' },
+                      { value: 'Cash', label: 'Cash' }
+                    ]}
+                    size="sm"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
+                  />
                 </div>
 
                 <div>

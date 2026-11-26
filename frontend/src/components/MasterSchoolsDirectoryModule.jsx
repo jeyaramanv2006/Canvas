@@ -915,46 +915,39 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
 
       {/* ── DELETE MODAL ───────────────────────────────────────────────────── */}
       {deleteModalOpen && targetSchool && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto relative">
-            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-rose-500/40 to-transparent pointer-events-none" />
-
+        <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0c0d15]/95 border border-white/[0.12] rounded-2xl p-4 sm:p-5 max-w-sm w-full space-y-3.5 shadow-2xl backdrop-blur-2xl text-white my-auto relative animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                <Trash2 className="w-5 h-5" />
+              <div className="p-2 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 shrink-0">
+                <Trash2 className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base font-black text-white">
-                  {isCEO ? "Confirm School Deletion" : "Submit Deletion Proposal"}
+                <h3 className="text-sm font-bold text-white">
+                  {isCEO ? "Delete School" : "Propose Deletion"}
                 </h3>
-                <p className="text-[11px] text-white/50">Master Directory Governance</p>
+                <p className="text-[11px] text-white/50">{targetSchool.school_name}</p>
               </div>
             </div>
 
             <p className="text-xs text-white/70 leading-relaxed">
-              Are you sure you want to remove <strong className="text-white">{targetSchool.school_name}</strong> ({targetSchool.district}) from the Master Schools Catalog?
-              <span className="block text-rose-300 mt-2.5 bg-rose-500/10 p-3 rounded-xl border border-rose-500/20 font-medium">
-                {isCEO 
-                  ? "⚠️ This will delete the institution record directly from the master database." 
-                  : "ℹ️ Your deletion request will be submitted to the CEO Approval Queue for final verification."}
-              </span>
+              Remove <strong className="text-white">{targetSchool.school_name}</strong> ({targetSchool.district}) from the catalog?
             </p>
 
-            <div className="flex gap-2.5 pt-3 border-t border-white/[0.08]">
+            <div className="flex gap-2 pt-2.5 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setDeleteModalOpen(false)}
+                className="flex-1 py-2 bg-white/[0.05] hover:bg-white/[0.1] text-white/80 hover:text-white text-xs font-semibold rounded-xl transition cursor-pointer border border-white/[0.08]"
+              >
+                Cancel
+              </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirmDelete}
-                className="flex-1 py-3 bg-rose-500 hover:bg-rose-400 text-white font-black rounded-xl transition shadow-lg shadow-rose-500/20 cursor-pointer active:scale-95 disabled:opacity-50"
+                className="flex-1 py-2 bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold rounded-xl transition shadow-md shadow-rose-500/20 cursor-pointer active:scale-95 disabled:opacity-50"
               >
-                {submitting ? "Processing..." : isCEO ? "Delete School Immediately" : "Submit Deletion Proposal"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeleteModalOpen(false)}
-                className="px-5 py-3 bg-white/[0.05] hover:bg-white/[0.1] text-white/80 hover:text-white font-bold rounded-xl transition cursor-pointer border border-white/[0.08]"
-              >
-                Cancel
+                {submitting ? "Processing..." : isCEO ? "Delete" : "Submit"}
               </button>
             </div>
           </div>

@@ -859,70 +859,51 @@ export default function UserManagementModule({ currentUser }) {
 
       {/* ── CONFIRMATION MODAL FOR PAUSE / DELETE ──────────────────────────── */}
       {confirmModal && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto relative">
-            <div className={cn(
-              "absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent to-transparent pointer-events-none",
-              confirmModal.type === 'DELETE' ? "via-rose-500/40" : "via-amber-400/40"
-            )} />
-
+        <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0c0d15]/95 border border-white/[0.12] rounded-2xl p-4 sm:p-5 max-w-sm w-full space-y-3.5 shadow-2xl backdrop-blur-2xl text-white my-auto relative animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
               <div className={cn(
-                "p-2.5 rounded-2xl border",
+                "p-2 rounded-xl border shrink-0",
                 confirmModal.type === 'DELETE' ? "bg-rose-500/15 text-rose-400 border-rose-500/30" : "bg-amber-400/15 text-amber-400 border-amber-400/30"
               )}>
-                {confirmModal.type === 'DELETE' ? <Trash2 className="w-5 h-5" /> : <PauseCircle className="w-5 h-5" />}
+                {confirmModal.type === 'DELETE' ? <Trash2 className="w-4 h-4" /> : <PauseCircle className="w-4 h-4" />}
               </div>
               <div>
-                <h3 className="text-base font-black text-white">
+                <h3 className="text-sm font-bold text-white">
                   {confirmModal.type === 'DELETE' 
-                    ? (isCEO ? "Confirm User Deletion" : "Submit Deletion Request") 
-                    : (isCEO ? "Pause User Access" : "Submit Pause Request")}
+                    ? (isCEO ? "Delete User" : "Propose Deletion") 
+                    : (isCEO ? "Pause User" : "Propose Pause")}
                 </h3>
-                <p className="text-[11px] text-white/50">Account Lifecycle</p>
+                <p className="text-[11px] text-white/50">{confirmModal.user.name}</p>
               </div>
             </div>
 
             <p className="text-xs text-white/70 leading-relaxed">
-              {confirmModal.type === 'DELETE' ? (
-                <>
-                  Are you sure you want to permanently delete <strong className="text-white">{confirmModal.user.name}</strong> ({confirmModal.user.username})?
-                  <span className="block text-rose-300 mt-2.5 bg-rose-500/10 p-3 rounded-xl border border-rose-500/20 font-medium">
-                    🗑️ This account will be completely removed from the database.
-                  </span>
-                </>
-              ) : (
-                <>
-                  Are you sure you want to pause access for <strong className="text-white">{confirmModal.user.name}</strong> ({confirmModal.user.username})?
-                  <span className="block text-amber-300 mt-2.5 bg-amber-500/10 p-3 rounded-xl border border-amber-500/20 font-medium">
-                    ⏸️ This will temporarily prevent the user from logging in while preserving all historical data.
-                  </span>
-                </>
-              )}
+              {confirmModal.type === 'DELETE' 
+                ? `Permanently remove user "${confirmModal.user.name}" (${confirmModal.user.username})?`
+                : `Pause account access for "${confirmModal.user.name}"?`}
             </p>
 
-            <div className="flex gap-2.5 pt-3 border-t border-white/[0.08]">
+            <div className="flex gap-2 pt-2.5 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => setConfirmModal(null)}
+                className="flex-1 py-2 bg-white/[0.05] hover:bg-white/[0.1] text-white/80 hover:text-white text-xs font-semibold rounded-xl transition cursor-pointer border border-white/[0.08]"
+              >
+                Cancel
+              </button>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => confirmModal.type === 'DELETE' ? handleDeleteUser(confirmModal.user) : handlePauseUser(confirmModal.user)}
                 className={cn(
-                  "flex-1 py-3 font-black rounded-xl transition cursor-pointer active:scale-95 disabled:opacity-50",
+                  "flex-1 py-2 text-xs font-bold rounded-xl transition cursor-pointer active:scale-95 disabled:opacity-50 shadow-md",
                   confirmModal.type === 'DELETE'
-                    ? "bg-rose-500 hover:bg-rose-400 text-white shadow-lg shadow-rose-500/20"
-                    : "bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-300 text-black shadow-lg shadow-amber-400/20"
+                    ? "bg-rose-500 hover:bg-rose-400 text-white shadow-rose-500/20"
+                    : "bg-amber-400 hover:bg-amber-300 text-black shadow-amber-400/20"
                 )}
               >
-                {submitting ? "Processing..." : confirmModal.type === 'DELETE'
-                  ? (isCEO ? "Delete User Immediately" : "Submit Deletion Request")
-                  : (isCEO ? "Pause User Immediately" : "Submit Pause Request")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmModal(null)}
-                className="px-5 py-3 bg-white/[0.05] hover:bg-white/[0.1] text-white/80 hover:text-white font-bold rounded-xl transition cursor-pointer border border-white/[0.08]"
-              >
-                Cancel
+                {submitting ? "Processing..." : confirmModal.type === 'DELETE' ? "Delete" : "Pause"}
               </button>
             </div>
           </div>

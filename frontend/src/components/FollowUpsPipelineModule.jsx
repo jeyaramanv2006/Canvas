@@ -84,7 +84,8 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
       setRescheduleVisit(null);
       await loadVisits();
     } catch (err) {
-      alert(err.message || 'Failed to update follow-up date');
+      setActionSuccessMsg(err.message || 'Failed to update follow-up date');
+      setTimeout(() => setActionSuccessMsg(null), 4000);
     } finally {
       setIsUpdatingFollowUp(false);
     }
@@ -895,7 +896,8 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
               setEditingVisit(null);
               await loadVisits();
             } catch (err) {
-              alert(err.message || 'Failed to update visit');
+              setActionSuccessMsg(err.message || 'Failed to update visit');
+              setTimeout(() => setActionSuccessMsg(null), 4000);
             }
           }}
           onDelete={async (visitId) => {
@@ -906,7 +908,8 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
               setEditingVisit(null);
               await loadVisits();
             } catch (err) {
-              alert(err.message || 'Failed to delete visit');
+              setActionSuccessMsg(err.message || 'Failed to delete visit');
+              setTimeout(() => setActionSuccessMsg(null), 4000);
             }
           }}
         />

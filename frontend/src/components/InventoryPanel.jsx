@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import AestheticSelect from './AestheticSelect';
+import ConfirmationModal from './ConfirmationModal';
 import { cn } from '../lib/utils';
 
 export default function InventoryPanel({
@@ -22,6 +23,7 @@ export default function InventoryPanel({
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [deletingItem, setDeletingItem] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -139,11 +141,16 @@ export default function InventoryPanel({
     }
   };
 
-  const handleDelete = async (item) => {
-    if (!window.confirm(`Remove "${item.name}" from inventory?`)) return;
+  const handleDelete = (item) => {
+    setDeletingItem(item);
+  };
+
+  const confirmDeleteItem = async () => {
+    if (!deletingItem) return;
     try {
-      await mockApi.deleteInventoryItem(item.id);
-      showToast(`Removed "${item.name}".`);
+      await mockApi.deleteInventoryItem(deletingItem.id);
+      showToast(`Removed "${deletingItem.name}".`);
+      setDeletingItem(null);
       await onRefresh();
     } catch (err) {
       showToast(err.message || 'Failed to delete inventory item.');
@@ -385,7 +392,7 @@ export default function InventoryPanel({
       {/* Add / Edit Inventory Item Modal */}
       {modalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-md" onClick={() => setModalOpen(false)} />
+          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setModalOpen(false)} />
           <form
             onSubmit={handleSave}
             className="relative w-full max-w-lg bg-[#12141f] border border-white/15 rounded-3xl p-6 space-y-4 shadow-2xl z-10"
@@ -529,6 +536,18 @@ export default function InventoryPanel({
         </div>,
         document.body
       )}
+
+      {/* In-App Delete Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={!!deletingItem}
+        title="Remove Inventory Item"
+        message={deletingItem ? `Remove "${deletingItem.name}" from inventory?` : ''}
+        confirmText="Remove"
+        cancelText="Cancel"
+        isDanger={true}
+        onConfirm={confirmDeleteItem}
+        onCancel={() => setDeletingItem(null)}
+      />
     </div>
   );
 }
