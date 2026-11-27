@@ -8466,40 +8466,41 @@ export default function InvoicingModule({ currentUser }) {
           onClick={() => setPayModalOpen(false)}
         >
           <div
-            className="bg-[#0e1017]/95 border border-white/[0.12] rounded-3xl p-6 max-w-md md:max-w-3xl md:h-[620px] md:max-h-[86vh] w-full shadow-2xl flex flex-col my-auto relative z-10 transition-all backdrop-blur-2xl overflow-hidden"
+            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-md md:max-w-3xl md:h-[640px] md:max-h-[88vh] w-full shadow-2xl flex flex-col my-auto relative z-10 transition-all overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-emerald-500/10 text-emerald-400 rounded-2xl border border-emerald-500/20 shadow-sm shadow-emerald-500/10">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-black font-extrabold">
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-white tracking-tight">
+                  <h3 className="text-base font-extrabold text-white tracking-tight">
                     {editingPayment ? `Edit Payment Receipt #${editingPayment.id}` : 'Record Payment Receipt'}
                   </h3>
-                  <p className="text-xs text-emerald-400/90 font-mono font-semibold">
-                    {selectedInvoiceForPay ? `Invoice: ${selectedInvoiceForPay.id}` : 'Select an Invoice below'}
+                  <p className="text-xs text-gray-400">
+                    {selectedInvoiceForPay ? `Mapped to Invoice: ${selectedInvoiceForPay.id}` : 'Officially mapped to Tax Invoices for balance reconciliation'}
                   </p>
                 </div>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => {
                   setPayModalOpen(false);
                   setEditingPayment(null);
-                }} 
-                className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-colors cursor-pointer"
+                }}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 py-2 px-1.5 space-y-4 scrollbar-thin scrollbar-thumb-white/10">
+            <div className="overflow-y-auto flex-1 py-3 pr-1 space-y-4 custom-scrollbar">
               {/* If no invoice pre-selected, provide selector */}
               {!selectedInvoiceForPay ? (
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-gray-300">
-                  Select Tax Invoice to Issue Receipt *
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                  Select Tax Invoice to Issue Receipt <span className="text-rose-400">*</span>
                 </label>
                 <AestheticSelect
                   value=""
@@ -8512,30 +8513,28 @@ export default function InvoicingModule({ currentUser }) {
                     }
                   }}
                   options={invoiceOptions}
-                  size="md"
+                  size="sm"
+                  buttonClassName="bg-white/5 border-white/10 hover:border-emerald-400 py-2 text-xs text-white"
                   placeholder={`Choose from ${invoiceOptions.length} invoices (${unpaidInvoicesCount} unpaid)...`}
                 />
-                <p className="text-[11px] text-gray-400">
-                  Payment receipts are officially mapped to Tax Invoices for balance reconciliation.
-                </p>
               </div>
             ) : (
-              <div className="bg-black/40 border border-white/5 p-3.5 rounded-2xl space-y-2">
+              <div className="bg-white/[0.02] border border-white/10 p-3.5 rounded-2xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="text-[11px] text-gray-400 font-medium uppercase tracking-wider">Billed To Client</div>
+                  <div className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Billed To Client</div>
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedInvoiceForPay(null);
                       setPayAmount('');
                     }}
-                    className="text-[10px] text-amber-400 hover:text-amber-300 hover:underline cursor-pointer"
+                    className="text-[10px] text-amber-400 hover:text-amber-300 font-bold hover:underline cursor-pointer"
                   >
                     Change Invoice
                   </button>
                 </div>
                 <div className="text-sm font-bold text-white">{selectedInvoiceForPay.school_name}</div>
-                <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs font-mono">
+                <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-mono">
                   <span className="text-gray-400">Total: {formatINR(selectedInvoiceForPay.grand_total)}</span>
                   <span className="text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
                     Outstanding: {formatINR(selectedInvoiceForPay.outstanding_balance)}
@@ -8552,10 +8551,10 @@ export default function InvoicingModule({ currentUser }) {
             )}
 
             <form onSubmit={handleRecordPaymentSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2 sm:col-span-1">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-xs font-bold text-gray-300">Amount (₹) *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-bold uppercase text-gray-400">Amount (₹) <span className="text-rose-400">*</span></label>
                     {selectedInvoiceForPay && Number(selectedInvoiceForPay.outstanding_balance || 0) > 0 && (
                       <button
                         type="button"
@@ -8573,12 +8572,12 @@ export default function InvoicingModule({ currentUser }) {
                     max={selectedInvoiceForPay ? selectedInvoiceForPay.outstanding_balance : undefined}
                     value={payAmount}
                     onChange={(e) => setPayAmount(e.target.value)}
-                    className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white font-mono font-bold text-sm focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white font-mono font-bold text-xs focus:outline-none focus:border-emerald-400"
                     placeholder="0.00"
                   />
                 </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-bold text-gray-300 mb-1.5">Receipt Date *</label>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Receipt Date <span className="text-rose-400">*</span></label>
                   <AestheticDatePicker
                     value={payDate}
                     onChange={(val) => setPayDate(val)}
@@ -8588,20 +8587,20 @@ export default function InvoicingModule({ currentUser }) {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-300 mb-1.5">Payment Mode</label>
-                <AestheticSelect
-                  value={payMode}
-                  onChange={setPayMode}
-                  options={PAY_MODE_OPTIONS}
-                  size="md"
-                  placeholder="Select mode..."
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-bold text-gray-300 mb-1.5">Payment Status</label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Payment Mode</label>
+                  <AestheticSelect
+                    value={payMode}
+                    onChange={setPayMode}
+                    options={PAY_MODE_OPTIONS}
+                    size="sm"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-emerald-400 py-2 text-xs text-white"
+                    placeholder="Select mode..."
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Payment Status</label>
                   <AestheticSelect
                     value={payStatus}
                     onChange={setPayStatus}
@@ -8611,11 +8610,11 @@ export default function InvoicingModule({ currentUser }) {
                       { value: 'Reconciled', label: 'Reconciled' }
                     ]}
                     size="sm"
-                    buttonClassName="bg-black/50 border-white/10 hover:border-emerald-400 py-2 text-xs text-white"
+                    buttonClassName="bg-white/5 border-white/10 hover:border-emerald-400 py-2 text-xs text-white"
                   />
                 </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-xs font-bold text-gray-300 mb-1.5">TDS Deducted (₹)</label>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">TDS Deducted (₹)</label>
                   <input
                     type="number"
                     step="any"
@@ -8623,48 +8622,49 @@ export default function InvoicingModule({ currentUser }) {
                     placeholder="0.00"
                     value={payTds}
                     onChange={(e) => setPayTds(e.target.value)}
-                    className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-400"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-300 mb-1.5">Transaction Ref / Cheque #</label>
-                <input
-                  type="text"
-                  placeholder="e.g. UTR192830192 / CHQ-1029"
-                  value={payRef}
-                  onChange={(e) => setPayRef(e.target.value)}
-                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2.5 text-white text-xs font-mono focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Transaction Ref / Cheque #</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. UTR192830192 / CHQ-1029"
+                    value={payRef}
+                    onChange={(e) => setPayRef(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Notes / Remarks</label>
+                  <input
+                    type="text"
+                    placeholder="Payment receipt remarks..."
+                    value={payNotes}
+                    onChange={(e) => setPayNotes(e.target.value)}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-300 mb-1.5">Notes (Optional)</label>
-                <textarea
-                  rows="2"
-                  placeholder="Payment receipt remarks..."
-                  value={payNotes}
-                  onChange={(e) => setPayNotes(e.target.value)}
-                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400/30 transition-all resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/5">
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/10">
                 <button
                   type="button"
                   onClick={() => {
                     setPayModalOpen(false);
                     setEditingPayment(null);
                   }}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer transition-colors"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={paySubmitting || (!selectedInvoiceForPay && !editingPayment)}
-                  className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-500/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {paySubmitting ? <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                   <span>{editingPayment ? 'Save Changes' : 'Generate Receipt'}</span>

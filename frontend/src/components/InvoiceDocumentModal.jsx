@@ -864,14 +864,14 @@ export default function InvoiceDocumentModal({
         </div>
 
         {/* Scrollable Canvas Body */}
-        <div className="flex-1 overflow-y-auto p-2 sm:p-4 md:p-5 bg-[#0c0d13] flex justify-center">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-[#0a0c12] flex justify-center">
 
           {/* ════════════════════════════════════════════════════════════════════
-              MODE 1: REFRENS-STYLED INTERACTIVE DOCUMENT CANVAS EDITOR
+              MODE 1: PURCHASE-UNIFIED INTERACTIVE DOCUMENT EDITOR
              ════════════════════════════════════════════════════════════════════ */}
           {!previewTab && (
             <div className={cn(
-              "w-full max-w-6xl xl:max-w-[1240px] bg-[#14151f] border border-white/10 rounded-3xl p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5 shadow-2xl relative",
+              "w-full max-w-6xl xl:max-w-[1240px] bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 space-y-5 shadow-2xl relative",
               isInvoiceType ? "min-h-[101vh]" : "min-h-[90vh]"
             )}>
 
@@ -941,18 +941,18 @@ export default function InvoiceDocumentModal({
               </div>
 
               {/* ── 2. Top Metadata (Number, Date, Valid Till / Due Date, Status) ─────── */}
-              <div className="bg-black/30 border border-white/5 p-4 rounded-2xl space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white/[0.02] border border-white/10 p-4 rounded-2xl space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
-                      {isQuoteType ? 'Quotation No*' : isProformaType ? 'Proforma Invoice No*' : 'Invoice No*'}
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                      {isQuoteType ? 'Quotation No *' : isProformaType ? 'Proforma Invoice No *' : 'Invoice No *'}
                     </label>
                     <input
                       type="text"
                       value={docNumber}
                       onChange={(e) => setDocNumber(e.target.value)}
                       placeholder={isQuoteType ? "ME-QTN-26-27/0025 (Auto-assigned)" : isProformaType ? "ME-PR-INV-26-27/0025 (Auto-assigned)" : "ME-TX-INV-26-27/0025 (Auto-assigned)"}
-                      className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-mono font-bold focus:outline-none focus:border-amber-400"
+                      className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white text-xs font-mono font-bold focus:outline-none focus:border-amber-400"
                     />
                     <span className="text-[9px] text-gray-500 mt-0.5 block truncate">
                       Auto-generates sequential ID if blank
@@ -960,8 +960,8 @@ export default function InvoiceDocumentModal({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
-                      {isQuoteType ? 'Quotation Date*' : isProformaType ? 'Proforma Date*' : 'Invoice Date*'}
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                      {isQuoteType ? 'Quotation Date *' : isProformaType ? 'Proforma Date *' : 'Invoice Date *'}
                     </label>
                     <AestheticDatePicker
                       value={docDate}
@@ -972,8 +972,8 @@ export default function InvoiceDocumentModal({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
-                      {isQuoteType ? 'Valid Till*' : 'Payment Due Date*'}
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                      {isQuoteType ? 'Valid Till *' : 'Payment Due Date *'}
                     </label>
                     <AestheticDatePicker
                       value={dueDate}
@@ -993,13 +993,14 @@ export default function InvoiceDocumentModal({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-400 mb-1">
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                       Document Status
                     </label>
                     <AestheticSelect
                       value={docStatus}
                       onChange={(val) => setDocStatus(val)}
                       size="sm"
+                      buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
                       options={
                         isQuoteType
                           ? [
@@ -1037,15 +1038,16 @@ export default function InvoiceDocumentModal({
 
                 {/* If Tax Invoice: Second Row for Payment Status & Paid Amount */}
                 {isInvoiceType && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-white/5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10">
                     <div>
-                      <label className="block text-[11px] font-bold text-gray-400 mb-1">
+                      <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
                         Payment Status
                       </label>
                       <AestheticSelect
                         value={docPaymentStatus}
                         onChange={(val) => setDocPaymentStatus(val)}
                         size="sm"
+                        buttonClassName="bg-white/5 border-white/10 hover:border-amber-400 py-2 text-xs text-white"
                         options={[
                           { value: 'Unpaid', label: 'Unpaid' },
                           { value: 'Part Paid', label: 'Part Paid' },
@@ -1057,7 +1059,7 @@ export default function InvoiceDocumentModal({
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-gray-400">
+                        <label className="text-[11px] font-bold uppercase text-gray-400">
                           Paid Amount (₹)
                         </label>
                         <span className="text-[10px] text-emerald-400 font-mono font-bold">
@@ -1082,7 +1084,7 @@ export default function InvoiceDocumentModal({
                             setDocPaymentStatus('Unpaid');
                           }
                         }}
-                        className="w-full px-3 py-2 bg-black/60 border border-white/10 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-emerald-400"
+                        className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white text-xs font-mono focus:outline-none focus:border-emerald-400"
                         placeholder="0.00"
                       />
                     </div>
@@ -1090,12 +1092,12 @@ export default function InvoiceDocumentModal({
                 )}
               </div>
 
-              {/* ── 3. Billing Parties Container (Refrens Billed By & Billed To Enclosed Together) ─────── */}
-              <div className="bg-black/30 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+              {/* ── 3. Billing Parties Container (Purchase-Style Clean Surfaces) ─────── */}
+              <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
 
                   {/* CARD 1: BILLED BY (MURUGAN ENTERPRISES) */}
-                  <div className="bg-black/40 border border-white/10 rounded-xl p-4 flex flex-col justify-between h-full">
+                  <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-4 flex flex-col justify-between h-full">
                     <div className="space-y-2.5">
                       <div className="border-b border-white/10 pb-1.5 flex items-center justify-between">
                         <h3 className="text-xs font-black text-gray-300 uppercase tracking-wider border-b-2 border-dashed border-amber-400/40 inline-block pb-0.5">
@@ -1376,293 +1378,331 @@ export default function InvoiceDocumentModal({
                 </div>
               </div>
 
-              {/* ── 5. Refrens Line Items Table ──────────────────────────────── */}
-              <div className="space-y-3">
-                <div className="overflow-x-auto rounded-2xl border border-white/10">
-                  <table className="w-full text-left text-xs border-collapse min-w-[760px]">
-                    <thead>
-                      <tr className="bg-gradient-to-r from-purple-900/60 to-indigo-900/60 text-white font-black uppercase text-[10px] tracking-wider border-b border-white/10">
-                        <th className="py-2.5 px-2 text-center w-12">#</th>
-                        <th className="py-2.5 px-3 min-w-[180px]">Item Name / SKU Id</th>
-                        {showSizeColumn && <th className="py-2.5 px-2 w-16 text-center">Size</th>}
-                        <th className="py-2.5 px-2 w-20 text-center">HSN/SAC</th>
-                        <th className="py-2.5 px-2 w-20 text-center">GST %</th>
-                        <th className="py-2.5 px-2 w-16 text-center">Qty</th>
-                        <th className="py-2.5 px-2 w-16 text-center">Unit</th>
-                        <th className="py-2.5 px-2 w-20 text-right">Rate (₹)</th>
-                        <th className="py-2.5 px-2 w-24 text-right">Amount (₹)</th>
-                        {isInterState ? (
-                          <th className="py-2.5 px-2 w-24 text-right">IGST</th>
-                        ) : (
-                          <>
-                            <th className="py-2.5 px-2 w-20 text-right">CGST</th>
-                            <th className="py-2.5 px-2 w-20 text-right">SGST</th>
-                          </>
-                        )}
-                        <th className="py-2.5 px-2 w-24 text-right">Total (₹)</th>
-                        <th className="py-2.5 px-2 w-24 text-center">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5 bg-black/20">
-                      {calculatedItems.map((item, idx) => {
-                        const gstRate = Number(item.gst_rate) || 0;
-                        const currentGroup = useGroups ? (item.group_name || 'GENERAL') : '';
-                        const prevGroup = idx > 0 && useGroups ? (calculatedItems[idx - 1].group_name || 'GENERAL') : '';
-                        const showGroupBanner = useGroups && (idx === 0 || currentGroup !== prevGroup);
-                        const matchingInv = activeItemSuggestIdx === idx && inventorySuggestions.length > 0
-                          ? inventorySuggestions.filter(inv => {
-                              const q = (item.name || '').toLowerCase().trim();
-                              return !q || (inv.name || '').toLowerCase().includes(q) || (inv.sku || '').toLowerCase().includes(q);
-                            }).slice(0, 6)
-                          : [];
+              {/* ── 5. Purchase-Style Grouped Line Items Card Builder ──────────── */}
+              <div className="space-y-4 pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-amber-400">
+                      {useGroups ? 'Grouped Line Items' : 'Line Items'}
+                    </span>
+                    <span className="text-[10px] text-gray-400 font-mono">
+                      ({calculatedItems.length} {calculatedItems.length === 1 ? 'Item' : 'Items'})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !useGroups;
+                        setUseGroups(next);
+                        if (next && items.every(i => !i.group_name)) {
+                          setItems(prev => prev.map(i => ({ ...i, group_name: 'GROUP 1' })));
+                        }
+                      }}
+                      className={cn(
+                        "px-2.5 py-1 rounded-xl border text-xs font-bold transition-colors cursor-pointer",
+                        useGroups
+                          ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+                          : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
+                      )}
+                    >
+                      {useGroups ? 'Groups: ON' : 'Groups: OFF'}
+                    </button>
+                    {useGroups && (
+                      <button
+                        type="button"
+                        onClick={handleAddGroup}
+                        className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Item Group</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-                        return (
-                        <React.Fragment key={idx}>
-                          {showGroupBanner && (
-                            <tr className="bg-purple-950/35 border-y border-purple-500/25">
-                              <td colSpan={13} className="py-1.5 px-3">
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <Layers className="w-3.5 h-3.5 text-purple-400" />
-                                    <input
-                                      type="text"
-                                      value={item.group_name || ''}
-                                      placeholder="Group Name (e.g. MENS)"
-                                      onChange={(e) => {
-                                        const newName = e.target.value;
-                                        setItems(prev => prev.map((it, i) => (i === idx || (it.group_name || 'GENERAL') === currentGroup) ? { ...it, group_name: newName } : it));
-                                      }}
-                                      className="bg-transparent border-b border-purple-400/30 focus:border-purple-400 text-xs font-black uppercase tracking-wider text-purple-200 focus:outline-none px-1 py-0.5"
-                                    />
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleAddItem(currentGroup)}
-                                    className="text-[10px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
-                                  >
-                                    + Add Row to {currentGroup}
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        <tr className="hover:bg-white/[0.02] transition-colors">
-                          <td className="py-2.5 px-2 text-center text-gray-500 font-mono text-[11px] font-bold">
-                            {idx + 1}.
-                          </td>
-                          <td className="py-2 px-2 relative">
-                            <input
-                              type="text"
-                              value={item.name}
-                              onFocus={() => setActiveItemSuggestIdx(idx)}
-                              onBlur={() => setTimeout(() => setActiveItemSuggestIdx(prev => prev === idx ? null : prev), 180)}
-                              onChange={(e) => {
-                                handleItemChange(idx, 'name', e.target.value);
-                                setActiveItemSuggestIdx(idx);
-                              }}
-                              placeholder="Type item or pick from inventory..."
-                              className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-xs font-bold focus:outline-none focus:border-amber-400"
-                            />
-                            {matchingInv.length > 0 && (
-                              <div className="absolute left-2 right-2 top-full mt-1 z-50 bg-[#12141e] border border-amber-400/40 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-white/5">
-                                {matchingInv.map(inv => (
-                                  <button
-                                    key={inv.id}
-                                    type="button"
-                                    onMouseDown={(e) => {
-                                      e.preventDefault();
-                                      setItems(prev => {
-                                        const updated = [...prev];
-                                        updated[idx] = {
-                                          ...updated[idx],
-                                          name: inv.name,
-                                          inventory_id: inv.id,
-                                          hsn: inv.hsn || '',
-                                          unit: inv.unit || 'pcs',
-                                          gst_rate: Number(inv.gst_rate ?? 5),
-                                          unit_rate: inv.sale_price ? String(inv.sale_price) : (inv.purchase_price ? String(inv.purchase_price) : '')
-                                        };
-                                        return updated;
-                                      });
-                                      setActiveItemSuggestIdx(null);
-                                    }}
-                                    className="w-full text-left px-2.5 py-1.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 text-xs cursor-pointer"
-                                  >
-                                    <span className="font-bold text-white truncate">{inv.name}</span>
-                                    <span className="text-[10px] font-mono text-amber-300 shrink-0">
-                                      Stock: {inv.current_stock ?? 0} {inv.unit} · ₹{inv.sale_price || 0}
-                                    </span>
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                          {showSizeColumn && (
-                            <td className="py-2 px-1">
+                {(() => {
+                  // Bucket items by group name while preserving exact flat indices
+                  const sections = [];
+                  if (useGroups) {
+                    const groupMap = new Map();
+                    calculatedItems.forEach((item, idx) => {
+                      const gName = item.group_name || 'GENERAL';
+                      if (!groupMap.has(gName)) {
+                        const entry = { name: gName, rows: [] };
+                        groupMap.set(gName, entry);
+                        sections.push(entry);
+                      }
+                      groupMap.get(gName).rows.push({ item, idx });
+                    });
+                  } else {
+                    sections.push({
+                      name: 'Items',
+                      rows: calculatedItems.map((item, idx) => ({ item, idx }))
+                    });
+                  }
+
+                  return sections.map((sec, sIdx) => (
+                    <div key={`${sec.name}-${sIdx}`} className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-3">
+                      <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                        <div className="flex items-center gap-2">
+                          {useGroups ? (
+                            <>
                               <input
                                 type="text"
-                                value={item.size}
-                                onChange={(e) => handleItemChange(idx, 'size', e.target.value)}
-                                placeholder="-"
-                                className="w-full px-1.5 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono focus:outline-none focus:border-amber-400"
+                                value={sec.name}
+                                placeholder="GROUP NAME"
+                                onChange={(e) => {
+                                  const newName = e.target.value;
+                                  const targetIdxSet = new Set(sec.rows.map(r => r.idx));
+                                  setItems(prev => prev.map((it, i) => targetIdxSet.has(i) ? { ...it, group_name: newName } : it));
+                                }}
+                                className="bg-transparent border-b border-purple-400/30 focus:border-purple-400 text-xs font-black uppercase tracking-widest text-purple-300 focus:outline-none px-1 py-0.5 w-44"
                               />
-                            </td>
-                          )}
-                          <td className="py-2 px-1">
-                            <input
-                              type="text"
-                              value={item.hsn}
-                              onChange={(e) => handleItemChange(idx, 'hsn', e.target.value)}
-                              placeholder="HSN"
-                              className="w-full px-1.5 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                            />
-                          </td>
-                          <td className="py-2 px-1">
-                            <AestheticSelect
-                              value={String([0, 5, 12, 18, 28].includes(gstRate) ? gstRate : 5)}
-                              onChange={(val) => handleItemChange(idx, 'gst_rate', Number(val))}
-                              size="sm"
-                              options={[
-                                { value: '0', label: '0%' },
-                                { value: '5', label: '5%' },
-                                { value: '12', label: '12%' },
-                                { value: '18', label: '18%' },
-                                { value: '28', label: '28%' }
-                              ]}
-                            />
-                          </td>
-                          <td className="py-2 px-1">
-                            <input
-                              type="number"
-                              min="0"
-                              placeholder="0"
-                              value={item.quantity}
-                              onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
-                              className="w-full px-1 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-center text-xs font-mono tabular-nums font-bold placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                            />
-                          </td>
-                          <td className="py-2 px-1">
-                            <AestheticSelect
-                              value={item.unit}
-                              onChange={(val) => handleItemChange(idx, 'unit', val)}
-                              size="sm"
-                              options={[
-                                { value: 'prs', label: 'prs' },
-                                { value: 'pcs', label: 'pcs' },
-                                { value: 'box', label: 'box' },
-                                { value: 'set', label: 'set' },
-                                { value: 'mtr', label: 'mtr' },
-                                { value: 'units', label: 'units' }
-                              ]}
-                            />
-                          </td>
-                          <td className="py-2 px-1">
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              placeholder="0.00"
-                              value={item.unit_rate}
-                              onChange={(e) => handleItemChange(idx, 'unit_rate', e.target.value)}
-                              className="w-full px-2 py-1 bg-black/60 border border-white/10 rounded-lg text-white text-right text-xs font-mono tabular-nums font-bold placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                            />
-                          </td>
-                          <td className="py-2.5 px-2 text-right font-mono tabular-nums text-gray-300 text-xs">
-                            {formatINR(item.amount)}
-                          </td>
-                          {isInterState ? (
-                            <td className="py-2 px-2 text-right font-mono tabular-nums text-gray-300 text-[11px]">
-                              <div>{formatINR(item.igst)}</div>
-                              <div className="text-[9px] text-gray-500">{gstRate}%</div>
-                            </td>
-                          ) : (
-                            <>
-                              <td className="py-2 px-2 text-right font-mono tabular-nums text-gray-300 text-[11px]">
-                                <div>{formatINR(item.cgst)}</div>
-                                <div className="text-[9px] text-gray-500">{(gstRate / 2)}%</div>
-                              </td>
-                              <td className="py-2 px-2 text-right font-mono tabular-nums text-gray-300 text-[11px]">
-                                <div>{formatINR(item.sgst)}</div>
-                                <div className="text-[9px] text-gray-500">{(gstRate / 2)}%</div>
-                              </td>
+                              <span className="text-[10px] text-gray-500 font-mono">Section {sIdx + 1}</span>
                             </>
+                          ) : (
+                            <span className="text-xs font-bold uppercase tracking-wider text-gray-300">Items</span>
                           )}
-                          <td className="py-2.5 px-2 text-right font-mono tabular-nums font-black text-amber-300 text-xs">
-                            {formatINR(item.total)}
-                          </td>
-                          <td className="py-2.5 px-2 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              {/* Reorder Up / Down */}
-                              <div className="flex flex-col gap-0.5">
-                                <button
-                                  type="button"
-                                  disabled={idx === 0}
-                                  onClick={() => handleMoveItem(idx, 'up')}
-                                  className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
-                                  title="Move Item Up"
-                                >
-                                  <ChevronUp className="w-3 h-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={idx === items.length - 1}
-                                  onClick={() => handleMoveItem(idx, 'down')}
-                                  className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
-                                  title="Move Item Down"
-                                >
-                                  <ChevronDown className="w-3 h-3" />
-                                </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleAddItem(useGroups ? sec.name : '')}
+                            className="px-2 py-0.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/20 text-[10px] font-bold cursor-pointer"
+                          >
+                            + Add Item Row
+                          </button>
+                          {useGroups && sections.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const removeSet = new Set(sec.rows.map(r => r.idx));
+                                setItems(prev => {
+                                  const remaining = prev.filter((_, i) => !removeSet.has(i));
+                                  return remaining.length > 0 ? remaining : prev;
+                                });
+                              }}
+                              className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 transition-colors cursor-pointer"
+                              title="Delete Group"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        {sec.rows.map(({ item, idx }) => {
+                          const gstRate = Number(item.gst_rate) || 0;
+                          const matchingInv = activeItemSuggestIdx === idx && inventorySuggestions.length > 0
+                            ? inventorySuggestions.filter(inv => {
+                                const q = (item.name || '').toLowerCase().trim();
+                                return !q || (inv.name || '').toLowerCase().includes(q) || (inv.sku || '').toLowerCase().includes(q);
+                              }).slice(0, 6)
+                            : [];
+
+                          return (
+                            <div key={idx} className="bg-white/[0.01] p-2.5 rounded-xl border border-white/5 space-y-2">
+                              {/* Primary Row: Item Name, Size (if shown), Qty, Rate, Reorder / Duplicate / Delete */}
+                              <div className="grid grid-cols-12 gap-2 items-center">
+                                <div className={cn("relative flex items-center gap-2", showSizeColumn ? "col-span-4" : "col-span-5")}>
+                                  <span className="text-[10px] font-mono font-bold text-gray-500 w-5 text-center shrink-0">
+                                    {idx + 1}.
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={item.name}
+                                    onFocus={() => setActiveItemSuggestIdx(idx)}
+                                    onBlur={() => setTimeout(() => setActiveItemSuggestIdx(prev => prev === idx ? null : prev), 180)}
+                                    onChange={(e) => {
+                                      handleItemChange(idx, 'name', e.target.value);
+                                      setActiveItemSuggestIdx(idx);
+                                    }}
+                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-semibold placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                    placeholder="Type item or pick from inventory..."
+                                  />
+                                  {matchingInv.length > 0 && (
+                                    <div className="absolute left-7 right-0 top-full mt-1 z-50 bg-[#12141e] border border-amber-400/40 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-white/5">
+                                      {matchingInv.map(inv => (
+                                        <button
+                                          key={inv.id}
+                                          type="button"
+                                          onMouseDown={(e) => {
+                                            e.preventDefault();
+                                            setItems(prev => {
+                                              const updated = [...prev];
+                                              updated[idx] = {
+                                                ...updated[idx],
+                                                name: inv.name,
+                                                inventory_id: inv.id,
+                                                hsn: inv.hsn || '',
+                                                unit: inv.unit || 'pcs',
+                                                gst_rate: Number(inv.gst_rate ?? 5),
+                                                unit_rate: inv.sale_price ? String(inv.sale_price) : (inv.purchase_price ? String(inv.purchase_price) : '')
+                                              };
+                                              return updated;
+                                            });
+                                            setActiveItemSuggestIdx(null);
+                                          }}
+                                          className="w-full text-left px-2.5 py-1.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 text-xs cursor-pointer"
+                                        >
+                                          <span className="font-bold text-white truncate">{inv.name}</span>
+                                          <span className="text-[10px] font-mono text-amber-300 shrink-0">
+                                            Stock: {inv.current_stock ?? 0} {inv.unit} · ₹{inv.sale_price || 0}
+                                          </span>
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+
+                                {showSizeColumn && (
+                                  <div className="col-span-1">
+                                    <input
+                                      type="text"
+                                      value={item.size}
+                                      onChange={(e) => handleItemChange(idx, 'size', e.target.value)}
+                                      className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-amber-300 font-mono text-center placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                      placeholder="Size"
+                                    />
+                                  </div>
+                                )}
+
+                                <div className="col-span-2">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={item.quantity}
+                                    onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
+                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                    placeholder="Qty"
+                                  />
+                                </div>
+
+                                <div className="col-span-2">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    value={item.unit_rate}
+                                    onChange={(e) => handleItemChange(idx, 'unit_rate', e.target.value)}
+                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                    placeholder="Rate (₹)"
+                                  />
+                                </div>
+
+                                <div className={cn("flex items-center justify-end gap-1", showSizeColumn ? "col-span-3" : "col-span-3")}>
+                                  <span className="font-mono tabular-nums font-black text-amber-300 text-xs mr-2">
+                                    {formatINR(item.total)}
+                                  </span>
+
+                                  {/* Reorder Up / Down */}
+                                  <div className="flex flex-col gap-0.5">
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => handleMoveItem(idx, 'up')}
+                                      className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                      title="Move Item Up"
+                                    >
+                                      <ChevronUp className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === items.length - 1}
+                                      onClick={() => handleMoveItem(idx, 'down')}
+                                      className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                      title="Move Item Down"
+                                    >
+                                      <ChevronDown className="w-3 h-3" />
+                                    </button>
+                                  </div>
+
+                                  {/* Duplicate Line Item Button */}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDuplicateItem(idx)}
+                                    className="p-1 rounded-lg text-gray-400 hover:text-amber-300 hover:bg-white/5 transition cursor-pointer"
+                                    title="Duplicate Item Row"
+                                  >
+                                    <Copy className="w-3.5 h-3.5" />
+                                  </button>
+
+                                  {/* Delete Line Item Button */}
+                                  <button
+                                    type="button"
+                                    disabled={items.length <= 1}
+                                    onClick={() => handleRemoveItem(idx)}
+                                    className="p-1 rounded-lg text-gray-400 hover:text-rose-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                    title="Delete Item Row"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
                               </div>
 
-                              {/* Duplicate Line Item Button */}
-                              <button
-                                type="button"
-                                onClick={() => handleDuplicateItem(idx)}
-                                className="p-1 rounded-lg text-gray-400 hover:text-amber-300 hover:bg-white/5 transition cursor-pointer"
-                                title="Duplicate Item Row"
-                              >
-                                <Copy className="w-3.5 h-3.5" />
-                              </button>
-
-                              {/* Delete Line Item Button */}
-                              <button
-                                type="button"
-                                disabled={items.length <= 1}
-                                onClick={() => handleRemoveItem(idx)}
-                                className="p-1 rounded-lg text-gray-400 hover:text-rose-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
-                                title="Delete Item Row"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {/* Secondary Tax & Spec Bar: HSN, GST %, Unit, Base Amount, GST Split */}
+                              <div className="grid grid-cols-12 gap-2 items-center pt-1.5 pl-7 border-t border-white/5 text-[11px]">
+                                <div className="col-span-3 sm:col-span-2">
+                                  <input
+                                    type="text"
+                                    value={item.hsn}
+                                    onChange={(e) => handleItemChange(idx, 'hsn', e.target.value)}
+                                    placeholder="HSN / SAC"
+                                    className="w-full px-2 py-1 bg-white/5 border border-white/10 rounded-lg text-white text-center text-[11px] font-mono placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                  />
+                                </div>
+                                <div className="col-span-3 sm:col-span-2">
+                                  <AestheticSelect
+                                    value={String([0, 5, 12, 18, 28].includes(gstRate) ? gstRate : 5)}
+                                    onChange={(val) => handleItemChange(idx, 'gst_rate', Number(val))}
+                                    size="sm"
+                                    buttonClassName="bg-white/5 border-white/10 py-1 text-[11px] text-white"
+                                    options={[
+                                      { value: '0', label: 'GST 0%' },
+                                      { value: '5', label: 'GST 5%' },
+                                      { value: '12', label: 'GST 12%' },
+                                      { value: '18', label: 'GST 18%' },
+                                      { value: '28', label: 'GST 28%' }
+                                    ]}
+                                  />
+                                </div>
+                                <div className="col-span-3 sm:col-span-2">
+                                  <AestheticSelect
+                                    value={item.unit}
+                                    onChange={(val) => handleItemChange(idx, 'unit', val)}
+                                    size="sm"
+                                    buttonClassName="bg-white/5 border-white/10 py-1 text-[11px] text-white"
+                                    options={[
+                                      { value: 'prs', label: 'prs' },
+                                      { value: 'pcs', label: 'pcs' },
+                                      { value: 'box', label: 'box' },
+                                      { value: 'set', label: 'set' },
+                                      { value: 'mtr', label: 'mtr' },
+                                      { value: 'units', label: 'units' }
+                                    ]}
+                                  />
+                                </div>
+                                <div className="col-span-12 sm:col-span-6 flex items-center justify-end gap-4 font-mono text-[11px] text-gray-400">
+                                  <span>Base: <strong className="text-gray-200">{formatINR(item.amount)}</strong></span>
+                                  {isInterState ? (
+                                    <span>IGST ({gstRate}%): <strong className="text-gray-200">{formatINR(item.igst)}</strong></span>
+                                  ) : (
+                                    <>
+                                      <span>CGST ({gstRate / 2}%): <strong className="text-gray-200">{formatINR(item.cgst)}</strong></span>
+                                      <span>SGST ({gstRate / 2}%): <strong className="text-gray-200">{formatINR(item.sgst)}</strong></span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                          </td>
-                        </tr>
-                        </React.Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Refrens Add Line & Group Buttons */}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleAddItem()}
-                    className="flex-1 py-2.5 border-2 border-dashed border-purple-500/30 hover:border-purple-400/60 rounded-2xl text-purple-300 hover:text-white hover:bg-purple-500/10 transition-all font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-                  >
-                    <Plus className="w-4 h-4 text-purple-400" />
-                    <span>+ Add New Line Item</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleAddGroup}
-                    className="px-4 py-2.5 border-2 border-dashed border-amber-400/30 hover:border-amber-400/60 rounded-2xl text-amber-300 hover:text-white hover:bg-amber-400/10 transition-all font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shrink-0"
-                  >
-                    <Layers className="w-4 h-4 text-amber-400" />
-                    <span>+ Add Item Group</span>
-                  </button>
-                </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ));
+                })()}
               </div>
 
               {/* ── 6. Bottom Columns: Bank / UPI / Terms (Left) & Totals (Right) ─ */}

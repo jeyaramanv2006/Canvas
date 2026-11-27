@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Symbiote Kinetic Nested Navbar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;1,600;1,700&family=Google+Sans+Flex:wght@400..700&family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Text:ital,wght@0,400..700;1,400..700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-top: #161821;
+      --bg-mid: #0b0c10;
+      --bg-bot: #060608;
+      --nav-bg: rgba(20, 21, 26, 0.90);
+      --nav-border: rgba(255, 255, 255, 0.08);
+      --nav-shadow: rgba(0, 0, 0, 0.82);
+      --card-bg: rgba(18, 19, 25, 0.68);
+      --card-border: rgba(255, 255, 255, 0.07);
+      --shrunk-bg: rgba(255, 255, 255, 0.04);
+      --shrunk-border: rgba(255, 255, 255, 0.07);
+      --text-muted: #9aa0ac;
+      --text-bright: #f3f4f6;
+      --gold-glow: #fbbf24;
+      --gold-amber: #f59e0b;
+      --art-ring: rgba(255, 255, 255, 0.07);
+      --art-diamond: rgba(217, 183, 99, 0.22);
+      --art-spark: rgba(255, 244, 200, 0.85);
+      --art-glow: rgba(245, 158, 11, 0.09);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --tab-spring: cubic-bezier(0.18, 1.15, 0.32, 1);
+    }
+
+    /* Radial View Transition overrides for smooth circle reveal from toggle */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(65% 45% at 50% 0%, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+      background-attachment: fixed;
+      color: var(--text-bright);
+      font-family: 'Google Sans Flex', 'Google Sans', 'Google Sans Text', Inter, system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 126px 20px 60px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hidden SVG Goo + Oil Specular Filter (ported from symbiote.js) */
+    svg.sym-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    /* Static Top Floating Dock */
+    .navbar-shell {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1180px;
+      height: 68px;
+      background: var(--nav-bg);
+      border: 1px solid var(--nav-border);
+      border-radius: 18px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow:
+        0 24px 48px -18px var(--nav-shadow),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 0 16px 0 18px;
+      user-select: none;
+      z-index: 50;
+    }
+
+    /* Animated Architectural Background Shapes Inside Navbar (Login-Screen Inspired) */
+    .nav-bg-art {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .nav-bg-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    @keyframes orbitDrift {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(12deg) scale(1.04); }
+    }
+
+    @keyframes diamondFloat {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+      50% { transform: translate(6px, -2px) rotate(3deg); }
+    }
+
+    @keyframes sparkTravel {
+      0% { stroke-dashoffset: 320; }
+      100% { stroke-dashoffset: 0; }
+    }
+
+    .art-orbit {
+      transform-origin: 78% 20%;
+      animation: orbitDrift 18s ease-in-out infinite;
+    }
+
+    .art-diamond {
+      transform-origin: 26% 55%;
+      animation: diamondFloat 14s ease-in-out infinite;
+    }
+
+    .art-spark-line {
+      stroke-dasharray: 44 276;
+      animation: sparkTravel 5.5s linear infinite;
+    }
+
+    /* Left "TheOne" Stylish Editorial Branding */
+    .nav-brand {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 12px;
+      border-right: 1px solid var(--nav-border);
+      flex-shrink: 0;
+    }
+
+    .brand-crest {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(217, 183, 99, 0.16), rgba(245, 158, 11, 0.05));
+      border: 1px solid rgba(217, 183, 99, 0.35);
+      display: grid;
+      place-items: center;
+      position: relative;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .brand-crest-mg {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #fceabb 0%, #d9b763 55%, #b68928 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-wordmark {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 23px;
+      letter-spacing: -0.01em;
+      color: var(--text-bright);
+      text-shadow: 0 2px 10px rgba(217, 183, 99, 0.18);
+    }
+
+    .brand-title span {
+      background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-sub {
+      font-family: 'Google Sans Flex', Inter, sans-serif;
+      font-size: 8.5px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold-glow);
+      margin-top: 2px;
+      opacity: 0.9;
+    }
+
+    /* Symbiote Liquid Canvas Layer (overhangs vertically for tendrils & drips) */
+    #symbiote-canvas {
+      position: absolute;
+      left: -36px;
+      top: -36px;
+      pointer-events: none;
+      filter: url(#sym-goo);
+      z-index: 1;
+    }
+
+    /* Primary Items Track */
+    .nav-track {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 4px;
+      transition: justify-content 0.45s var(--spring), gap 0.45s var(--spring);
+    }
+
+    .nav-track.has-active {
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 10px;
+    }
+
+    /* Right Cluster: User Name + Role + DotMatrix Theme Toggle */
+    .nav-right {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .nav-right-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--nav-border);
+      transition: height 0.4s var(--spring);
+    }
+
+    .navbar-shell.is-notched .nav-right-sep {
+      height: 18px;
+    }
+
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      background: var(--shrunk-bg);
+      border: 1px solid var(--shrunk-border);
+      transition: padding 0.42s var(--spring), gap 0.42s var(--spring), background-color 0.3s ease;
+    }
+
+    .navbar-shell.is-notched .user-badge {
+      padding: 2px;
+      gap: 0;
+    }
+
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: #090a0d;
+      font-size: 11px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      letter-spacing: -0.02em;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+      transition: width 0.4s var(--spring), height 0.4s var(--spring), font-size 0.4s var(--spring);
+    }
+
+    .navbar-shell.is-notched .user-avatar {
+      width: 26px;
+      height: 26px;
+      font-size: 10px;
+    }
+
+    .user-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 180px;
+      overflow: hidden;
+      white-space: nowrap;
+      opacity: 1;
+      transition: max-width 0.42s var(--spring), opacity 0.25s ease;
+    }
+
+    .navbar-shell.is-notched .user-meta {
+      max-width: 0;
+      opacity: 0;
+    }
+
+    .user-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-bright);
+      letter-spacing: -0.01em;
+    }
+
+    .user-role {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold-glow);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    tg-dotmatrix {
+      display: block;
+      width: 76px;
+      height: 44px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      transition: width 0.42s var(--spring), height 0.42s var(--spring);
+    }
+
+    .navbar-shell.is-notched tg-dotmatrix {
+      width: 62px;
+      height: 36px;
+    }
+
+    /* Individual Primary Item Container */
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 44px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition:
+        padding 0.45s var(--spring),
+        transform 0.35s var(--spring);
+    }
+
+    .nav-item.is-active {
+      padding: 0 16px;
+    }
+
+    /* Primary Trigger Button */
+    .nav-trigger {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      outline: none;
+      transition:
+        color 0.25s ease,
+        padding 0.42s var(--spring),
+        background-color 0.25s ease;
+    }
+
+    .nav-trigger:hover {
+      color: var(--text-bright);
+    }
+
+    .nav-item.is-active .nav-trigger {
+      color: #0a0b0f;
+      font-weight: 800;
+      padding: 0 4px 0 4px;
+    }
+
+    /* Primary Text Label */
+    .nav-label {
+      display: inline-block;
+      max-width: 120px;
+      overflow: hidden;
+      opacity: 1;
+      transition:
+        max-width 0.42s var(--spring),
+        opacity 0.24s ease,
+        transform 0.35s var(--spring);
+    }
+
+    /* When another section is open OR this section is active, collapse label to symbol-only */
+    .nav-item.is-shrunk .nav-trigger {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      flex-shrink: 0;
+      background: var(--shrunk-bg);
+      border: 1px solid var(--shrunk-border);
+    }
+
+    .nav-item.is-shrunk .nav-trigger:hover {
+      background: var(--shrunk-bg);
+      border-color: var(--nav-border);
+      transform: translateY(-1px);
+    }
+
+    .nav-item.is-shrunk .nav-label,
+    .nav-item.is-active .nav-label,
+    .navbar-shell.is-notched .nav-label {
+      max-width: 0;
+      opacity: 0;
+      transform: scale(0.85);
+    }
+
+    /* Monochrome Symbol Icon (always visible next to label, stays visible as symbol-only when active, shrunk, or notched) */
+    .nav-symbol {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      margin-right: 7px;
+      opacity: 0.85;
+      overflow: hidden;
+      transform: scale(1);
+      flex-shrink: 0;
+      transition:
+        margin-right 0.38s var(--spring),
+        opacity 0.25s ease,
+        transform 0.38s var(--spring);
+    }
+
+    .nav-trigger:hover .nav-symbol {
+      opacity: 1;
+    }
+
+    .nav-item.is-shrunk .nav-symbol,
+    .nav-item.is-active .nav-symbol,
+    .navbar-shell.is-notched .nav-symbol {
+      margin-right: 0;
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .navbar-shell.is-notched .nav-trigger {
+      padding: 0 8px;
+      height: 36px;
+    }
+
+    /* Tooltip on Shrunk Symbol Hover */
+    .nav-item.is-shrunk::after {
+      content: attr(data-title);
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-4px);
+      background: rgba(14, 15, 20, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-bright);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 4px 9px;
+      border-radius: 6px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .nav-item.is-shrunk:hover::after {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Expandable Sub-Navbar Drawer (Smooth Grid Column Expansion) */
+    .sub-drawer {
+      display: grid;
+      grid-template-columns: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-columns 0.48s var(--spring),
+        opacity 0.28s ease;
+    }
+
+    .nav-item.is-active .sub-drawer {
+      grid-template-columns: 1fr;
+      opacity: 1;
+    }
+
+    .sub-drawer-inner {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 12px 8px 0;
+      margin: -8px -12px -8px 0;
+    }
+
+    .sub-divider {
+      width: 1px;
+      height: 16px;
+      background: rgba(58, 30, 4, 0.28);
+      margin: 0 8px 0 6px;
+      flex-shrink: 0;
+    }
+
+    /* Sliding black pill indicator (matches app's spring layoutId tab pill, inverted to black for yellow symbiote) */
+    .sub-pill {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      left: 0;
+      border-radius: 12px;
+      background: #0d0e12;
+      box-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.38),
+        inset 0 0 0 1px rgba(255, 201, 60, 0.35);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition:
+        transform 0.36s var(--tab-spring),
+        width 0.36s var(--tab-spring),
+        opacity 0.2s ease;
+    }
+
+    .nav-item.is-active .sub-pill {
+      opacity: 1;
+    }
+
+    .sub-link {
+      position: relative;
+      z-index: 1;
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: #361d04;
+      font-family: 'Google Sans Flex', 'Google Sans', 'Google Sans Text', Inter, system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      padding: 7px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateX(-8px);
+      white-space: nowrap;
+      transition:
+        color 0.2s ease,
+        background-color 0.2s ease,
+        opacity 0.32s ease,
+        transform 0.38s var(--spring);
+    }
+
+    .nav-item.is-active .sub-link {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Stagger sub-items smoothly as the symbiote stretches */
+    .nav-item.is-active .sub-link:nth-of-type(1) { transition-delay: 0.06s; }
+    .nav-item.is-active .sub-link:nth-of-type(2) { transition-delay: 0.10s; }
+    .nav-item.is-active .sub-link:nth-of-type(3) { transition-delay: 0.14s; }
+    .nav-item.is-active .sub-link:nth-of-type(4) { transition-delay: 0.18s; }
+
+    .sub-link:hover {
+      color: #361d04;
+    }
+
+    .sub-link.is-selected {
+      color: #ffc93c;
+      font-weight: 900;
+      background: transparent;
+    }
+
+    .sub-link.is-selected:hover {
+      color: #ffd970;
+      background: transparent;
+    }
+
+    /* Minimal Preview Stage Below Navbar */
+    .preview-card {
+      margin-top: 32px;
+      width: 100%;
+      max-width: 640px;
+      padding: 28px 32px;
+      border-radius: 18px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      text-align: center;
+      transition: transform 0.35s var(--spring), border-color 0.3s ease, background-color 0.3s ease;
+    }
+
+    .scroll-demo-grid {
+      margin-top: 28px;
+      width: 100%;
+      max-width: 640px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .demo-tile {
+      padding: 22px;
+      border-radius: 16px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(10px);
+    }
+
+    .demo-tile h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-bright);
+      margin-bottom: 6px;
+    }
+
+    .demo-tile p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .preview-crumb {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold-glow);
+      margin-bottom: 8px;
+    }
+
+    .preview-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-bright);
+      margin-bottom: 8px;
+    }
+
+    .preview-hint {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Symbiote Metaball + Iridescent Oil Specular Filter -->
+  <svg class="sym-defs" aria-hidden="true">
+    <filter id="sym-goo" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4.2" result="b" />
+      <feColorMatrix in="b" type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 19 -7.5" result="goo" />
+
+      <!-- Relief bump map: darker grey strokes raise veins & ridges inside the goo -->
+      <feColorMatrix in="SourceGraphic" type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.65 0 0 1 0" result="vein" />
+      <feComposite in="vein" in2="goo" operator="in" result="veinIn" />
+      <feComponentTransfer in="goo" result="gooLow">
+        <feFuncA type="linear" slope="0.45" />
+      </feComponentTransfer>
+      <feMerge result="h">
+        <feMergeNode in="gooLow" />
+        <feMergeNode in="veinIn" />
+      </feMerge>
+      <feGaussianBlur in="h" stdDeviation="2" result="hb" />
+
+      <!-- Dark vein & edge relief trough mask -->
+      <feColorMatrix in="SourceGraphic" type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1 0 0 1 0" result="troughMask" />
+      <feComposite in="troughMask" in2="goo" operator="in" result="troughIn" />
+      <feGaussianBlur in="troughIn" stdDeviation="1.2" result="troughBlur" />
+      <feFlood flood-color="#4a1d00" flood-opacity="0.42" result="troughColor" />
+      <feComposite in="troughColor" in2="troughBlur" operator="in" result="trough" />
+
+      <!-- Crisp white key rim highlight -->
+      <feSpecularLighting in="hb" surfaceScale="10" specularConstant="1.75" specularExponent="48"
+        lighting-color="#ffffff" result="spec">
+        <feDistantLight azimuth="235" elevation="26" />
+      </feSpecularLighting>
+      <feComposite in="spec" in2="goo" operator="in" result="specIn" />
+
+      <!-- Warm champagne ivory point-light sheen -->
+      <feSpecularLighting in="hb" surfaceScale="9" specularConstant="1.1" specularExponent="64"
+        lighting-color="#fff6d6" result="sheen">
+        <fePointLight x="180" y="25" z="110" />
+      </feSpecularLighting>
+      <feComposite in="sheen" in2="goo" operator="in" result="sheenIn" />
+
+      <!-- Deep molten copper / burnt orange sheen -->
+      <feSpecularLighting in="hb" surfaceScale="8" specularConstant="1.15" specularExponent="20"
+        lighting-color="#d94612" result="oil1">
+        <feDistantLight azimuth="40" elevation="16" />
+      </feSpecularLighting>
+      <feComposite in="oil1" in2="goo" operator="in" result="oil1In" />
+
+      <!-- Luminous pale gold dual-tone sheen -->
+      <feSpecularLighting in="hb" surfaceScale="8" specularConstant="0.9" specularExponent="26"
+        lighting-color="#ffe875" result="oil2">
+        <feDistantLight azimuth="135" elevation="14" />
+      </feSpecularLighting>
+      <feComposite in="oil2" in2="goo" operator="in" result="oil2In" />
+
+      <!-- Drop shadow -->
+      <feGaussianBlur in="goo" stdDeviation="4.5" result="sb" />
+      <feOffset in="sb" dy="4" result="so" />
+      <feFlood flood-color="#000000" flood-opacity="0.65" />
+      <feComposite in2="so" operator="in" result="shadow" />
+
+      <!-- Rich metallic amber-gold symbiote body -->
+      <feFlood flood-color="#f2a900" />
+      <feComposite in2="goo" operator="in" result="ink" />
+
+      <feMerge>
+        <feMergeNode in="shadow" />
+        <feMergeNode in="ink" />
+        <feMergeNode in="trough" />
+        <feMergeNode in="oil1In" />
+        <feMergeNode in="oil2In" />
+        <feMergeNode in="sheenIn" />
+        <feMergeNode in="specIn" />
+      </feMerge>
+    </filter>
+  </svg>
+
+  <!-- Kinetic Symbiote Navbar -->
+  <nav class="navbar-shell" id="navbar-shell" aria-label="Primary Navigation">
+    <!-- Theme-Responsive Animated Architectural Shapes (Login-Screen Inspired) -->
+    <div class="nav-bg-art" aria-hidden="true">
+      <svg viewBox="0 0 1180 68" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="navAmbientGold" cx="22%" cy="50%" r="35%">
+            <stop offset="0%" stop-color="var(--art-glow)" />
+            <stop offset="100%" stop-color="transparent" />
+          </radialGradient>
+        </defs>
+        <rect width="1180" height="68" fill="url(#navAmbientGold)" />
+        <!-- Rotating concentric orbital rings -->
+        <g class="art-orbit">
+          <circle cx="910" cy="14" r="110" fill="none" stroke="var(--art-ring)" stroke-width="1" />
+          <circle cx="910" cy="14" r="165" fill="none" stroke="var(--art-ring)" stroke-width="1" />
+          <circle cx="910" cy="14" r="220" fill="none" stroke="var(--art-diamond)" stroke-width="0.9" stroke-dasharray="6 8" />
+        </g>
+        <!-- Tilted floating diamond with traveling specular spark -->
+        <g class="art-diamond">
+          <rect x="275" y="-12" width="92" height="92" transform="rotate(45 321 34)" fill="none" stroke="var(--art-diamond)" stroke-width="1" />
+          <rect class="art-spark-line" x="275" y="-12" width="92" height="92" transform="rotate(45 321 34)" fill="none" stroke="var(--art-spark)" stroke-width="1.6" stroke-linecap="round" />
+        </g>
+        <!-- Subtle architectural horizon line -->
+        <line x1="180" y1="54" x2="960" y2="54" stroke="var(--art-ring)" stroke-width="0.75" />
+      </svg>
+    </div>
+
+    <canvas id="symbiote-canvas"></canvas>
+
+    <!-- Stylish "TheOne" Branding -->
+    <div class="nav-brand">
+      <div class="brand-crest">
+        <span class="brand-crest-mg">MG</span>
+      </div>
+      <div class="brand-wordmark">
+        <div class="brand-title">The<span>One</span></div>
+        <div class="brand-sub">Command</div>
+      </div>
+    </div>
+
+    <div class="nav-track" id="nav-track"></div>
+    <div class="nav-right">
+      <span class="nav-right-sep" aria-hidden="true"></span>
+      <div class="user-badge" title="Jeyaraman — CEO">
+        <span class="user-avatar">JR</span>
+        <div class="user-meta">
+          <span class="user-name">Jeyaraman</span>
+          <span class="user-role">CEO</span>
+        </div>
+      </div>
+      <tg-dotmatrix id="theme-toggle" fill="0.96" title="Toggle Light / Dark Mode"></tg-dotmatrix>
+    </div>
+  </nav>
+
+  <!-- Live Feedback Card -->
+  <main class="preview-card">
+    <div class="preview-crumb" id="preview-crumb">Resting State</div>
+    <h1 class="preview-title" id="preview-title">Select a Section</h1>
+    <p class="preview-hint" id="preview-hint">
+      Click <strong>Overview</strong>, <strong>Canvass</strong>, <strong>Finance</strong>, <strong>Operations</strong>, or <strong>Users</strong> to unleash the symbiote capsule. Scroll down to see the iPhone Notch dock animation, or click the Dot Matrix toggle for the radial theme transition.
+    </p>
+  </main>
+
+  <section class="scroll-demo-grid" aria-label="Scroll Test Cards">
+    <div class="demo-tile">
+      <h3>Scroll Down Test</h3>
+      <p>Scroll slightly downward to watch the navbar smoothly compact upward into an iPhone Dynamic Island notch at the top edge.</p>
+    </div>
+    <div class="demo-tile">
+      <h3>Radial Formula Theme</h3>
+      <p>Click the Dot Matrix moon/sun toggle on the right. As the knob reaches center dusk, a radial circle expands across the entire page.</p>
+    </div>
+    <div class="demo-tile">
+      <h3>Symbiote Navigation</h3>
+      <p>Adjacent section clicks stretch the golden symbiote across; non-adjacent clicks retract and erupt cleanly without crossing other icons.</p>
+    </div>
+    <div class="demo-tile">
+      <h3>Scroll Up Restore</h3>
+      <p>Scroll back up at any time to restore the full-width command dock with user profile and role badge.</p>
+    </div>
+  </section>
+
+  <script>
+    const NAV_DATA = [
+      {
+        id: 'overview',
+        label: 'Overview',
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+        subs: ['Dashboard', 'Calendar']
+      },
+      {
+        id: 'canvass',
+        label: 'Canvass',
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
+        subs: ['Central Visit Logs', 'Priority Follow-ups']
+      },
+      {
+        id: 'finance',
+        label: 'Finance',
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v.5"/><path d="M12 6v.5"/></svg>`,
+        subs: ['Sales', 'Purchases', 'Regular Expenses']
+      },
+      {
+        id: 'operations',
+        label: 'Operations',
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
+        subs: ['Inventory', 'Master Schools DB']
+      },
+      {
+        id: 'users',
+        label: 'Users',
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+        subs: ['User Directory', 'Team Leaderboard']
+      }
+    ];
+
+    const shell = document.getElementById('navbar-shell');
+    const track = document.getElementById('nav-track');
+    const canvas = document.getElementById('symbiote-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const previewCrumb = document.getElementById('preview-crumb');
+    const previewTitle = document.getElementById('preview-title');
+    const previewHint = document.getElementById('preview-hint');
+
+    let activeIndex = -1;
+    let selectedSubs = {}; // remembers selected sub-tab per section
+    const itemEls = [];
+
+    // Build DOM
+    NAV_DATA.forEach((sec, idx) => {
+      selectedSubs[sec.id] = sec.subs[0];
+
+      const item = document.createElement('div');
+      item.className = 'nav-item';
+      item.dataset.title = sec.label;
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.className = 'nav-trigger';
+      trigger.setAttribute('aria-label', sec.label);
+      trigger.innerHTML = `
+        <span class="nav-symbol">${sec.icon}</span>
+        <span class="nav-label">${sec.label}</span>
+      `;
+
+      trigger.addEventListener('click', () => handlePrimaryClick(idx));
+
+      const drawer = document.createElement('div');
+      drawer.className = 'sub-drawer';
+
+      const inner = document.createElement('div');
+      inner.className = 'sub-drawer-inner';
+
+      const pill = document.createElement('span');
+      pill.className = 'sub-pill';
+      inner.appendChild(pill);
+
+      const divider = document.createElement('span');
+      divider.className = 'sub-divider';
+      inner.appendChild(divider);
+
+      function positionSubPill(btn) {
+        if (!btn) return;
+        pill.style.width = `${btn.offsetWidth}px`;
+        pill.style.transform = `translateX(${btn.offsetLeft}px)`;
+      }
+
+      sec.subs.forEach((subName) => {
+        const subBtn = document.createElement('button');
+        subBtn.type = 'button';
+        subBtn.className = 'sub-link';
+        subBtn.textContent = subName;
+        if (subName === selectedSubs[sec.id]) subBtn.classList.add('is-selected');
+
+        subBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectedSubs[sec.id] = subName;
+          inner.querySelectorAll('.sub-link').forEach((b) => b.classList.remove('is-selected'));
+          subBtn.classList.add('is-selected');
+          positionSubPill(subBtn);
+          updatePreview(sec.label, subName);
+        });
+
+        inner.appendChild(subBtn);
+      });
+
+      item._positionSubPill = () => {
+        const activeBtn = inner.querySelector('.sub-link.is-selected');
+        if (activeBtn) positionSubPill(activeBtn);
+      };
+
+      drawer.appendChild(inner);
+      item.appendChild(trigger);
+      item.appendChild(drawer);
+      track.appendChild(item);
+      itemEls.push(item);
+    });
+
+    function updatePreview(sectionLabel, subLabel) {
+      if (!sectionLabel) {
+        previewCrumb.textContent = 'Resting State';
+        previewTitle.textContent = 'Select a Section';
+        previewHint.innerHTML = 'Click <strong>Overview</strong>, <strong>Canvass</strong>, <strong>Finance</strong>, <strong>Operations</strong>, or <strong>Users</strong> to unleash the symbiote capsule.';
+        return;
+      }
+      previewCrumb.textContent = `${sectionLabel} / ${subLabel}`;
+      previewTitle.textContent = subLabel;
+      previewHint.textContent = `Viewing ${subLabel} inside the ${sectionLabel} workspace. Click another icon on the rail to migrate the symbiote.`;
+    }
+
+    // ---- Symbiote Canvas Physics Engine ----
+    const PAD = 36;
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let cw = 0, ch = 0;
+
+    function resizeCanvas() {
+      const rect = shell.getBoundingClientRect();
+      cw = rect.width + PAD * 2;
+      ch = rect.height + PAD * 2;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      canvas.style.width = `${cw}px`;
+      canvas.style.height = `${ch}px`;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getItemBox(idx) {
+      const shellRect = shell.getBoundingClientRect();
+      const r = itemEls[idx].getBoundingClientRect();
+      return {
+        x0: r.left - shellRect.left,
+        x1: r.right - shellRect.left,
+        y0: r.top - shellRect.top,
+        y1: r.bottom - shellRect.top,
+        cx: (r.left + r.right) / 2 - shellRect.left,
+        cy: (r.top + r.bottom) / 2 - shellRect.top,
+        h: r.height
+      };
+    }
+
+    // Transition states:
+    // mode: 'idle' | 'erupt' | 'migrate' | 'retract'
+    let sim = {
+      mode: 'idle',
+      t0: 0,
+      fromBox: null,
+      toIdx: -1
+    };
+
+    function handlePrimaryClick(idx) {
+      const now = performance.now();
+
+      if (activeIndex === idx) {
+        // Collapse back to plain resting navbar
+        sim = {
+          mode: 'retract',
+          t0: now,
+          fromBox: getItemBox(idx),
+          toIdx: -1
+        };
+        activeIndex = -1;
+        syncClasses();
+        updatePreview(null, null);
+        return;
+      }
+
+      const prevIndex = activeIndex;
+      const prevBox = prevIndex >= 0 ? getItemBox(prevIndex) : getItemBox(idx);
+      const wasActive = prevIndex >= 0;
+      const isAdjacent = wasActive && Math.abs(idx - prevIndex) === 1;
+
+      activeIndex = idx;
+      syncClasses();
+      updatePreview(NAV_DATA[idx].label, selectedSubs[NAV_DATA[idx].id]);
+
+      sim = {
+        mode: !wasActive ? 'erupt' : (isAdjacent ? 'migrate' : 'jump'),
+        t0: now,
+        fromBox: prevBox,
+        toIdx: idx
+      };
+    }
+
+    function syncClasses() {
+      const hasActive = activeIndex >= 0;
+      track.classList.toggle('has-active', hasActive);
+
+      itemEls.forEach((el, i) => {
+        el.classList.toggle('is-active', i === activeIndex);
+        el.classList.toggle('is-shrunk', hasActive && i !== activeIndex);
+        if (i === activeIndex && el._positionSubPill) {
+          requestAnimationFrame(() => el._positionSubPill());
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeIndex >= 0) {
+        handlePrimaryClick(activeIndex);
+      }
+    });
+
+    // Drawing primitives (white = goo mass, dark grey inside = raised veins for bump map)
+    function drawCircle(x, y, r) {
+      if (r <= 0.25) return;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPill(x0, x1, cy, hh) {
+      if (hh <= 0.5) return;
+      const left = Math.min(x0, x1);
+      const right = Math.max(x0, x1);
+      const w = Math.max(hh * 2, right - left);
+      const cx = (left + right) / 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, cy - hh, w, hh * 2, hh);
+      ctx.fill();
+    }
+
+    function drawTendril(x0, y0, x1, y1, bulge, w0, w1, reach, t, seed) {
+      if (reach <= 0.01) return;
+      const c1x = x0 + (x1 - x0) * 0.32;
+      const c1y = y0 + bulge;
+      const c2x = x0 + (x1 - x0) * 0.72;
+      const c2y = y1 + bulge * 0.55;
+      const dist = Math.hypot(x1 - x0, y1 - y0) + Math.abs(bulge);
+      const steps = Math.max(8, Math.ceil((dist * reach) / 3));
+
+      let px = x0, py = y0;
+      for (let i = 0; i <= steps; i++) {
+        const s = (i / steps) * reach;
+        const u = 1 - s;
+        const x = u * u * u * x0 + 3 * u * u * s * c1x + 3 * u * s * s * c2x + s * s * s * x1;
+        const y = u * u * u * y0 + 3 * u * u * s * c1y + 3 * u * s * s * c2y + s * s * s * y1;
+        const dx = x - px, dy = y - py;
+        const dl = Math.hypot(dx, dy) || 1;
+        const wave = Math.sin(s * 11 + t * 0.012 + seed) * 4.2 * s * (1 - s * 0.5);
+        drawCircle(x - (dy / dl) * wave, y + (dx / dl) * wave, lerp(w0, w1, s) * 0.5);
+        px = x;
+        py = y;
+      }
+    }
+
+    // Living organic edge ripples & belly drip around the active capsule
+    function drawLivingCapsule(box, t, intensity = 1) {
+      const hh = (box.h * 0.5) + 2 + 1.1 * Math.sin(t * 0.0024) * intensity;
+      drawPill(box.x0, box.x1, box.cy, hh);
+
+      const span = Math.max(40, box.x1 - box.x0 - 36);
+      const count = Math.max(5, Math.floor(span / 38));
+
+      for (let i = 0; i < count; i++) {
+        const frac = (i + 0.5) / count;
+        const bx = lerp(box.x0 + 20, box.x1 - 20, frac);
+        const ph = t * 0.0025 + i * 1.8;
+        const rTop = (3.4 + 2.1 * Math.sin(ph)) * intensity;
+        const rBot = (3.4 + 2.1 * Math.cos(ph * 1.15)) * intensity;
+
+        drawCircle(bx + Math.sin(t * 0.0015 + i) * 5, box.cy - hh + 2.5 - rTop * 0.25, rTop);
+        drawCircle(bx + Math.cos(t * 0.0013 + i * 1.4) * 5, box.cy + hh - 2.5 + rBot * 0.25, rBot);
+      }
+
+      // Subtle breathing symbiote drip underneath the capsule
+      if (intensity > 0.3) {
+        const dripX = lerp(box.x0, box.x1, 0.28);
+        const sag = 0.5 + 0.5 * Math.sin(t * 0.0018);
+        drawCircle(dripX, box.cy + hh - 1, 5.5 * intensity);
+        drawCircle(dripX + 0.6, box.cy + hh + 3.5 + 3.5 * sag, (3.8 + 1.1 * sag) * intensity);
+      }
+
+      // Subtle internal pulsing veins (darker grey feeds the SVG specular relief map)
+      if (intensity > 0.4) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(box.x0, box.cy - hh, box.x1 - box.x0, hh * 2, hh);
+        ctx.clip();
+        ctx.lineCap = 'round';
+
+        for (let v = 0; v < 4; v++) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 0.004 + v * 1.7);
+          const tVal = intensity * (0.4 + 0.6 * pulse);
+          const r = Math.round(lerp(255, 45, tVal));
+          const g = Math.round(lerp(255, 25, tVal));
+          const b = Math.round(lerp(255, 0, tVal));
+          ctx.strokeStyle = `rgb(${r},${g},${b})`;
+          ctx.lineWidth = 2.2;
+          const vx0 = lerp(box.x0 + 18, box.x1 - 18, v / 4);
+          const vx1 = lerp(box.x0 + 18, box.x1 - 18, (v + 1.2) / 4);
+          ctx.beginPath();
+          ctx.moveTo(vx0, box.cy - 10 + (v % 2) * 20);
+          ctx.quadraticCurveTo(
+            (vx0 + vx1) * 0.5,
+            box.cy + Math.sin(t * 0.002 + v) * 14,
+            vx1,
+            box.cy + 8 - (v % 2) * 16
+          );
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.fillStyle = '#fff';
+      }
+    }
+
+    function renderLoop(t) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr, 0, 0, dpr, PAD * dpr, PAD * dpr);
+      ctx.fillStyle = '#fff';
+
+      if (sim.mode === 'erupt' && activeIndex >= 0) {
+        const elapsed = t - sim.t0;
+        const p = easeOutCubic(clamp(elapsed / 520));
+        const box = getItemBox(activeIndex);
+
+        drawLivingCapsule(box, t, p);
+
+        // Radial symbiote spurts & reaching tendrils as it engulfs the expanding sub-navbar
+        const burst = Math.sin(Math.PI * clamp(elapsed / 460));
+        if (burst > 0.01) {
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + 0.35;
+            const dist = 18 + 26 * burst;
+            drawCircle(
+              sim.fromBox.cx + Math.cos(ang) * dist,
+              box.cy + Math.sin(ang) * dist * 0.55,
+              5.5 * burst
+            );
+          }
+          // Tendrils racing to the right edge of the expanding sub-navbar
+          drawTendril(sim.fromBox.cx, box.cy - 8, box.x1 - 14, box.cy - 14, -18, 12, 4, p, t, 1.1);
+          drawTendril(sim.fromBox.cx, box.cy + 8, box.x1 - 14, box.cy + 14, 18, 12, 4, p, t, 2.7);
+        }
+
+        if (elapsed >= 560) sim.mode = 'active';
+
+      } else if (sim.mode === 'jump' && activeIndex >= 0) {
+        // Non-adjacent switch: retract previous capsule in place & erupt on target (no stretching across other sections)
+        const elapsed = t - sim.t0;
+        const p = easeOutCubic(clamp(elapsed / 480));
+        const targetBox = getItemBox(activeIndex);
+
+        // Old capsule shrinks cleanly in place
+        const shrink = 1 - easeOutCubic(clamp(elapsed / 300));
+        if (shrink > 0.02) {
+          const oldW = lerp(24, sim.fromBox.x1 - sim.fromBox.x0, shrink);
+          const oldH = (targetBox.h * 0.5) * shrink;
+          drawPill(sim.fromBox.cx - oldW / 2, sim.fromBox.cx + oldW / 2, sim.fromBox.cy, oldH);
+        }
+
+        // Target capsule erupts cleanly at the new section
+        drawLivingCapsule(targetBox, t, p);
+
+        const burst = Math.sin(Math.PI * clamp(elapsed / 420));
+        if (burst > 0.01) {
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + 0.35;
+            const dist = 16 + 22 * burst;
+            drawCircle(
+              targetBox.x0 + 20 + Math.cos(ang) * dist,
+              targetBox.cy + Math.sin(ang) * dist * 0.55,
+              5 * burst
+            );
+          }
+          drawTendril(targetBox.x0 + 20, targetBox.cy - 8, targetBox.x1 - 14, targetBox.cy - 14, -16, 11, 4, p, t, 1.1);
+          drawTendril(targetBox.x0 + 20, targetBox.cy + 8, targetBox.x1 - 14, targetBox.cy + 14, 16, 11, 4, p, t, 2.7);
+        }
+
+        if (elapsed >= 520) sim.mode = 'active';
+
+      } else if (sim.mode === 'migrate' && activeIndex >= 0) {
+        const elapsed = t - sim.t0;
+        const dur = 540;
+        const u = clamp(elapsed / dur);
+        const m = easeInOutCubic(u);
+        const targetBox = getItemBox(activeIndex);
+
+        // Target capsule grows in live
+        drawLivingCapsule(targetBox, t, easeOutCubic(clamp(u * 1.25)));
+
+        // Recoiling remnant on the previous tab
+        const shrink = 1 - easeOutCubic(clamp(u * 1.35));
+        if (shrink > 0.02) {
+          const oldW = lerp(34, sim.fromBox.x1 - sim.fromBox.x0, shrink);
+          const oldBox = {
+            x0: sim.fromBox.cx - oldW / 2,
+            x1: sim.fromBox.cx + oldW / 2,
+            cy: sim.fromBox.cy,
+            h: targetBox.h * (0.75 + 0.25 * shrink)
+          };
+          drawPill(oldBox.x0, oldBox.x1, oldBox.cy, oldBox.h * 0.5);
+        }
+
+        // Liquid symbiote core & 4 tendrils leaping across the navbar to the new section
+        const bridgeX = lerp(sim.fromBox.cx, targetBox.cx, m);
+        const bridgeW = lerp(64, 96, Math.sin(Math.PI * u));
+        const bridgeH = lerp(18, 11, Math.sin(Math.PI * u));
+        drawPill(bridgeX - bridgeW / 2, bridgeX + bridgeW / 2, targetBox.cy, bridgeH);
+
+        const tendrilFade = Math.sin(Math.PI * u);
+        if (tendrilFade > 0.02) {
+          const reach = easeOutCubic(clamp(u * 1.45));
+          const bulges = [-24, -10, 10, 24];
+          bulges.forEach((b, i) => {
+            drawTendril(
+              sim.fromBox.cx,
+              targetBox.cy + b * 0.25,
+              targetBox.cx,
+              targetBox.cy + b * 0.25,
+              b,
+              11 * tendrilFade,
+              7 * tendrilFade,
+              reach,
+              t,
+              i * 1.9
+            );
+          });
+        }
+
+        if (elapsed >= dur) sim.mode = 'active';
+
+      } else if (sim.mode === 'retract') {
+        const elapsed = t - sim.t0;
+        const dur = 520;
+        const u = clamp(elapsed / dur);
+        const shrink = 1 - easeOutCubic(u);
+
+        if (shrink > 0.02) {
+          const w = lerp(24, sim.fromBox.x1 - sim.fromBox.x0, shrink);
+          const hh = (sim.fromBox.h * 0.5) * shrink;
+          drawPill(sim.fromBox.cx - w / 2, sim.fromBox.cx + w / 2, sim.fromBox.cy, hh);
+        }
+
+        // Single symbiote droplet detaches and falls off the bottom rim (like symbiote.js drawOff)
+        const fall = Math.pow(u, 2.1);
+        const dropR = lerp(9, 0, Math.pow(u, 1.6));
+        const dropY = sim.fromBox.cy + fall * 58;
+        drawCircle(sim.fromBox.cx, dropY, dropR);
+        if (u < 0.55) {
+          drawTendril(
+            sim.fromBox.cx,
+            sim.fromBox.cy + 8 * shrink,
+            sim.fromBox.cx,
+            dropY,
+            0,
+            6 * (1 - u / 0.55),
+            3 * (1 - u / 0.55),
+            1,
+            t,
+            3.1
+          );
+        }
+
+        if (elapsed >= dur) sim.mode = 'idle';
+
+      } else if (sim.mode === 'active' && activeIndex >= 0) {
+        drawLivingCapsule(getItemBox(activeIndex), t, 1);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    requestAnimationFrame(renderLoop);
+
+    // Keep Symbiote canvas synced on container resize
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => resizeCanvas()).observe(shell);
+    }
+
+    // ---- Direct Dark-to-Light Color Mapping Formula ----
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16)
+      ];
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return [h, s, l];
+    }
+
+    function hslToRgb(h, s, l) {
+      if (s === 0) {
+        const v = Math.round(l * 255);
+        return [v, v, v];
+      }
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      return [
+        Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+        Math.round(hue2rgb(p, q, h) * 255),
+        Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+      ];
+    }
+
+    // Mathematical luminance-inversion formula mapping dark-mode colors -> crisp light-mode equivalents
+    function mapDarkToLight(hex, alpha = null) {
+      const [r, g, b] = hexToRgb(hex);
+      const [h, s, l] = rgbToHsl(r, g, b);
+
+      let lOut, sOut;
+      if (l < 0.35) {
+        // Dark backgrounds -> crisp porcelain / alabaster surfaces
+        lOut = Math.min(0.985, 0.985 - l * 0.42);
+        sOut = s * 0.32;
+      } else if (l > 0.58) {
+        // Light text -> deep slate ink
+        lOut = Math.max(0.10, 0.96 - l * 0.88);
+        sOut = Math.min(1, s * 1.12);
+      } else {
+        // Mid/accent tones (gold/amber) -> deeper rich contrast on light
+        lOut = Math.max(0.36, l * 0.74);
+        sOut = Math.min(1, s * 1.06);
+      }
+
+      const [lr, lg, lb] = hslToRgb(h, sOut, lOut);
+      return alpha !== null ? `rgba(${lr}, ${lg}, ${lb}, ${alpha})` : `rgb(${lr}, ${lg}, ${lb})`;
+    }
+
+    const DARK_TOKENS = {
+      '--bg-top': ['#161821', null],
+      '--bg-mid': ['#0b0c10', null],
+      '--bg-bot': ['#060608', null],
+      '--nav-shadow': ['#000000', 0.82],
+      '--card-bg': ['#121319', 0.72],
+      '--card-border': ['#ffffff', 0.07],
+      '--shrunk-bg': ['#ffffff', 0.04],
+      '--shrunk-border': ['#ffffff', 0.07],
+      '--text-muted': ['#9aa0ac', null],
+      '--text-bright': ['#f3f4f6', null],
+      '--gold-glow': ['#fbbf24', null],
+      '--gold-amber': ['#f59e0b', null]
+    };
+
+    function applyTheme(isLight) {
+      const root = document.documentElement;
+      for (const [prop, [hex, alpha]] of Object.entries(DARK_TOKENS)) {
+        if (!isLight) {
+          if (alpha !== null) {
+            const [r, g, b] = hexToRgb(hex);
+            root.style.setProperty(prop, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+          } else {
+            root.style.setProperty(prop, hex);
+          }
+        } else {
+          if (hex.toLowerCase() === '#ffffff') {
+            root.style.setProperty(prop, `rgba(15, 23, 42, ${(alpha * 1.35).toFixed(3)})`);
+          } else if (hex.toLowerCase() === '#000000') {
+            root.style.setProperty(prop, `rgba(15, 23, 42, ${(alpha * 0.16).toFixed(3)})`);
+          } else if (prop === '--card-bg') {
+            root.style.setProperty(prop, 'rgba(255, 255, 255, 0.84)');
+          } else {
+            root.style.setProperty(prop, mapDarkToLight(hex, alpha));
+          }
+        }
+      }
+    }
+
+    // Instantly & continuously coordinate navbar container, text, and background shapes with DotMatrix toggle (0 -> 1)
+    function syncNavbarContainerColor(p) {
+      const root = document.documentElement;
+      const mNav = dmSmooth(clamp(p / 0.90));
+      const duskNav = Math.pow(Math.sin(Math.PI * clamp(p)), 1.1);
+
+      // Blend obsidian [20, 21, 26] -> porcelain [252, 253, 255] via mNav, with immediate middle dusk gray [72, 70, 86]
+      let bg = dmMix([20, 21, 26], [252, 253, 255], mNav);
+      bg = dmMix(bg, [74, 72, 88], duskNav * 0.85);
+      root.style.setProperty('--nav-bg', `rgba(${bg[0] | 0}, ${bg[1] | 0}, ${bg[2] | 0}, 0.90)`);
+
+      const borderCol = dmMix([255, 255, 255], [15, 23, 42], mNav);
+      const borderAlpha = lerp(0.08, 0.12, mNav) + duskNav * 0.08;
+      root.style.setProperty('--nav-border', `rgba(${borderCol[0] | 0}, ${borderCol[1] | 0}, ${borderCol[2] | 0}, ${borderAlpha.toFixed(3)})`);
+
+      // Theme-responsive navbar text & background art shapes
+      const txtBright = dmMix([243, 244, 246], [15, 23, 42], mNav);
+      const txtMuted = dmMix([154, 160, 172], [71, 85, 105], mNav);
+      root.style.setProperty('--text-bright', `rgb(${txtBright[0] | 0}, ${txtBright[1] | 0}, ${txtBright[2] | 0})`);
+      root.style.setProperty('--text-muted', `rgb(${txtMuted[0] | 0}, ${txtMuted[1] | 0}, ${txtMuted[2] | 0})`);
+
+      const artRingCol = dmMix([255, 255, 255], [15, 23, 42], mNav);
+      root.style.setProperty('--art-ring', `rgba(${artRingCol[0] | 0}, ${artRingCol[1] | 0}, ${artRingCol[2] | 0}, ${lerp(0.07, 0.09, mNav).toFixed(3)})`);
+
+      const artDiaCol = dmMix([217, 183, 99], [180, 120, 12], mNav);
+      root.style.setProperty('--art-diamond', `rgba(${artDiaCol[0] | 0}, ${artDiaCol[1] | 0}, ${artDiaCol[2] | 0}, ${lerp(0.22, 0.28, mNav).toFixed(3)})`);
+
+      const artSparkCol = dmMix([255, 244, 200], [217, 119, 6], mNav);
+      root.style.setProperty('--art-spark', `rgba(${artSparkCol[0] | 0}, ${artSparkCol[1] | 0}, ${artSparkCol[2] | 0}, 0.90)`);
+
+      root.style.setProperty('--art-glow', `rgba(245, 158, 11, ${lerp(0.09, 0.12, mNav).toFixed(3)})`);
+    }
+
+    // ---- Dot Matrix Web Component (with midpoint hook for radial page transition) ----
+    class ToggleBase extends HTMLElement {
+      static W = 360;
+      static H = 220;
+      static observedAttributes = ['checked'];
+
+      constructor() {
+        super();
+        this.root = this.attachShadow({ mode: 'open' });
+        this.scale = 1;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this._raf = 0;
+        this._last = 0;
+      }
+
+      template() { return ''; }
+      render(_on, _instant) {}
+      tick(_t, _dt) {}
+      onResize() {}
+
+      connectedCallback() {
+        if (!this._built) {
+          const { W, H } = this.constructor;
+          this.root.innerHTML = `
+            <style>
+              :host { display: block; position: relative; overflow: hidden; contain: content; -webkit-tap-highlight-color: transparent; }
+              .tg-stage { position: absolute; left: 50%; top: 50%; width: ${W}px; height: ${H}px;
+                transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: 50% 50%; }
+              [data-hit] { cursor: pointer; }
+            </style>
+            <div class="tg-stage">${this.template()}</div>`;
+          this.stage = this.root.querySelector('.tg-stage');
+          this.root.addEventListener('click', (e) => {
+            if (e.composedPath().some((n) => n instanceof Element && n.hasAttribute('data-hit'))) this.toggle();
+          });
+          this._built = true;
+          this.setup?.();
+          this.render(this.checked, true);
+        }
+        this._ro = new ResizeObserver(() => this._fit());
+        this._ro.observe(this);
+        this._fit();
+        const loop = (t) => {
+          const dt = this._last ? Math.min(t - this._last, 64) : 16;
+          this._last = t;
+          this.tick(t, dt);
+          this._raf = requestAnimationFrame(loop);
+        };
+        this._raf = requestAnimationFrame(loop);
+      }
+
+      disconnectedCallback() {
+        cancelAnimationFrame(this._raf);
+        this._ro?.disconnect();
+        this._last = 0;
+      }
+
+      _fit() {
+        const { W, H } = this.constructor;
+        const r = this.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        this.scale = Math.min(r.width / W, r.height / H) * (parseFloat(this.getAttribute('fill')) || 0.82);
+        this.style.setProperty('--s', this.scale);
+        this.onResize();
+      }
+
+      get checked() { return this.hasAttribute('checked'); }
+      set checked(v) { this.toggleAttribute('checked', !!v); }
+
+      attributeChangedCallback(name, oldV, newV) {
+        if (name === 'checked' && this._built && (oldV === null) !== (newV === null)) {
+          this.render(this.checked, false);
+          this.dispatchEvent(new CustomEvent('change', { detail: { checked: this.checked }, bubbles: true }));
+        }
+      }
+
+      toggle() { this.checked = !this.checked; }
+      $(sel) { return this.root.querySelector(sel); }
+
+      sizeCanvas(cv, w, h) {
+        const k = this.scale * this.dpr;
+        cv.width = Math.max(1, Math.round(w * k));
+        cv.height = Math.max(1, Math.round(h * k));
+        cv.style.width = w + 'px';
+        cv.style.height = h + 'px';
+        const c = cv.getContext('2d');
+        c.setTransform(k, 0, 0, k, 0, 0);
+        return c;
+      }
+    }
+
+    const dmEase = {
+      inOutCubic: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+    };
+    const DM_TW = 300, DM_TH = 130, DM_TX = 30, DM_TY = 45;
+    const DM_K = 112, DM_KPAD = 9, DM_TRAVEL = DM_TW - DM_KPAD * 2 - DM_K;
+    const DM_PITCH = 4.9, DM_GRID = 13, DM_ORG = DM_K / 2 - ((DM_GRID - 1) / 2) * DM_PITCH;
+    const DM_DUR = 1700, DM_P1 = 0.2, DM_P2 = 0.72;
+    const dmH = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const dmMix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const dmRgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+    const dmSmooth = (x) => x * x * (3 - 2 * x);
+    const dmDot = (gx, gy, s = 1) => ({ x: DM_ORG + gx * DM_PITCH, y: DM_ORG + gy * DM_PITCH, s });
+
+    function moonDots() {
+      const out = [];
+      for (let gy = 0; gy < DM_GRID; gy++) for (let gx = 0; gx < DM_GRID; gx++) {
+        const inC = (gx - 5.4) ** 2 + (gy - 6.6) ** 2 <= 5.2 ** 2;
+        const cut = (gx - 8.3) ** 2 + (gy - 4.5) ** 2 <= 4.5 ** 2;
+        if (inC && !cut) out.push(dmDot(gx, gy));
+      }
+      out.push(dmDot(10, 2, 1), dmDot(10, 1, 0.8), dmDot(10, 3, 0.8), dmDot(9, 2, 0.8), dmDot(11, 2, 0.8),
+        dmDot(10, 0, 0.55), dmDot(10, 4, 0.55), dmDot(8, 2, 0.55), dmDot(12, 2, 0.55), dmDot(12, 6, 0.6));
+      return out;
+    }
+
+    function horizonDots() {
+      const out = [];
+      for (let gy = 0; gy < DM_GRID; gy++) for (let gx = 0; gx < DM_GRID; gx++) {
+        if (gy <= 8 && (gx - 6) ** 2 + (gy - 8.7) ** 2 <= 4.5 ** 2) out.push(dmDot(gx, gy, 1.12));
+      }
+      for (const a of [-150, -120, -90, -60, -30]) {
+        const r = (a * Math.PI) / 180;
+        for (const d of [5.8, 6.9]) out.push(dmDot(6 + Math.cos(r) * d, 8.7 + Math.sin(r) * d, d > 6 ? 0.72 : 0.88));
+      }
+      for (let gx = 0; gx <= 12; gx++) out.push(dmDot(gx, 9.4, 0.75));
+      for (let gx = 3; gx <= 9; gx++) out.push(dmDot(gx, 10.5, 0.62));
+      for (let gx = 4; gx <= 8; gx += 1) out.push(dmDot(gx, 11.5, 0.5));
+      for (let gx = 5; gx <= 7; gx++) out.push(dmDot(gx, 12.4, 0.42));
+      return out;
+    }
+
+    function sunDots() {
+      const out = [];
+      for (let gy = 5; gy <= 7; gy++) for (let gx = 5; gx <= 7; gx++) out.push(dmDot(gx, gy, 1.2));
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const d of [3, 4, 5]) out.push(dmDot(6 + dx * d, 6 + dy * d, d === 5 ? 0.9 : 1.1));
+      for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) for (const d of [3, 4]) out.push(dmDot(6 + dx * d, 6 + dy * d, d === 4 ? 0.9 : 1.1));
+      return out;
+    }
+
+    class DotMatrix extends ToggleBase {
+      template() {
+        return `
+<style>
+  .sg { position: absolute; left: 15px; top: 30px; width: 330px; height: 160px; border-radius: 80px; }
+  .bz, .bzn, .bzd { position: absolute; inset: 0; border-radius: 80px; }
+  .bz { box-shadow: 0 26px 44px -20px rgba(0,0,0,var(--sh,.6)), 0 8px 16px -8px rgba(0,0,0,var(--sh,.4)); }
+  .bzn { background: linear-gradient(180deg, #2c2c32, #1a1a1e 60%, #141417);
+    box-shadow: inset 0 2px 1px rgba(255,255,255,.14), inset 0 -4px 8px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.04); }
+  .bzd { background: linear-gradient(180deg, #ffffff, #f1f2f5 55%, #e4e6ea);
+    box-shadow: inset 0 2px 1px rgba(255,255,255,.95), inset 0 -4px 8px rgba(0,0,0,.08), 0 26px 44px -20px rgba(40,44,70,.32); }
+  .trk { position: absolute; left: ${DM_TX}px; top: ${DM_TY}px; width: ${DM_TW}px; height: ${DM_TH}px; border-radius: 65px; }
+  .tn, .td, .lip { position: absolute; inset: 0; border-radius: inherit; }
+  .lip { pointer-events: none; box-shadow: inset 0 6px 9px rgba(0,0,0,.38), inset 0 -2px 3px rgba(255,255,255,.16), inset 0 0 0 1.5px rgba(0,0,0,.28); opacity: var(--lip, 1); }
+  .tn { background: linear-gradient(180deg, #040405, #111113);
+    box-shadow: inset 0 7px 14px rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.07), 0 1px 0 rgba(255,255,255,.05), 0 0 0 1px rgba(0,0,0,.55); }
+  .td { background: linear-gradient(180deg, #dcdee3, #eceef1);
+    box-shadow: inset 0 7px 14px rgba(20,24,40,.16), inset 0 -2px 1px rgba(255,255,255,.95), 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(0,0,0,.03); }
+  .bl { position: absolute; width: 170px; height: 64px; border-radius: 50%; filter: blur(16px); pointer-events: none; }
+  .bn { background: radial-gradient(closest-side, rgba(130,150,255,.8), rgba(110,130,255,0)); mix-blend-mode: screen; }
+  .bd { background: radial-gradient(closest-side, rgba(255,166,60,.62), rgba(255,150,40,0)); }
+  .knob { position: absolute; left: 0; top: ${DM_TY + DM_KPAD}px; width: ${DM_K}px; height: ${DM_K}px; border-radius: 50%; will-change: transform; }
+  .kn, .kd, .km, .rn, .rd, .rm { position: absolute; inset: 0; border-radius: inherit; }
+  .kn { background: linear-gradient(155deg, #5c5c64 0%, #3a3a41 42%, #232328 100%);
+    box-shadow: 0 12px 24px -6px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.24), inset 0 0 0 1px rgba(255,255,255,.07); }
+  .kn::after { content: ''; position: absolute; inset: 1px; border-radius: 50%;
+    background: radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.14), rgba(255,255,255,0) 60%); }
+  .kd { background: linear-gradient(155deg, #ffffff 0%, #f7f8fa 50%, #e6e8ec 100%);
+    box-shadow: 0 14px 24px -8px rgba(50,54,80,.34), 0 3px 6px -2px rgba(50,54,80,.2), inset 0 1px 0 #fff, inset 0 -3px 4px rgba(0,0,0,.05); }
+  .rn { box-shadow: inset 1.5px -2px 0 0 rgba(228,234,255,.96), inset 2px -8px 10px -6px rgba(140,160,255,.95),
+      -2px 7px 20px -4px rgba(120,145,255,.95), -1px 2px 5px -1px rgba(190,205,255,.9); }
+  .rd { box-shadow: inset -1.5px 2px 0 0 rgba(255,246,222,.96), inset -2px 8px 10px -6px rgba(255,168,58,.92),
+      2px -7px 20px -4px rgba(255,158,48,.75), 1px -2px 5px -1px rgba(255,200,120,.85); }
+  .bzm { position: absolute; inset: 0; border-radius: 80px; opacity: 0;
+    background: linear-gradient(180deg, #5e566f, #463f56 55%, #362f45);
+    box-shadow: inset 0 2px 1px rgba(255,230,240,.35), inset 0 -4px 8px rgba(20,10,40,.4), inset 0 0 0 1px rgba(255,255,255,.05); }
+  .tm { position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+    background: linear-gradient(180deg, #1d1828, #2f2740 70%, #3a2f4a);
+    box-shadow: inset 0 7px 14px rgba(8,4,20,.75), inset 0 -1px 0 rgba(255,200,220,.12); }
+  .km { opacity: 0; background: linear-gradient(155deg, #8c82a0 0%, #675e7c 45%, #463f58 100%);
+    box-shadow: 0 13px 24px -7px rgba(20,10,40,.6), inset 0 1px 0 rgba(255,235,245,.4), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .km::after { content: ''; position: absolute; inset: 1px; border-radius: 50%;
+    background: radial-gradient(120% 80% at 30% 10%, rgba(255,220,235,.22), rgba(255,255,255,0) 60%); }
+  .rm { opacity: 0; box-shadow: inset 1.5px -2px 0 0 rgba(236,200,255,.9), inset 2px -8px 10px -6px rgba(176,120,255,.9),
+      inset -1.5px 2px 0 0 rgba(255,214,190,.85), inset -2px 8px 10px -6px rgba(255,130,120,.75),
+      -2px 7px 20px -4px rgba(170,110,255,.85), 2px -7px 20px -4px rgba(255,120,110,.6); }
+  .bm { background: radial-gradient(closest-side, rgba(255,120,150,.55), rgba(170,100,255,0)); mix-blend-mode: screen; opacity: 0; }
+  canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+</style>
+<div class="sg" data-hit><div class="bz"></div><div class="bzn"></div><div class="bzd"></div><div class="bzm"></div></div>
+<div class="trk" data-hit><div class="tn"></div><div class="td"></div><div class="tm"></div><div class="lip"></div></div>
+<div class="bl bn"></div><div class="bl bd"></div><div class="bl bm"></div>
+<div class="knob" data-hit><div class="kn"></div><div class="kd"></div><div class="km"></div><div class="rn"></div><div class="rd"></div><div class="rm"></div><canvas></canvas></div>`;
+      }
+
+      setup() {
+        const ang = (d) => Math.atan2(d.y - DM_K / 2, d.x - DM_K / 2);
+        const sets = [moonDots(), horizonDots(), sunDots()].map((a) => a.sort((u, v) => ang(u) - ang(v)));
+        const N = Math.max(...sets.map((a) => a.length));
+        const seen = sets.map(() => new Set());
+        this.parts = Array.from({ length: N }, (_, i) => {
+          const pts = sets.map((set, k) => {
+            const j = Math.floor((i * set.length) / N);
+            const dup = seen[k].has(j); seen[k].add(j);
+            return { ...set[j], dup };
+          });
+          const a = pts[0], dx = a.x - DM_K / 2, dy = a.y - DM_K / 2, len = Math.hypot(dx, dy) || 1;
+          return { pts, bx: dx / len, by: dy / len, amp: 9 + ((i * 37) % 13), sw: 0.9 + ((i * 53) % 7) / 10,
+            delay: ((i * 29) % 17) / 17 * 0.18 };
+        });
+        this.cv = this.$('canvas');
+        this.knob = this.$('.knob');
+        const q = (c) => this.$(c);
+        this.L = { bzn: q('.bzn'), bzd: q('.bzd'), bzm: q('.bzm'), lip: q('.lip'), tn: q('.tn'), td: q('.td'), tm: q('.tm'),
+          kn: q('.kn'), kd: q('.kd'), km: q('.km'), rn: q('.rn'), rd: q('.rd'), rm: q('.rm'), bn: q('.bn'), bd: q('.bd'), bm: q('.bm') };
+        this.p = this.checked ? 1 : 0;
+        this._k = '';
+      }
+
+      posOf(p) {
+        if (p < DM_P1) return 0.47 * dmEase.inOutCubic(p / DM_P1);
+        if (p < DM_P2) return 0.47 + 0.06 * ((p - DM_P1) / (DM_P2 - DM_P1));
+        return 0.53 + 0.47 * dmEase.inOutCubic((p - DM_P2) / (1 - DM_P2));
+      }
+
+      onResize() { this.ctx = this.sizeCanvas(this.cv, DM_K, DM_K); this.ctx.lineJoin = 'round'; }
+      render(on, instant) { if (instant) this.p = on ? 1 : 0; }
+
+      tick(t, dt) {
+        const target = this.checked ? 1 : 0;
+        const prevP = this.p;
+        if (this.p !== target) this.p = target > this.p ? Math.min(target, this.p + dt / DM_DUR) : Math.max(target, this.p - dt / DM_DUR);
+        const p = this.p;
+
+        // Fire radial theme transition in BOTH directions right at the center dusk horizon!
+        if (target === 1 && prevP < 0.48 && p >= 0.48) {
+          this.dispatchEvent(new CustomEvent('midpoint', { detail: { isLight: true }, bubbles: true }));
+        } else if (target === 0 && prevP > 0.52 && p <= 0.52) {
+          this.dispatchEvent(new CustomEvent('midpoint', { detail: { isLight: false }, bubbles: true }));
+        }
+
+        this.q1 = clamp((p - 0.03) / 0.3);
+        this.q2 = clamp((p - 0.62) / 0.33);
+        const x = this.posOf(p) * DM_TRAVEL;
+        const kx = DM_TX + DM_KPAD + x;
+        this.knob.style.transform = `translateX(${kx}px)`;
+        this.L.bn.style.transform = `translate(${kx + DM_K / 2 - 85 - 10}px, ${DM_TY + DM_KPAD + DM_K - 30}px)`;
+        this.L.bd.style.transform = `translate(${kx + DM_K / 2 - 85 + 10}px, ${DM_TY + DM_KPAD - 34}px)`;
+        this.L.bm.style.transform = `translate(${kx + DM_K / 2 - 85}px, ${DM_TY + DM_KPAD + DM_K / 2 - 32}px) scale(1.35, 1.6)`;
+        if (p !== prevP || this._k === '') {
+          syncNavbarContainerColor(p);
+        }
+
+        const m = dmSmooth(clamp((p - 0.3) / 0.4));
+        const dusk = Math.pow(Math.sin(Math.PI * clamp((p - 0.06) / 0.88)), 1.4);
+        const key = m.toFixed(3) + dusk.toFixed(3);
+        if (key !== this._k) {
+          this._k = key;
+          const L = this.L, nd = 1 - dusk;
+          L.bzn.style.opacity = L.tn.style.opacity = L.kn.style.opacity = (1 - m).toFixed(3);
+          L.bzd.style.opacity = L.td.style.opacity = L.kd.style.opacity = m.toFixed(3);
+          L.rn.style.opacity = L.bn.style.opacity = ((1 - m) * nd).toFixed(3);
+          L.rd.style.opacity = L.bd.style.opacity = (m * nd).toFixed(3);
+          L.bzm.style.opacity = L.tm.style.opacity = L.km.style.opacity = L.rm.style.opacity = dusk.toFixed(3);
+          L.bm.style.opacity = (dusk * 0.9).toFixed(3);
+          L.lip.style.setProperty('--lip', lerp(lerp(1, 0.45, m), 0.85, dusk).toFixed(3));
+          let c0 = dmMix(dmH('#2a2a2f'), dmH('#fdfdfe'), m), c1 = dmMix(dmH('#09090a'), dmH('#e3e5e9'), m);
+          c0 = dmMix(c0, dmH('#6a5b78'), dusk * 0.92); c1 = dmMix(c1, dmH('#231c30'), dusk * 0.92);
+          this.style.background = `radial-gradient(90% 90% at 50% 46%, ${dmRgb(c0)}, ${dmRgb(c1)})`;
+        }
+        if (this.ctx) this.draw(t);
+      }
+
+      draw(t) {
+        const c = this.ctx;
+        c.clearRect(0, 0, DM_K, DM_K);
+        const C = DM_K / 2;
+        const night = [242, 245, 255], warm = [255, 214, 170], day = [30, 30, 36];
+        const second = this.q2 > 0;
+        const gq = second ? this.q2 : this.q1;
+        for (const p of this.parts) {
+          const A = second ? p.pts[1] : p.pts[0], B = second ? p.pts[2] : p.pts[1];
+          const q = clamp((gq - p.delay) / (1 - 0.18));
+          const e = dmEase.inOutCubic(q);
+          const loose = Math.sin(Math.PI * q);
+          let rx = lerp(A.x, B.x, e) - C, ry = lerp(A.y, B.y, e) - C;
+          const th = p.sw * loose * (second ? -1.4 : 1.4);
+          const cs = Math.cos(th), sn = Math.sin(th);
+          [rx, ry] = [rx * cs - ry * sn, rx * sn + ry * cs];
+          const burst = p.amp * Math.pow(loose, 0.6);
+          const x = C + rx + p.bx * burst + Math.sin(t * 0.004 + p.amp) * loose * 1.5;
+          const y = C + ry + p.by * burst + Math.cos(t * 0.0035 + p.sw * 9) * loose * 1.5;
+          const ct = dmSmooth(clamp((q - 0.35) / 0.3));
+          const col = second ? dmMix(warm, day, ct) : dmMix(night, warm, ct);
+          const s = lerp(A.s, B.s, e) * lerp(1, 0.6, loose);
+          const va = A.dup ? 0 : 1, vb = B.dup ? 0 : 1;
+          let alpha = lerp(va, vb, dmSmooth(clamp((q - 0.25) / 0.6)));
+          if (!second && q >= 1 && B.y > DM_ORG + 10 * DM_PITCH) alpha *= 0.55 + 0.45 * Math.sin(t * 0.006 + B.x * 0.35);
+          if (!second && this.q1 < 0.02 && A.s < 0.7) alpha *= 0.75 + 0.25 * Math.sin(t * 0.003 + p.amp);
+          if (alpha <= 0.01) continue;
+          const size = 3.5 * s;
+          const glowCol = second ? [255, 190, 140] : dmMix([200, 215, 255], [255, 170, 130], ct);
+          const glow = second ? 1 - ct : 1;
+          c.shadowColor = `rgba(${glowCol[0] | 0},${glowCol[1] | 0},${glowCol[2] | 0},${0.85 * glow})`;
+          c.shadowBlur = 6 * glow * this.scale * this.dpr;
+          if (second && ct > 0.5) {
+            c.shadowBlur = 0;
+            c.fillStyle = `rgba(255,255,255,${0.9 * alpha * (ct - 0.5) * 2})`;
+            c.beginPath(); c.roundRect(x - size / 2, y - size / 2 + 0.7, size, size, size * 0.3); c.fill();
+          }
+          c.fillStyle = dmRgb(col, alpha);
+          c.beginPath();
+          c.roundRect(x - size / 2, y - size / 2, size, size, size * lerp(0.28, 0.5, loose));
+          c.fill();
+        }
+        c.shadowBlur = 0;
+      }
+    }
+
+    customElements.define('tg-dotmatrix', DotMatrix);
+
+    // ---- Radial Circle Theme Reveal Triggered at DotMatrix Center ----
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('midpoint', (e) => {
+      const isLight = e.detail.isLight;
+      const rect = themeToggle.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxRadius = Math.hypot(
+        Math.max(cx, window.innerWidth - cx),
+        Math.max(cy, window.innerHeight - cy)
+      );
+
+      if (document.startViewTransition) {
+        const transition = document.startViewTransition(() => {
+          applyTheme(isLight);
+        });
+        transition.ready.then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [
+                `circle(0px at ${cx}px ${cy}px)`,
+                `circle(${maxRadius}px at ${cx}px ${cy}px)`
+              ]
+            },
+            {
+              duration: 780,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)'
+            }
+          );
+        });
+      } else {
+        applyTheme(isLight);
+      }
+    });
+  </script>
+</body>
+</html>
