@@ -15,7 +15,7 @@ import {
   Tooltip as RechartsTooltip
 } from 'recharts';
 import { mockApi } from '../mockApi';
-import InvoiceDocumentModal from './InvoiceDocumentModal';
+import { QuotationModal, ProformaModal, TaxInvoiceModal } from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
 import VendorPortfolioModal from './VendorPortfolioModal';
 import RegularExpensesPanel from './RegularExpensesPanel';
@@ -1095,6 +1095,8 @@ export default function InvoicingModule({ currentUser }) {
   const [showPurchaseGraph, setShowPurchaseGraph] = useState(false);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
   const [purchaseUseGroups, setPurchaseUseGroups] = useState(false);
+  const [addGroupModalOpen, setAddGroupModalOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
   const [purchaseSuggestKey, setPurchaseSuggestKey] = useState(null);
   const [editingPurchase, setEditingPurchase] = useState(null);
   const [purchaseExpenditureTypeFilter, setPurchaseExpenditureTypeFilter] = useState('All');
@@ -1809,8 +1811,13 @@ export default function InvoicingModule({ currentUser }) {
       const due = Math.max(0, grandTotal - paid);
       const computedStatus = due === 0 ? 'Paid' : paid > 0 ? 'Part Paid' : 'Pending';
 
+      const normalizedGroups = purchaseUseGroups
+        ? purchaseFormData.groups
+        : [{ name: 'ITEMS', items: purchaseFormData.groups.flatMap(g => g.items || []) }];
+
       const payload = {
         ...purchaseFormData,
+        groups: normalizedGroups,
         amount: grandTotal,
         amount_paid: paid,
         due_amount: due,
@@ -8872,20 +8879,54 @@ export default function InvoicingModule({ currentUser }) {
         onCancel={() => setDeletingClientTarget(null)}
       />
 
-      {/* ── 7. Document Creation/Viewer Modal ─────────────────────────────────── */}
-      {docModalOpen && (
-        <InvoiceDocumentModal
-          key={`doc-modal-${docModalType}-${docModalMode}-${selectedDoc?.id || 'new'}`}
+      {/* ── 7. Separate Document Creation/Viewer Modals ──────────────────────── */}
+      {docModalOpen && (docModalType === 'quote' || docModalType === 'quotes' || docModalType === 'quotation') && (
+        <QuotationModal
+          key={`quote-modal-${docModalMode}-${selectedDoc?.id || 'new'}`}
           isOpen={docModalOpen}
           onClose={() => {
             setDocModalOpen(false);
             setSelectedDoc(null);
           }}
           documentData={selectedDoc}
-          type={
-            (docModalType === 'quote' || docModalType === 'quotes' || docModalType === 'quotation') ? 'Quotation' :
-            (docModalType === 'proforma' || docModalType === 'proforma_invoice') ? 'Proforma Invoice' : 'Tax Invoice'
-          }
+          mode={docModalMode}
+          currentUser={currentUser}
+          onSaveSuccess={() => loadAllFinancialData(true)}
+          onOpenPaymentModal={() => {
+            setDocModalOpen(false);
+            setSelectedDoc(null);
+            handleOpenPayModal(null);
+          }}
+        />
+      )}
+      {docModalOpen && (docModalType === 'proforma' || docModalType === 'proforma_invoice') && (
+        <ProformaModal
+          key={`proforma-modal-${docModalMode}-${selectedDoc?.id || 'new'}`}
+          isOpen={docModalOpen}
+          onClose={() => {
+            setDocModalOpen(false);
+            setSelectedDoc(null);
+          }}
+          documentData={selectedDoc}
+          mode={docModalMode}
+          currentUser={currentUser}
+          onSaveSuccess={() => loadAllFinancialData(true)}
+          onOpenPaymentModal={() => {
+            setDocModalOpen(false);
+            setSelectedDoc(null);
+            handleOpenPayModal(null);
+          }}
+        />
+      )}
+      {docModalOpen && docModalType !== 'quote' && docModalType !== 'quotes' && docModalType !== 'quotation' && docModalType !== 'proforma' && docModalType !== 'proforma_invoice' && (
+        <TaxInvoiceModal
+          key={`invoice-modal-${docModalMode}-${selectedDoc?.id || 'new'}`}
+          isOpen={docModalOpen}
+          onClose={() => {
+            setDocModalOpen(false);
+            setSelectedDoc(null);
+          }}
+          documentData={selectedDoc}
           mode={docModalMode}
           currentUser={currentUser}
           onSaveSuccess={() => loadAllFinancialData(true)}
@@ -9209,10 +9250,6 @@ export default function InvoicingModule({ currentUser }) {
                       Tamil Nadu, India<br />
                       <strong className="text-gray-300">GSTIN:</strong> 33AAAAA0000A1Z5 · <strong className="text-gray-300">State:</strong> 33 (TN)
                     </p>
-                  </div>
-
-                  {/* Document Meta */}
-                  <div className="text-right sm:self-start">
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500 block mb-1">
                       Document Details
                     </span>
@@ -10594,6 +10631,85 @@ export default function InvoicingModule({ currentUser }) {
         document.body
       )}
 
+      {/* ── 9.4b Add Item Group Popup ── */}
+      {addGroupModalOpen && createPortal(
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+            onClick={() => setAddGroupModalOpen(false)}
+          />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="relative w-full max-w-md bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="font-extrabold text-white text-base">Add Item Group</h3>
+              <button
+                type="button"
+                onClick={() => setAddGroupModalOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newGroupName.trim()) return;
+                setPurchaseFormData(prev => ({
+                  ...prev,
+                  groups: [
+                    ...prev.groups,
+                    {
+                      name: newGroupName.trim().toUpperCase(),
+                      items: [
+                        { description: '', hsn: '', size: '', gstRate: 5, quantity: '', unit: 'PRS', rate: '' }
+                      ]
+                    }
+                  ]
+                }));
+                setAddGroupModalOpen(false);
+                setNewGroupName('');
+              }}
+              className="space-y-4 pt-4"
+            >
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1.5">
+                  Group Name <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="e.g. WOMENS, MENS, ACCESSORIES"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 focus:border-amber-400 focus:outline-none text-sm text-white placeholder-gray-500"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddGroupModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!newGroupName.trim()}
+                  className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed text-black font-extrabold text-xs transition-colors cursor-pointer"
+                >
+                  Add Group
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>,
+        document.body
+      )}
+
       {/* ── 9.4 Add / Edit Expense Floating Modal (with Grouped Items Engine) ── */}
       {purchaseModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
@@ -10617,9 +10733,6 @@ export default function InvoicingModule({ currentUser }) {
                   <h3 className="font-extrabold text-white text-base">
                     {editingPurchase ? `Edit Expense Bill #${editingPurchase.id}` : 'Record Purchase / Expense Bill'}
                   </h3>
-                  <p className="text-xs text-gray-400">
-                    Supports categorized item groups (e.g. WOMENS &amp; MENS sections with individual sizes and rates)
-                  </p>
                 </div>
               </div>
               <button
@@ -10632,7 +10745,7 @@ export default function InvoicingModule({ currentUser }) {
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSavePurchase} className="space-y-4 overflow-y-auto flex-1 pr-1 custom-scrollbar">
+            <form id="purchase-bill-form" onSubmit={handleSavePurchase} className="space-y-4 pt-5 overflow-y-auto flex-1 pr-1 custom-scrollbar">
               
               {/* Row 1: Vendor & Invoice Number */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -10781,7 +10894,18 @@ export default function InvoicingModule({ currentUser }) {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setPurchaseUseGroups(prev => !prev)}
+                      onClick={() => {
+                        const next = !purchaseUseGroups;
+                        setPurchaseUseGroups(next);
+                        if (next) {
+                          setPurchaseFormData(prev => ({
+                            ...prev,
+                            groups: prev.groups.map((g, idx) =>
+                              (!g.name || g.name === 'ITEMS') ? { ...g, name: `GROUP ${idx + 1}` } : g
+                            )
+                          }));
+                        }
+                      }}
                       className={cn(
                         "px-2.5 py-1 rounded-xl border text-xs font-bold transition-colors cursor-pointer",
                         purchaseUseGroups
@@ -10795,21 +10919,8 @@ export default function InvoicingModule({ currentUser }) {
                       <button
                         type="button"
                         onClick={() => {
-                          const groupName = prompt('Enter new group name (e.g. WOMENS, MENS, ACCESSORIES):');
-                          if (groupName && groupName.trim()) {
-                            setPurchaseFormData(prev => ({
-                              ...prev,
-                              groups: [
-                                ...prev.groups,
-                                {
-                                  name: groupName.trim().toUpperCase(),
-                                  items: [
-                                    { description: '', hsn: '', size: '', gstRate: 5, quantity: '', unit: 'PRS', rate: '' }
-                                  ]
-                                }
-                              ]
-                            }));
-                          }
+                          setNewGroupName('');
+                          setAddGroupModalOpen(true);
                         }}
                         className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                       >
@@ -10820,16 +10931,42 @@ export default function InvoicingModule({ currentUser }) {
                   </div>
                 </div>
 
-                {purchaseFormData.groups.map((group, gIdx) => (
-                  <div key={gIdx} className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-3">
+                {(() => {
+                  const sections = purchaseUseGroups
+                    ? purchaseFormData.groups.map((g, gIdx) => ({
+                        name: g.name || `GROUP ${gIdx + 1}`,
+                        gIdx,
+                        rows: (g.items || []).map((item, iIdx) => ({ item, gIdx, iIdx }))
+                      }))
+                    : [{
+                        name: 'Items',
+                        gIdx: 0,
+                        rows: purchaseFormData.groups.flatMap((g, gIdx) =>
+                          (g.items || []).map((item, iIdx) => ({ item, gIdx, iIdx }))
+                        )
+                      }];
+
+                  return sections.map((sec, sIdx) => (
+                  <div key={`${sec.name}-${sIdx}`} className="bg-white/[0.02] border border-white/10 rounded-2xl p-3.5 space-y-3">
                     <div className="flex items-center justify-between pb-2 border-b border-white/10">
                       <div className="flex items-center gap-2">
                         {purchaseUseGroups ? (
                           <>
-                            <span className="text-xs font-black uppercase tracking-widest text-purple-300">
-                              {group.name}
-                            </span>
-                            <span className="text-[10px] text-gray-500 font-mono">Section {gIdx + 1}</span>
+                            <input
+                              type="text"
+                              value={sec.name}
+                              placeholder="GROUP NAME"
+                              onChange={(e) => {
+                                const newName = e.target.value;
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[sec.gIdx] = { ...nextGroups[sec.gIdx], name: newName };
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="bg-transparent border-b border-purple-400/30 focus:border-purple-400 text-xs font-black uppercase tracking-widest text-purple-300 focus:outline-none px-1 py-0.5 w-44"
+                            />
+                            <span className="text-[10px] text-gray-500 font-mono">Section {sIdx + 1}</span>
                           </>
                         ) : (
                           <span className="text-xs font-bold uppercase tracking-wider text-gray-300">Items</span>
@@ -10839,12 +10976,13 @@ export default function InvoicingModule({ currentUser }) {
                         <button
                           type="button"
                           onClick={() => {
+                            const targetGIdx = purchaseUseGroups ? sec.gIdx : 0;
                             setPurchaseFormData(prev => {
                               const nextGroups = [...prev.groups];
-                              nextGroups[gIdx] = {
-                                ...nextGroups[gIdx],
+                              nextGroups[targetGIdx] = {
+                                ...nextGroups[targetGIdx],
                                 items: [
-                                  ...nextGroups[gIdx].items,
+                                  ...(nextGroups[targetGIdx]?.items || []),
                                   { description: '', hsn: '', size: '', gstRate: 5, quantity: '', unit: 'PRS', rate: '' }
                                 ]
                               };
@@ -10853,7 +10991,7 @@ export default function InvoicingModule({ currentUser }) {
                           }}
                           className="px-2 py-0.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/20 text-[10px] font-bold cursor-pointer"
                         >
-                          + Add Item Row
+                          + Add Item
                         </button>
                         {purchaseUseGroups && purchaseFormData.groups.length > 1 && (
                           <button
@@ -10861,7 +10999,7 @@ export default function InvoicingModule({ currentUser }) {
                             onClick={() => {
                               setPurchaseFormData(prev => ({
                                 ...prev,
-                                groups: prev.groups.filter((_, idx) => idx !== gIdx)
+                                groups: prev.groups.filter((_, idx) => idx !== sec.gIdx)
                               }));
                             }}
                             className="p-1 rounded-lg hover:bg-rose-500/20 text-rose-400 transition-colors cursor-pointer"
@@ -10875,7 +11013,7 @@ export default function InvoicingModule({ currentUser }) {
 
                     {/* Group Items Input Grid */}
                     <div className="space-y-2">
-                      {group.items.map((item, iIdx) => {
+                      {sec.rows.map(({ item, gIdx, iIdx }) => {
                         const rowKey = `${gIdx}-${iIdx}`;
                         const matchingInv = purchaseSuggestKey === rowKey && inventoryItems.length > 0
                           ? inventoryItems.filter(inv => {
@@ -10885,7 +11023,7 @@ export default function InvoicingModule({ currentUser }) {
                           : [];
 
                         return (
-                        <div key={iIdx} className="grid grid-cols-12 gap-2 items-center bg-white/[0.01] p-2 rounded-xl border border-white/5">
+                        <div key={rowKey} className="grid grid-cols-12 gap-2 items-center bg-white/[0.01] p-2 rounded-xl border border-white/5">
                           <div className="col-span-4 relative">
                             <input
                               type="text"
@@ -10901,7 +11039,7 @@ export default function InvoicingModule({ currentUser }) {
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white placeholder-gray-600"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white placeholder-gray-500"
                               placeholder="Type item or pick from inventory..."
                             />
                             {matchingInv.length > 0 && (
@@ -10950,7 +11088,7 @@ export default function InvoicingModule({ currentUser }) {
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 font-mono text-center placeholder-gray-600"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-amber-300 font-mono text-center placeholder-gray-500"
                               placeholder="Size"
                             />
                           </div>
@@ -10967,7 +11105,7 @@ export default function InvoicingModule({ currentUser }) {
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right placeholder-gray-600"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right placeholder-gray-500"
                               placeholder="Qty"
                             />
                           </div>
@@ -10985,7 +11123,7 @@ export default function InvoicingModule({ currentUser }) {
                                   return { ...prev, groups: nextGroups };
                                 });
                               }}
-                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right placeholder-gray-600"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-xs text-white font-mono text-right placeholder-gray-500"
                               placeholder="Rate (₹)"
                             />
                           </div>
@@ -11014,9 +11152,9 @@ export default function InvoicingModule({ currentUser }) {
                               </button>
                               <button
                                 type="button"
-                                disabled={iIdx === group.items.length - 1}
+                                disabled={iIdx === (purchaseFormData.groups[gIdx]?.items.length || 0) - 1}
                                 onClick={() => {
-                                  if (iIdx === group.items.length - 1) return;
+                                  if (iIdx === (purchaseFormData.groups[gIdx]?.items.length || 0) - 1) return;
                                   setPurchaseFormData(prev => {
                                     const nextGroups = [...prev.groups];
                                     const itemsCopy = [...nextGroups[gIdx].items];
@@ -11047,7 +11185,7 @@ export default function InvoicingModule({ currentUser }) {
                                 });
                               }}
                               className="p-1 rounded-lg text-gray-400 hover:text-amber-300 hover:bg-white/5 transition cursor-pointer"
-                              title="Duplicate Item Row"
+                              title="Duplicate Item"
                             >
                               <Copy className="w-3.5 h-3.5" />
                             </button>
@@ -11055,9 +11193,9 @@ export default function InvoicingModule({ currentUser }) {
                             {/* Delete Item Button */}
                             <button
                               type="button"
-                              disabled={group.items.length <= 1}
+                              disabled={sec.rows.length <= 1}
                               onClick={() => {
-                                if (group.items.length <= 1) return;
+                                if (sec.rows.length <= 1) return;
                                 setPurchaseFormData(prev => {
                                   const nextGroups = [...prev.groups];
                                   nextGroups[gIdx].items = nextGroups[gIdx].items.filter((_, idx) => idx !== iIdx);
@@ -11076,7 +11214,8 @@ export default function InvoicingModule({ currentUser }) {
                     </div>
 
                   </div>
-                ))}
+                  ));
+                })()}
               </div>
 
               {/* Amount Paid input */}
@@ -11109,24 +11248,25 @@ export default function InvoicingModule({ currentUser }) {
                 </div>
               </div>
 
-              {/* Modal Buttons */}
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setPurchaseModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs shadow-lg shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  {editingPurchase ? 'Update Expense Bill' : 'Record Expense Bill'}
-                </button>
-              </div>
-
             </form>
+
+            {/* Pinned Modal Footer */}
+            <div className="flex items-center justify-end gap-2.5 pt-4 mt-2 border-t border-white/10 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPurchaseModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="purchase-bill-form"
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs shadow-lg shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
+              >
+                {editingPurchase ? 'Update Expense Bill' : 'Record Expense Bill'}
+              </button>
+            </div>
           </motion.div>
         </div>,
         document.body

@@ -72,6 +72,14 @@ function numberToWordsIndian(num) {
   return (parts.join(' ') + ' Rupees Only').trim();
 }
 
+const DEFAULT_TERMS_TEXT = [
+  '01 Delivery charges are additional and will be charged as per distance and logistics.',
+  '02 50% of the document value must be paid in advance before dispatch of goods.',
+  '03 The remaining 50% balance is payable at the time of delivery / before unloading.',
+  '04 Goods will be dispatched only after receipt of advance payment.',
+  '05 Any delay in payment may attract delivery hold or extra logistics charges.'
+].join('\n');
+
 export default function InvoiceDocumentModal({
   isOpen,
   onClose,
@@ -90,7 +98,7 @@ export default function InvoiceDocumentModal({
 
   // Document Type State (Allow user to toggle or verify)
   const initialNormalized = String(type || '').trim().toLowerCase();
-  const initialCategory = initialNormalized.includes('quote') ? 'quote' :
+  const initialCategory = initialNormalized.includes('quot') ? 'quote' :
     initialNormalized.includes('proforma') ? 'proforma' : 'invoice';
 
   const [docCategory, setDocCategory] = useState(initialCategory); // 'quote' | 'proforma' | 'invoice'
@@ -123,6 +131,9 @@ export default function InvoiceDocumentModal({
   const [deliveryCharges, setDeliveryCharges] = useState('');
   const [discountAmount, setDiscountAmount] = useState('');
   const [useGroups, setUseGroups] = useState(false);
+  const [addGroupModalOpen, setAddGroupModalOpen] = useState(false);
+  const [newGroupName, setNewGroupName] = useState('');
+  const [termsAndConditions, setTermsAndConditions] = useState(DEFAULT_TERMS_TEXT);
   const [inventorySuggestions, setInventorySuggestions] = useState([]);
   const [activeItemSuggestIdx, setActiveItemSuggestIdx] = useState(null);
   const [showSizeColumn, setShowSizeColumn] = useState(false);
@@ -241,7 +252,7 @@ export default function InvoiceDocumentModal({
       setFormMode(isView ? 'view' : (mode || 'create'));
       setPreviewTab(isView);
 
-      const resolvedCategory = initialNormalized.includes('quote') ? 'quote' :
+      const resolvedCategory = initialNormalized.includes('quot') ? 'quote' :
         initialNormalized.includes('proforma') ? 'proforma' : 'invoice';
       setDocCategory(resolvedCategory);
 
@@ -288,20 +299,24 @@ export default function InvoiceDocumentModal({
         setDocPaymentStatus(data.payment_status || (Number(data.paid_amount) >= Number(data.grand_total) ? 'Paid' : Number(data.paid_amount) > 0 ? 'Part Paid' : 'Unpaid'));
         setDocPaidAmount(data.paid_amount !== undefined && data.paid_amount !== null && Number(data.paid_amount) !== 0 ? String(data.paid_amount) : '');
         setDocTags(Array.isArray(data.tags) ? data.tags : (typeof data.tags === 'string' ? JSON.parse(data.tags || '[]') : []));
+        setTermsAndConditions(data.terms_and_conditions || data.terms || DEFAULT_TERMS_TEXT);
 
         // Normalizing items
         if (data.items && Array.isArray(data.items) && data.items.length > 0) {
-          const normalizedItems = data.items.map(i => ({
-            name: i.name || i.item_name || i.product || (i.description ? `${i.product ? i.product + ' ' : ''}${i.description}` : 'Custom Product'),
-            size: i.size || i['items.SIZE'] || i['items.Size'] || '-',
-            hsn: i.hsn || i.hsn_code || '',
-            gst_rate: [0, 5, 12, 18, 28].includes(Number(i.gst_rate)) ? Number(i.gst_rate) : 5,
-            quantity: i.quantity !== undefined && i.quantity !== null && Number(i.quantity) !== 0 ? String(i.quantity) : (i.qty !== undefined && i.qty !== null && Number(i.qty) !== 0 ? String(i.qty) : ''),
-            unit: i.unit || 'prs',
-            unit_rate: i.unit_rate !== undefined && i.unit_rate !== null && Number(i.unit_rate) !== 0 ? String(i.unit_rate) : (i.rate !== undefined && i.rate !== null && Number(i.rate) !== 0 ? String(i.rate) : ''),
-            group_name: i.group_name || '',
-            inventory_id: i.inventory_id || ''
-          }));
+          const normalizedItems = data.items.map(i => {
+            const rawSize = i.size || i['items.SIZE'] || i['items.Size'] || '';
+            return {
+              name: i.name || i.item_name || i.product || (i.description ? `${i.product ? i.product + ' ' : ''}${i.description}` : 'Custom Product'),
+              size: rawSize === '-' ? '' : rawSize,
+              hsn: i.hsn || i.hsn_code || '',
+              gst_rate: [0, 5, 12, 18, 28].includes(Number(i.gst_rate)) ? Number(i.gst_rate) : 5,
+              quantity: i.quantity !== undefined && i.quantity !== null && Number(i.quantity) !== 0 ? String(i.quantity) : (i.qty !== undefined && i.qty !== null && Number(i.qty) !== 0 ? String(i.qty) : ''),
+              unit: i.unit || 'prs',
+              unit_rate: i.unit_rate !== undefined && i.unit_rate !== null && Number(i.unit_rate) !== 0 ? String(i.unit_rate) : (i.rate !== undefined && i.rate !== null && Number(i.rate) !== 0 ? String(i.rate) : ''),
+              group_name: i.group_name || '',
+              inventory_id: i.inventory_id || ''
+            };
+          });
           setItems(normalizedItems);
           setUseGroups(normalizedItems.some(it => it.group_name && it.group_name.trim() !== ''));
           setShowSizeColumn(normalizedItems.some(it => it.size && it.size.trim() !== '' && it.size.trim() !== '-'));
@@ -313,7 +328,7 @@ export default function InvoiceDocumentModal({
           if (interests.length > 0) {
             setItems(interests.map(item => ({
               name: item,
-              size: '-',
+              size: '',
               hsn: '',
               gst_rate: 5,
               quantity: Number(data.student_strength) > 0 ? String(data.student_strength) : '',
@@ -322,12 +337,12 @@ export default function InvoiceDocumentModal({
               group_name: ''
             })));
           } else {
-            setItems([{ name: 'Custom Product Item', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }]);
+            setItems([{ name: 'Custom Product Item', size: '', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }]);
           }
           setUseGroups(false);
         } else {
           setItems([
-            { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }
+            { name: '', size: '', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }
           ]);
           setUseGroups(false);
         }
@@ -350,9 +365,10 @@ export default function InvoiceDocumentModal({
         setDocPaymentStatus('Unpaid');
         setDocPaidAmount('');
         setDocTags([]);
+        setTermsAndConditions(DEFAULT_TERMS_TEXT);
         setUseGroups(false);
         setItems([
-          { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }
+          { name: '', size: '', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: '' }
         ]);
       }
     }
@@ -451,19 +467,13 @@ export default function InvoiceDocumentModal({
   const handleAddItem = (groupName = '') => {
     setItems(prev => [
       ...prev,
-      { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: useGroups ? (groupName || prev[prev.length - 1]?.group_name || 'GROUP 1') : '' }
+      { name: '', size: '', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: useGroups ? (groupName || prev[prev.length - 1]?.group_name || 'GROUP 1') : '' }
     ]);
   };
 
   const handleAddGroup = () => {
-    const gName = window.prompt('Enter group name (e.g. MENS, WOMENS, UNIFORMS):');
-    if (gName && gName.trim()) {
-      setUseGroups(true);
-      setItems(prev => [
-        ...prev,
-        { name: '', size: '-', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: gName.trim().toUpperCase() }
-      ]);
-    }
+    setNewGroupName('');
+    setAddGroupModalOpen(true);
   };
 
   const handleRemoveItem = (index) => {
@@ -588,6 +598,7 @@ export default function InvoiceDocumentModal({
         visit_id: data?.visit_id || data?.id,
         status: finalStatus,
         tags: docTags,
+        terms_and_conditions: termsAndConditions,
         ...(isInvoiceType ? {
           payment_status: docPaymentStatus,
           paid_amount: Number(docPaidAmount) || 0,
@@ -732,81 +743,31 @@ export default function InvoiceDocumentModal({
   const modalContent = (
     <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
 
-      {/* Main Container Shell */}
-      <div className="bg-[#101118] border border-white/15 rounded-3xl w-full max-w-[96vw] 2xl:max-w-[1440px] xl:max-w-[1360px] lg:max-w-6xl h-[90vh] sm:h-[91.5vh] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto text-slate-100">
+      {/* Main Container Shell (Purchase-Unified Design System) */}
+      <div className="relative bg-[#0e1018] border border-white/15 rounded-3xl w-full max-w-[96vw] 2xl:max-w-[1440px] xl:max-w-[1360px] lg:max-w-6xl h-[90vh] sm:h-[91.5vh] max-h-[92vh] flex flex-col shadow-2xl p-5 sm:p-6 overflow-hidden my-auto text-slate-100">
 
-        {/* ── Top Navigation & Refrens Progress Bar ──────────────────────────── */}
-        <div className="p-3.5 sm:p-4 bg-[#14151f] border-b border-white/10 flex items-center justify-between gap-4 flex-nowrap shrink-0 overflow-x-auto">
-          {/* Left Title & Status */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs ${
-              isQuoteType ? 'bg-amber-400 text-black' :
-              isProformaType ? 'bg-purple-600 text-white' :
-              'bg-blue-600 text-white'
-            }`}>
-              {isQuoteType ? 'QT' : isProformaType ? 'PI' : 'INV'}
+        {/* ── Modal Header ───────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between gap-4 pb-3 border-b border-white/10 shrink-0 overflow-x-auto">
+          {/* Left Icon & Title */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className={cn(
+              "h-9 w-9 rounded-2xl flex items-center justify-center font-extrabold",
+              isQuoteType ? "bg-gradient-to-br from-amber-400 to-yellow-500 text-black" :
+              isProformaType ? "bg-gradient-to-br from-purple-500 to-indigo-600 text-white" :
+              "bg-gradient-to-br from-blue-500 to-cyan-500 text-white"
+            )}>
+              {isQuoteType ? <FileText className="w-5 h-5" /> : isProformaType ? <Layers className="w-5 h-5" /> : <Receipt className="w-5 h-5" />}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-400 font-medium">Create New Document</span>
-                <span className="text-gray-600 font-bold">›</span>
-                <span className="text-xs font-black text-white uppercase tracking-wider">{docTypeTitle}</span>
-                {docNumber && (
-                  <span className="text-[10px] bg-white/10 text-amber-300 border border-white/10 px-2 py-0.5 rounded-full font-mono font-bold">
-                    {docNumber}
-                  </span>
-                )}
-              </div>
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-extrabold text-white text-base">
+                {formMode === 'edit' ? `Edit ${docTypeTitle}` : formMode === 'view' ? docTypeTitle : `Create ${docTypeTitle}`}
+              </h3>
+              {docNumber && (
+                <span className="text-[10px] bg-white/10 text-amber-300 border border-white/10 px-2 py-0.5 rounded-full font-mono font-bold">
+                  {docNumber}
+                </span>
+              )}
             </div>
-          </div>
-
-          {/* Document Type Selector Switcher Pills */}
-          <div className="flex items-center bg-black/40 p-1 rounded-2xl border border-white/10 text-xs shrink-0">
-            <button
-              type="button"
-              onClick={() => handleSwitchCategory('quote')}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer text-xs whitespace-nowrap shadow-none",
-                isQuoteType ? "bg-amber-400 text-black font-black" : "text-gray-400 hover:text-white"
-              )}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Quotation</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchCategory('proforma')}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer text-xs whitespace-nowrap shadow-none",
-                isProformaType ? "bg-purple-600 text-white font-black" : "text-gray-400 hover:text-white"
-              )}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Proforma</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchCategory('invoice')}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer text-xs whitespace-nowrap shadow-none",
-                isInvoiceType ? "bg-blue-600 text-white font-black" : "text-gray-400 hover:text-white"
-              )}
-            >
-              <Receipt className="w-3.5 h-3.5" />
-              <span>Tax Invoice</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                if (onOpenPaymentModal) onOpenPaymentModal();
-              }}
-              className="px-3.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 cursor-pointer text-xs whitespace-nowrap text-emerald-400/90 hover:text-emerald-300 hover:bg-emerald-500/10 shadow-none"
-              title="Record / Create Payment Receipt"
-            >
-              <CreditCard className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Payment Receipt</span>
-            </button>
           </div>
 
           {/* Action Buttons */}
@@ -822,7 +783,7 @@ export default function InvoiceDocumentModal({
               )}
             >
               {previewTab ? <Edit2 className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              <span>{previewTab ? "Back to Refrens Editor" : "Exact Print Preview"}</span>
+              <span>{previewTab ? "Back to Editor" : "Exact Print Preview"}</span>
             </button>
 
             {previewTab && (
@@ -841,7 +802,7 @@ export default function InvoiceDocumentModal({
               onClick={handleSaveDocument}
               disabled={saving}
               className={`px-4 py-1.5 font-black text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none ${
-                isQuoteType ? 'bg-amber-400 hover:bg-amber-300 text-black' :
+                isQuoteType ? 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black' :
                 isProformaType ? 'bg-purple-600 hover:bg-purple-500 text-white' :
                 'bg-blue-600 hover:bg-blue-500 text-white'
               }`}
@@ -856,7 +817,7 @@ export default function InvoiceDocumentModal({
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white transition cursor-pointer shrink-0"
+              className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -864,15 +825,15 @@ export default function InvoiceDocumentModal({
         </div>
 
         {/* Scrollable Canvas Body */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-[#0a0c12] flex justify-center">
+        <div className="flex-1 overflow-y-auto pt-5 pr-1 custom-scrollbar flex justify-center">
 
           {/* ════════════════════════════════════════════════════════════════════
               MODE 1: PURCHASE-UNIFIED INTERACTIVE DOCUMENT EDITOR
              ════════════════════════════════════════════════════════════════════ */}
           {!previewTab && (
             <div className={cn(
-              "w-full max-w-6xl xl:max-w-[1240px] bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 space-y-5 shadow-2xl relative",
-              isInvoiceType ? "min-h-[101vh]" : "min-h-[90vh]"
+              "w-full space-y-5 relative",
+              isInvoiceType ? "min-h-[90vh]" : "min-h-[82vh]"
             )}>
 
               {/* Error Alert */}
@@ -1305,80 +1266,7 @@ export default function InvoiceDocumentModal({
                 </div>
               </div>
 
-              {/* ── 4. Refrens Style Currency & Column Toolbar ────────────────── */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-white/[0.02] border border-white/5 px-4 py-2 rounded-2xl text-xs">
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-1.5 text-gray-400 font-bold text-[11px]">
-                    <Percent className="w-3.5 h-3.5 text-amber-400" />
-                    <span>
-                      Default GST Rate:{' '}
-                      <strong className="text-white">
-                        {hasGstOverride
-                          ? '5% (Overridden per item)'
-                          : isInterState
-                            ? '5% (IGST 5%)'
-                            : '5% (CGST 2.5% + SGST 2.5%)'}
-                      </strong>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSupplyTypeOverride(prev => (prev === 'inter' || (prev === null && isInterState)) ? 'intra' : 'inter')}
-                    className={cn(
-                      "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer",
-                      isInterState
-                        ? "bg-purple-500/15 border-purple-400/40 text-purple-300"
-                        : "bg-emerald-500/10 border-emerald-400/30 text-emerald-300"
-                    )}
-                    title="Click to toggle Intra-State (CGST+SGST) vs Inter-State (IGST)"
-                  >
-                    {isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowSizeColumn(prev => !prev)}
-                    className={cn(
-                      "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer",
-                      showSizeColumn
-                        ? "bg-amber-400/15 border-amber-400/40 text-amber-300"
-                        : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
-                    )}
-                    title="Toggle Size column for apparel vs non-apparel items"
-                  >
-                    {showSizeColumn ? 'Hide Size Col' : '+ Show Size Col'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !useGroups;
-                      setUseGroups(next);
-                      if (next && items.every(i => !i.group_name)) {
-                        setItems(prev => prev.map(i => ({ ...i, group_name: 'GROUP 1' })));
-                      }
-                    }}
-                    className={cn(
-                      "px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer",
-                      useGroups
-                        ? "bg-purple-500/20 border-purple-500/40 text-purple-300"
-                        : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
-                    )}
-                    title="Toggle item grouping (e.g. Mens / Womens sections)"
-                  >
-                    {useGroups ? 'Groups: ON' : 'Groups: OFF'}
-                  </button>
-                </div>
-                <div className="flex items-center gap-2 text-gray-400 text-[11px]">
-                  <span>Currency:</span>
-                  <span className="px-2.5 py-1 bg-black/40 border border-white/10 rounded-lg text-white font-mono font-bold">
-                    Indian Rupee (INR, ₹)
-                  </span>
-                </div>
-              </div>
-
-              {/* ── 5. Purchase-Style Grouped Line Items Card Builder ──────────── */}
+              {/* ── 4. Purchase-Style Grouped Line Items Card Builder ──────────── */}
               <div className="space-y-4 pt-2 border-t border-white/10">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
@@ -1389,7 +1277,33 @@ export default function InvoiceDocumentModal({
                       ({calculatedItems.length} {calculatedItems.length === 1 ? 'Item' : 'Items'})
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeColumn(prev => !prev)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-xl border text-xs font-bold transition-colors cursor-pointer",
+                        showSizeColumn
+                          ? "bg-amber-400/15 border-amber-400/40 text-amber-300"
+                          : "bg-white/5 border-white/10 text-gray-400 hover:text-white"
+                      )}
+                      title="Toggle Size column for apparel vs non-apparel items"
+                    >
+                      {showSizeColumn ? 'Hide Size Col' : '+ Show Size Col'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSupplyTypeOverride(prev => (prev === 'inter' || (prev === null && isInterState)) ? 'intra' : 'inter')}
+                      className={cn(
+                        "px-2.5 py-1 rounded-xl border text-xs font-bold transition-colors cursor-pointer",
+                        isInterState
+                          ? "bg-purple-500/15 border-purple-400/40 text-purple-300"
+                          : "bg-emerald-500/10 border-emerald-400/30 text-emerald-300"
+                      )}
+                      title="Click to toggle Intra-State vs Inter-State"
+                    >
+                      {isInterState ? 'Inter-State' : 'Intra-State'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1471,7 +1385,7 @@ export default function InvoiceDocumentModal({
                             onClick={() => handleAddItem(useGroups ? sec.name : '')}
                             className="px-2 py-0.5 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/20 text-[10px] font-bold cursor-pointer"
                           >
-                            + Add Item Row
+                            + Add Item
                           </button>
                           {useGroups && sections.length > 1 && (
                             <button
@@ -1563,7 +1477,7 @@ export default function InvoiceDocumentModal({
                                       type="text"
                                       value={item.size}
                                       onChange={(e) => handleItemChange(idx, 'size', e.target.value)}
-                                      className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-amber-300 font-mono text-center placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                      className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-amber-300 font-mono text-center placeholder-gray-500 focus:outline-none focus:border-amber-400"
                                       placeholder="Size"
                                     />
                                   </div>
@@ -1573,9 +1487,9 @@ export default function InvoiceDocumentModal({
                                   <input
                                     type="number"
                                     min="0"
-                                    value={item.quantity}
+                                    value={items[idx]?.quantity ?? ''}
                                     onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-500 focus:outline-none focus:border-amber-400"
                                     placeholder="Qty"
                                   />
                                 </div>
@@ -1585,10 +1499,10 @@ export default function InvoiceDocumentModal({
                                     type="number"
                                     step="0.01"
                                     min="0"
-                                    value={item.unit_rate}
+                                    value={items[idx]?.unit_rate ?? ''}
                                     onChange={(e) => handleItemChange(idx, 'unit_rate', e.target.value)}
-                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-600 focus:outline-none focus:border-amber-400"
-                                    placeholder="Rate (₹)"
+                                    className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                                    placeholder="Price (₹)"
                                   />
                                 </div>
 
@@ -1708,7 +1622,7 @@ export default function InvoiceDocumentModal({
               {/* ── 6. Bottom Columns: Bank / UPI / Terms (Left) & Totals (Right) ─ */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
 
-                {/* LEFT COLUMN: BANK, UPI & TERMS (7 cols) */}
+                {/* LEFT COLUMN: BANK & TERMS (7 cols) */}
                 <div className="md:col-span-7 space-y-4">
 
                   {/* Bank Account Details Card */}
@@ -1731,52 +1645,21 @@ export default function InvoiceDocumentModal({
                     </div>
                   </div>
 
-                  {/* UPI Details Card */}
-                  <div className="bg-black/30 border border-white/10 rounded-2xl p-4 space-y-2">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
-                      <span className="text-[11px] font-black text-gray-300 uppercase tracking-wider flex items-center gap-1.5">
-                        <DollarSign className="w-3.5 h-3.5 text-purple-400" />
-                        <span>UPI Payment Address</span>
-                      </span>
-                      <span className="text-[10px] text-purple-300">GPay, PhonePe, Paytm</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-gray-400">Merchant VPA:</span>
-                      <span className="font-mono font-bold text-amber-300 px-2 py-0.5 bg-black/60 rounded-md border border-white/10">
-                        9025268869@sbi
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Terms and Conditions Card (Matching Refrens Screenshot) */}
+                  {/* Terms and Conditions Card (Editable) */}
                   <div className="bg-black/30 border border-white/10 rounded-2xl p-4 space-y-2.5">
-                    <div className="border-b border-white/10 pb-1.5">
+                    <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
                       <span className="text-[11px] font-black text-gray-300 uppercase tracking-wider border-b-2 border-dashed border-amber-400/40 inline-block pb-0.5">
                         Terms and Conditions
                       </span>
+                      <span className="text-[10px] text-gray-500">Editable (prints on PDF)</span>
                     </div>
-                    <div className="space-y-1.5 text-[10.5px] text-gray-300 leading-relaxed">
-                      <div className="flex items-start gap-2">
-                        <span className="font-bold text-amber-400 font-mono">01</span>
-                        <span>Delivery charges are additional and will be charged as per distance and logistics.</span>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <span className="font-bold text-amber-400 font-mono">02</span>
-                        <span>50% of the document value must be paid in advance before dispatch of goods.</span>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <span className="font-bold text-amber-400 font-mono">03</span>
-                        <span>The remaining 50% balance is payable at the time of delivery / before unloading.</span>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <span className="font-bold text-amber-400 font-mono">04</span>
-                        <span>Goods will be dispatched only after receipt of advance payment.</span>
-                      </div>
-                      <div className="flex items-start gap-2">
-                        <span className="font-bold text-amber-400 font-mono">05</span>
-                        <span>Any delay in payment may attract delivery hold or extra logistics charges.</span>
-                      </div>
-                    </div>
+                    <textarea
+                      rows={5}
+                      value={termsAndConditions}
+                      onChange={(e) => setTermsAndConditions(e.target.value)}
+                      placeholder="Enter terms and conditions..."
+                      className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-[11px] text-gray-200 leading-relaxed placeholder-gray-500 focus:outline-none focus:border-amber-400 resize-y"
+                    />
                   </div>
 
                 </div>
@@ -1896,10 +1779,10 @@ export default function InvoiceDocumentModal({
                       type="button"
                       onClick={handleSaveDocument}
                       disabled={saving}
-                      className={`w-full py-3 font-black text-xs rounded-xl flex items-center justify-center gap-2 shadow-xl transition-all cursor-pointer ${
-                        isQuoteType ? 'bg-amber-400 hover:bg-amber-300 text-black shadow-amber-400/20' :
-                        isProformaType ? 'bg-purple-500 hover:bg-purple-400 text-white shadow-purple-500/20' :
-                        'bg-amber-400 hover:bg-amber-300 text-black shadow-amber-400/20'
+                      className={`w-full py-3 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-none ${
+                        isQuoteType ? 'bg-amber-400 hover:bg-amber-300 text-black' :
+                        isProformaType ? 'bg-purple-500 hover:bg-purple-400 text-white' :
+                        'bg-amber-400 hover:bg-amber-300 text-black'
                       }`}
                     >
                       {saving ? (
@@ -1991,10 +1874,6 @@ export default function InvoiceDocumentModal({
                       <span className="text-slate-500">{isQuoteType ? "Valid Till:" : "Due Date:"}</span>
                       <span className="text-[#0f172a] font-medium">{dueDate}</span>
                     </div>
-                    <div className="flex justify-between pt-1 border-t border-slate-200">
-                      <span className="text-slate-500">Canvasser:</span>
-                      <span className="text-[#0f172a] font-bold">{canvasserName || 'Canvasser'}</span>
-                    </div>
                   </div>
                 </div>
 
@@ -2050,7 +1929,9 @@ export default function InvoiceDocumentModal({
                     <p className="font-bold text-[#0f172a]">Bank Details:</p>
                     <p>State Bank of India • Acc: 44909857955 • IFSC: SBIN0002189 • Alwarkurichi Branch</p>
                     <p className="pt-2 font-bold text-[#0f172a]">Terms & Conditions:</p>
-                    <p>01 Delivery charges additional • 02 50% advance before dispatch • 03 50% balance before delivery.</p>
+                    <div className="whitespace-pre-line leading-relaxed">
+                      {termsAndConditions}
+                    </div>
                   </div>
 
                   <div className="col-span-5 space-y-1.5 text-right font-mono tabular-nums text-[10.5px]">
@@ -2120,9 +2001,87 @@ export default function InvoiceDocumentModal({
 
         </div>
 
+      {/* ── In-App Add Item Group Popup ── */}
+      {addGroupModalOpen && (
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+            onClick={() => setAddGroupModalOpen(false)}
+          />
+          <div className="relative w-full max-w-md bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <h3 className="font-extrabold text-white text-base">Add Item Group</h3>
+              <button
+                type="button"
+                onClick={() => setAddGroupModalOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newGroupName.trim()) return;
+                setUseGroups(true);
+                setItems(prev => [
+                  ...prev,
+                  { name: '', size: '', hsn: '', gst_rate: 5, quantity: '', unit: 'prs', unit_rate: '', group_name: newGroupName.trim().toUpperCase() }
+                ]);
+                setAddGroupModalOpen(false);
+                setNewGroupName('');
+              }}
+              className="space-y-4 pt-4"
+            >
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1.5">
+                  Group Name <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="e.g. MENS, WOMENS, UNIFORMS"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 focus:border-amber-400 focus:outline-none text-sm text-white placeholder-gray-500"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddGroupModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!newGroupName.trim()}
+                  className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed text-black font-extrabold text-xs transition-colors cursor-pointer"
+                >
+                  Add Group
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       </div>
     </div>
   );
 
   return createPortal(modalContent, document.body);
+}
+
+export function QuotationModal(props) {
+  return <InvoiceDocumentModal {...props} type="Quotation" />;
+}
+
+export function ProformaModal(props) {
+  return <InvoiceDocumentModal {...props} type="Proforma Invoice" />;
+}
+
+export function TaxInvoiceModal(props) {
+  return <InvoiceDocumentModal {...props} type="Tax Invoice" />;
 }
