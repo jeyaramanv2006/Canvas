@@ -1113,7 +1113,7 @@ export default function InvoicingModule({ currentUser }) {
     acknowledged: 'Yes',
     notes: '',
     tags: ['Footwear', 'Inventory'],
-    amount_paid: 0,
+    amount_paid: '',
     groups: [
       {
         name: 'WOMENS',
@@ -1726,7 +1726,7 @@ export default function InvoicingModule({ currentUser }) {
     setPurchaseFormData({
       vendor_name: displayVendors[0]?.name || 'ACTIVE FOOT MART',
       vendor_id: displayVendors[0]?.id || 'VND-0001',
-      invoice_number: `INV-2026-${Math.floor(100 + Math.random() * 900)}`,
+      invoice_number: '',
       expense_date: new Date().toISOString().split('T')[0],
       due_date: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],
       payment_date: '',
@@ -1768,8 +1768,15 @@ export default function InvoicingModule({ currentUser }) {
       acknowledged: pb.acknowledged || 'Yes',
       notes: pb.notes || '',
       tags: Array.isArray(pb.tags) ? pb.tags : [],
-      amount_paid: pb.amountPaid ?? pb.amount_paid ?? '',
-      groups: Array.isArray(pb.groups) && pb.groups.length > 0 ? pb.groups : [
+      amount_paid: (pb.amountPaid !== undefined && pb.amountPaid !== null && pb.amountPaid !== 0) ? String(pb.amountPaid) : ((pb.amount_paid !== undefined && pb.amount_paid !== null && pb.amount_paid !== 0) ? String(pb.amount_paid) : ''),
+      groups: Array.isArray(pb.groups) && pb.groups.length > 0 ? pb.groups.map(g => ({
+        ...g,
+        items: (g.items || []).map(it => ({
+          ...it,
+          quantity: it.quantity !== undefined && it.quantity !== null && it.quantity !== 0 ? String(it.quantity) : (it.qty !== undefined && it.qty !== null && it.qty !== 0 ? String(it.qty) : ''),
+          rate: it.rate !== undefined && it.rate !== null && it.rate !== 0 ? String(it.rate) : (it.unit_rate !== undefined && it.unit_rate !== null && it.unit_rate !== 0 ? String(it.unit_rate) : '')
+        }))
+      })) : [
         {
           name: 'ITEMS',
           items: [
@@ -10964,7 +10971,7 @@ export default function InvoicingModule({ currentUser }) {
                               placeholder="Qty"
                             />
                           </div>
-                          <div className="col-span-3">
+                          <div className="col-span-2">
                             <input
                               type="number"
                               step="any"
@@ -10982,22 +10989,86 @@ export default function InvoicingModule({ currentUser }) {
                               placeholder="Rate (₹)"
                             />
                           </div>
-                          <div className="col-span-1 text-center">
-                            {group.items.length > 1 && (
+                          <div className="col-span-2 flex items-center justify-end gap-1">
+                            {/* Reorder Up / Down */}
+                            <div className="flex flex-col gap-0.5">
                               <button
                                 type="button"
+                                disabled={iIdx === 0}
                                 onClick={() => {
+                                  if (iIdx === 0) return;
                                   setPurchaseFormData(prev => {
                                     const nextGroups = [...prev.groups];
-                                    nextGroups[gIdx].items = nextGroups[gIdx].items.filter((_, idx) => idx !== iIdx);
+                                    const itemsCopy = [...nextGroups[gIdx].items];
+                                    const temp = itemsCopy[iIdx - 1];
+                                    itemsCopy[iIdx - 1] = itemsCopy[iIdx];
+                                    itemsCopy[iIdx] = temp;
+                                    nextGroups[gIdx].items = itemsCopy;
                                     return { ...prev, groups: nextGroups };
                                   });
                                 }}
-                                className="text-gray-500 hover:text-rose-400 cursor-pointer"
+                                className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                title="Move item up"
                               >
-                                <X className="w-3.5 h-3.5" />
+                                <ChevronUp className="w-3 h-3" />
                               </button>
-                            )}
+                              <button
+                                type="button"
+                                disabled={iIdx === group.items.length - 1}
+                                onClick={() => {
+                                  if (iIdx === group.items.length - 1) return;
+                                  setPurchaseFormData(prev => {
+                                    const nextGroups = [...prev.groups];
+                                    const itemsCopy = [...nextGroups[gIdx].items];
+                                    const temp = itemsCopy[iIdx + 1];
+                                    itemsCopy[iIdx + 1] = itemsCopy[iIdx];
+                                    itemsCopy[iIdx] = temp;
+                                    nextGroups[gIdx].items = itemsCopy;
+                                    return { ...prev, groups: nextGroups };
+                                  });
+                                }}
+                                className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                title="Move item down"
+                              >
+                                <ChevronDown className="w-3 h-3" />
+                              </button>
+                            </div>
+
+                            {/* Duplicate Item Button */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  const itemsCopy = [...nextGroups[gIdx].items];
+                                  itemsCopy.splice(iIdx + 1, 0, { ...item });
+                                  nextGroups[gIdx].items = itemsCopy;
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="p-1 rounded-lg text-gray-400 hover:text-amber-300 hover:bg-white/5 transition cursor-pointer"
+                              title="Duplicate Item Row"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+
+                            {/* Delete Item Button */}
+                            <button
+                              type="button"
+                              disabled={group.items.length <= 1}
+                              onClick={() => {
+                                if (group.items.length <= 1) return;
+                                setPurchaseFormData(prev => {
+                                  const nextGroups = [...prev.groups];
+                                  nextGroups[gIdx].items = nextGroups[gIdx].items.filter((_, idx) => idx !== iIdx);
+                                  return { ...prev, groups: nextGroups };
+                                });
+                              }}
+                              className="p-1 rounded-lg text-gray-400 hover:text-rose-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                              title="Delete Item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
                         );

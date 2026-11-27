@@ -24,7 +24,10 @@ import {
   UserCheck,
   Percent,
   HelpCircle,
-  ChevronDown
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  ArrowUpDown
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import { cn } from '../lib/utils';
@@ -134,7 +137,7 @@ export default function InvoiceDocumentModal({
   // Status, Payment Details & Tags (Column Parity for Quotes, Proforma, Invoices)
   const [docStatus, setDocStatus] = useState('Sent');
   const [docPaymentStatus, setDocPaymentStatus] = useState('Unpaid');
-  const [docPaidAmount, setDocPaidAmount] = useState(0);
+  const [docPaidAmount, setDocPaidAmount] = useState('');
   const [docTags, setDocTags] = useState([]);
   const [newTagInput, setNewTagInput] = useState('');
 
@@ -226,6 +229,9 @@ export default function InvoiceDocumentModal({
   };
 
   // Initialize Modal Values
+  const dataId = data?.id;
+  const initialDataRef = useRef(null);
+
   useEffect(() => {
     if (isOpen) {
       mockApi.getInventoryItems().then(res => {
@@ -255,9 +261,9 @@ export default function InvoiceDocumentModal({
         const parsedDueDate = formatForDateInput(rawDueDate || new Date(Date.now() + 86400000 * 15));
         setDueDate(parsedDueDate);
 
-        setExtraCharges(Number(data.extra_charges !== undefined ? data.extra_charges : 0));
-        setDeliveryCharges(Number(data.delivery_charges !== undefined ? data.delivery_charges : 0));
-        setDiscountAmount(Number(data.discount_amount) || 0);
+        setExtraCharges(data.extra_charges !== undefined && data.extra_charges !== null && data.extra_charges !== 0 ? String(data.extra_charges) : '');
+        setDeliveryCharges(data.delivery_charges !== undefined && data.delivery_charges !== null && data.delivery_charges !== 0 ? String(data.delivery_charges) : '');
+        setDiscountAmount(data.discount_amount !== undefined && data.discount_amount !== null && data.discount_amount !== 0 ? String(data.discount_amount) : '');
 
         // Canvasser attribution
         if (data.canvasser_name === 'Refrens Import' || Number(data.canvasser_id) === 99) {
@@ -279,8 +285,8 @@ export default function InvoiceDocumentModal({
           }
         }
         setDocStatus(initialStatus);
-        setDocPaymentStatus(data.payment_status || (data.paid_amount >= data.grand_total ? 'Paid' : data.paid_amount > 0 ? 'Part Paid' : 'Unpaid'));
-        setDocPaidAmount(Number(data.paid_amount) || 0);
+        setDocPaymentStatus(data.payment_status || (Number(data.paid_amount) >= Number(data.grand_total) ? 'Paid' : Number(data.paid_amount) > 0 ? 'Part Paid' : 'Unpaid'));
+        setDocPaidAmount(data.paid_amount !== undefined && data.paid_amount !== null && Number(data.paid_amount) !== 0 ? String(data.paid_amount) : '');
         setDocTags(Array.isArray(data.tags) ? data.tags : (typeof data.tags === 'string' ? JSON.parse(data.tags || '[]') : []));
 
         // Normalizing items
@@ -290,9 +296,9 @@ export default function InvoiceDocumentModal({
             size: i.size || i['items.SIZE'] || i['items.Size'] || '-',
             hsn: i.hsn || i.hsn_code || '',
             gst_rate: [0, 5, 12, 18, 28].includes(Number(i.gst_rate)) ? Number(i.gst_rate) : 5,
-            quantity: i.quantity || i.qty || '',
+            quantity: i.quantity !== undefined && i.quantity !== null && Number(i.quantity) !== 0 ? String(i.quantity) : (i.qty !== undefined && i.qty !== null && Number(i.qty) !== 0 ? String(i.qty) : ''),
             unit: i.unit || 'prs',
-            unit_rate: i.unit_rate || i.rate || '',
+            unit_rate: i.unit_rate !== undefined && i.unit_rate !== null && Number(i.unit_rate) !== 0 ? String(i.unit_rate) : (i.rate !== undefined && i.rate !== null && Number(i.rate) !== 0 ? String(i.rate) : ''),
             group_name: i.group_name || '',
             inventory_id: i.inventory_id || ''
           }));
@@ -310,7 +316,7 @@ export default function InvoiceDocumentModal({
               size: '-',
               hsn: '',
               gst_rate: 5,
-              quantity: Number(data.student_strength) || '',
+              quantity: Number(data.student_strength) > 0 ? String(data.student_strength) : '',
               unit: item.toLowerCase().includes('shoe') ? 'box' : 'prs',
               unit_rate: '',
               group_name: ''
@@ -342,7 +348,7 @@ export default function InvoiceDocumentModal({
         setCanvasserName(currentUser?.name || 'Gokul');
         setDocStatus(resolvedCategory === 'quote' ? 'Sent' : resolvedCategory === 'proforma' ? 'Sent' : 'Draft');
         setDocPaymentStatus('Unpaid');
-        setDocPaidAmount(0);
+        setDocPaidAmount('');
         setDocTags([]);
         setUseGroups(false);
         setItems([
@@ -350,7 +356,7 @@ export default function InvoiceDocumentModal({
         ]);
       }
     }
-  }, [isOpen, data, mode, type, currentUser, initialNormalized]);
+  }, [isOpen, dataId, mode, type, initialNormalized]);
 
   if (!isOpen) return null;
 
@@ -463,6 +469,27 @@ export default function InvoiceDocumentModal({
   const handleRemoveItem = (index) => {
     if (items.length <= 1) return;
     setItems(prev => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleDuplicateItem = (index) => {
+    setItems(prev => {
+      const copy = [...prev];
+      const target = { ...copy[index] };
+      copy.splice(index + 1, 0, target);
+      return copy;
+    });
+  };
+
+  const handleMoveItem = (index, direction) => {
+    setItems(prev => {
+      const newIndex = direction === 'up' ? index - 1 : index + 1;
+      if (newIndex < 0 || newIndex >= prev.length) return prev;
+      const copy = [...prev];
+      const temp = copy[index];
+      copy[index] = copy[newIndex];
+      copy[newIndex] = temp;
+      return copy;
+    });
   };
 
   const handleItemChange = (index, field, value) => {
@@ -1044,8 +1071,9 @@ export default function InvoiceDocumentModal({
                         max={grandTotal}
                         value={docPaidAmount}
                         onChange={(e) => {
-                          const val = Number(e.target.value) || 0;
-                          setDocPaidAmount(val);
+                          const rawVal = e.target.value;
+                          setDocPaidAmount(rawVal);
+                          const val = Number(rawVal) || 0;
                           if (val >= grandTotal && grandTotal > 0) {
                             setDocPaymentStatus('Paid');
                           } else if (val > 0) {
@@ -1354,7 +1382,7 @@ export default function InvoiceDocumentModal({
                   <table className="w-full text-left text-xs border-collapse min-w-[760px]">
                     <thead>
                       <tr className="bg-gradient-to-r from-purple-900/60 to-indigo-900/60 text-white font-black uppercase text-[10px] tracking-wider border-b border-white/10">
-                        <th className="py-2.5 px-2 text-center w-8">#</th>
+                        <th className="py-2.5 px-2 text-center w-12">#</th>
                         <th className="py-2.5 px-3 min-w-[180px]">Item Name / SKU Id</th>
                         {showSizeColumn && <th className="py-2.5 px-2 w-16 text-center">Size</th>}
                         <th className="py-2.5 px-2 w-20 text-center">HSN/SAC</th>
@@ -1372,7 +1400,7 @@ export default function InvoiceDocumentModal({
                           </>
                         )}
                         <th className="py-2.5 px-2 w-24 text-right">Total (₹)</th>
-                        <th className="py-2.5 px-2 w-8 text-center"></th>
+                        <th className="py-2.5 px-2 w-24 text-center">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5 bg-black/20">
@@ -1563,15 +1591,50 @@ export default function InvoiceDocumentModal({
                             {formatINR(item.total)}
                           </td>
                           <td className="py-2.5 px-2 text-center">
-                            <button
-                              type="button"
-                              disabled={items.length <= 1}
-                              onClick={() => handleRemoveItem(idx)}
-                              className="p-1 rounded-lg text-gray-500 hover:text-rose-400 disabled:opacity-20 transition cursor-pointer"
-                              title="Delete Item"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex items-center justify-center gap-1">
+                              {/* Reorder Up / Down */}
+                              <div className="flex flex-col gap-0.5">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => handleMoveItem(idx, 'up')}
+                                  className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                  title="Move Item Up"
+                                >
+                                  <ChevronUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === items.length - 1}
+                                  onClick={() => handleMoveItem(idx, 'down')}
+                                  className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                  title="Move Item Down"
+                                >
+                                  <ChevronDown className="w-3 h-3" />
+                                </button>
+                              </div>
+
+                              {/* Duplicate Line Item Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleDuplicateItem(idx)}
+                                className="p-1 rounded-lg text-gray-400 hover:text-amber-300 hover:bg-white/5 transition cursor-pointer"
+                                title="Duplicate Item Row"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Delete Line Item Button */}
+                              <button
+                                type="button"
+                                disabled={items.length <= 1}
+                                onClick={() => handleRemoveItem(idx)}
+                                className="p-1 rounded-lg text-gray-400 hover:text-rose-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                title="Delete Item Row"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                         </React.Fragment>
