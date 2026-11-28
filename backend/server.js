@@ -167,6 +167,12 @@ app.post(['/api/financials/inventory', '/api/inventory'], authenticateToken, fin
 app.put(['/api/financials/inventory/:id', '/api/inventory/:id'], authenticateToken, financialsController.updateInventoryItem);
 app.delete(['/api/financials/inventory/:id', '/api/inventory/:id'], authenticateToken, financialsController.deleteInventoryItem);
 
+// Official Letterheads
+app.get('/api/letterheads', authenticateToken, financialsController.getLetterheads);
+app.post('/api/letterheads', authenticateToken, financialsController.createLetterhead);
+app.put('/api/letterheads/:id', authenticateToken, financialsController.updateLetterhead);
+app.delete('/api/letterheads/:id', authenticateToken, financialsController.deleteLetterhead);
+
 // ── AI Assistant (Gemini Streaming & Text-to-SQL) ───────────────────────────
 app.post('/api/assistant/chat-stream', authenticateToken, assistantController.streamChat);
 

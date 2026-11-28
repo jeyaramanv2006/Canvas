@@ -1427,6 +1427,20 @@ export const mockApi = {
     return await api.delete(`/inventory/${encodeURIComponent(id)}`);
   },
 
+  // ── Official Letterheads ───────────────────────────────────────────────────
+  async getLetterheads() {
+    return (await api.get('/letterheads')) || [];
+  },
+  async addLetterhead(data) {
+    return await api.post('/letterheads', data);
+  },
+  async updateLetterhead(id, data) {
+    return await api.put(`/letterheads/${encodeURIComponent(id)}`, data);
+  },
+  async deleteLetterhead(id) {
+    return await api.delete(`/letterheads/${encodeURIComponent(id)}`);
+  },
+
   async getMarketingCollateral() {
     return [
       { id: 1, title: 'Annual Uniform & Hosiery Catalog 2026-27', type: 'Brochure PDF', size: '4.2 MB' },

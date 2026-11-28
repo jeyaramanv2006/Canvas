@@ -9,7 +9,8 @@ import {
   UserCheck,
   Bell,
   LayoutDashboard,
-  CalendarCheck
+  CalendarCheck,
+  FileText
 } from 'lucide-react';
 
 import { AuthContext } from '../App';
@@ -23,6 +24,7 @@ import UserManagementModule from '../components/UserManagementModule';
 import PendingApprovalsDrawer from '../components/PendingApprovalsDrawer';
 import FollowUpsPipelineModule from '../components/FollowUpsPipelineModule';
 import CEODashboardOverview from '../components/CEODashboardOverview';
+import LetterheadModule from '../components/LetterheadModule';
 import { cn } from '../lib/utils';
 
 export default function CEODashboard() {
@@ -82,6 +84,7 @@ export default function CEODashboard() {
     { id: 'logs', label: 'Central Visit Logs', mobileLabel: 'Visits', icon: History },
     { id: 'team', label: 'Team Leaderboard', mobileLabel: 'Leaderboard', icon: Trophy },
     { id: 'users', label: 'User Directory & Roles', mobileLabel: 'Users', icon: UserCheck },
+    { id: 'letterhead', label: 'Letterhead', mobileLabel: 'Letterhead', icon: FileText },
   ];
 
   const handleLogout = () => {
@@ -253,6 +256,15 @@ export default function CEODashboard() {
             <div className={activeTab === 'users' ? "tab-pane-active block" : "hidden"}>
               <ErrorBoundary>
                 <UserManagementModule currentUser={user} />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* TAB 7: OFFICIAL LETTERHEAD STUDIO */}
+          {visitedTabs.has('letterhead') && (
+            <div className={activeTab === 'letterhead' ? "tab-pane-active block" : "hidden"}>
+              <ErrorBoundary>
+                <LetterheadModule currentUser={user} />
               </ErrorBoundary>
             </div>
           )}

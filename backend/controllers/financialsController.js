@@ -2722,3 +2722,111 @@ export async function deleteInventoryItem(req, res) {
     return res.status(500).json({ error: error.message });
   }
 }
+
+// ── Official Letterheads CRUD ─────────────────────────────────────────────────
+export async function getLetterheads(req, res) {
+  try {
+    const rows = await db.prepare('SELECT * FROM letterheads ORDER BY updated_at DESC, created_at DESC').all();
+    return res.json(rows || []);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function createLetterhead(req, res) {
+  try {
+    const b = req.body || {};
+    const id = `LH-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    let refNo = (b.ref_no || '').trim();
+    if (!refNo) {
+      const existing = await db.prepare('SELECT COUNT(*) as cnt FROM letterheads').get();
+      const nextNum = String((Number(existing?.cnt) || 0) + 1).padStart(4, '0');
+      refNo = `ME-LH-26-27/${nextNum}`;
+    }
+
+    await db.prepare(`
+      INSERT INTO letterheads (
+        id, ref_no, letter_date, from_company, from_address_line1, from_address_line2,
+        from_phone, from_email, to_school_id, to_name, to_address, subject,
+        salutation, body, closing, signatory_name, signatory_title, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id,
+      refNo,
+      b.letter_date || new Date().toISOString().slice(0, 10),
+      b.from_company || 'MURUGAN ENTERPRISES',
+      b.from_address_line1 || '36/4 Ambasamudram to Tenkasi main road',
+      b.from_address_line2 || 'Alwarkurichi, 627412',
+      b.from_phone || '9025268869',
+      b.from_email || 'muruganenterprises08@gmail.com',
+      b.to_school_id || '',
+      b.to_name || '',
+      b.to_address || '',
+      b.subject || '',
+      b.salutation || 'Respected Sir / Madam,',
+      b.body || '',
+      b.closing || 'Yours faithfully,',
+      b.signatory_name || '',
+      b.signatory_title || 'For MURUGAN ENTERPRISES',
+      b.created_by || req.user?.name || ''
+    );
+
+    const created = await db.prepare('SELECT * FROM letterheads WHERE id = ?').get(id);
+    return res.status(201).json(created);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function updateLetterhead(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM letterheads WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'Letterhead not found.' });
+
+    const b = req.body || {};
+    await db.prepare(`
+      UPDATE letterheads
+      SET ref_no = ?, letter_date = ?, from_company = ?, from_address_line1 = ?,
+          from_address_line2 = ?, from_phone = ?, from_email = ?, to_school_id = ?,
+          to_name = ?, to_address = ?, subject = ?, salutation = ?, body = ?,
+          closing = ?, signatory_name = ?, signatory_title = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(
+      b.ref_no !== undefined ? b.ref_no : existing.ref_no,
+      b.letter_date !== undefined ? b.letter_date : existing.letter_date,
+      b.from_company !== undefined ? b.from_company : existing.from_company,
+      b.from_address_line1 !== undefined ? b.from_address_line1 : existing.from_address_line1,
+      b.from_address_line2 !== undefined ? b.from_address_line2 : existing.from_address_line2,
+      b.from_phone !== undefined ? b.from_phone : existing.from_phone,
+      b.from_email !== undefined ? b.from_email : existing.from_email,
+      b.to_school_id !== undefined ? b.to_school_id : existing.to_school_id,
+      b.to_name !== undefined ? b.to_name : existing.to_name,
+      b.to_address !== undefined ? b.to_address : existing.to_address,
+      b.subject !== undefined ? b.subject : existing.subject,
+      b.salutation !== undefined ? b.salutation : existing.salutation,
+      b.body !== undefined ? b.body : existing.body,
+      b.closing !== undefined ? b.closing : existing.closing,
+      b.signatory_name !== undefined ? b.signatory_name : existing.signatory_name,
+      b.signatory_title !== undefined ? b.signatory_title : existing.signatory_title,
+      id
+    );
+
+    const updated = await db.prepare('SELECT * FROM letterheads WHERE id = ?').get(id);
+    return res.json(updated);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function deleteLetterhead(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    await db.prepare('DELETE FROM letterheads WHERE id = ?').run(id);
+    return res.json({ success: true, id });
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}

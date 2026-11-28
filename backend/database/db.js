@@ -471,6 +471,30 @@ export async function initDB() {
       movement_date TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 16. Official Letterheads Table
+    CREATE TABLE IF NOT EXISTS letterheads (
+      id TEXT PRIMARY KEY,
+      ref_no TEXT DEFAULT '',
+      letter_date TEXT,
+      from_company TEXT DEFAULT 'MURUGAN ENTERPRISES',
+      from_address_line1 TEXT DEFAULT '36/4 Ambasamudram to Tenkasi main road',
+      from_address_line2 TEXT DEFAULT 'Alwarkurichi, 627412',
+      from_phone TEXT DEFAULT '9025268869',
+      from_email TEXT DEFAULT 'muruganenterprises08@gmail.com',
+      to_school_id TEXT DEFAULT '',
+      to_name TEXT DEFAULT '',
+      to_address TEXT DEFAULT '',
+      subject TEXT DEFAULT '',
+      salutation TEXT DEFAULT 'Respected Sir / Madam,',
+      body TEXT DEFAULT '',
+      closing TEXT DEFAULT 'Yours faithfully,',
+      signatory_name TEXT DEFAULT '',
+      signatory_title TEXT DEFAULT 'For MURUGAN ENTERPRISES',
+      created_by TEXT DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables

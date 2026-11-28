@@ -38,12 +38,69 @@ export default function PendingApprovalsDrawer({ isOpen, onClose, currentUser, o
     }
   }, [isOpen]);
 
+  const formatBackendApproval = (r) => {
+    const data = r.target_user_data || {};
+    const actionType = r.action_type || 'ACTION';
+    let type = actionType;
+    let title = `${actionType} Request`;
+    if (actionType === 'CREATE') {
+      type = 'USER_CREATION';
+      title = `Create User: ${data.name || data.username || 'New User'} (${data.role || 'canvasser'})`;
+    } else if (actionType === 'ROLE_CHANGE') {
+      type = 'ROLE_CHANGE';
+      title = `Role Change: ${data.name || r.target_user_id || ''} → ${data.requested_role || ''}`;
+    } else if (actionType === 'PAUSE') {
+      type = 'USER_PAUSE';
+      title = `Pause User: ${data.name || r.target_user_id || ''}`;
+    } else if (actionType === 'RESUME') {
+      type = 'USER_RESUME';
+      title = `Resume User: ${data.name || r.target_user_id || ''}`;
+    } else if (actionType === 'DELETE') {
+      type = 'USER_DELETE';
+      title = `Delete User: ${data.name || r.target_user_id || ''}`;
+    } else if (actionType === 'SCHOOL_CREATE' || actionType === 'SCHOOL_CREATION') {
+      type = 'SCHOOL_CREATION';
+      title = `Add School: ${data.school_name || 'New School'}`;
+    } else if (actionType === 'SCHOOL_EDIT') {
+      type = 'SCHOOL_EDIT';
+      title = `Edit School: ${data.school_name || r.target_user_id || ''}`;
+    } else if (actionType === 'SCHOOL_DELETE') {
+      type = 'SCHOOL_DELETE';
+      title = `Delete School: ${data.school_name || r.target_user_id || ''}`;
+    }
+    return {
+      id: r.id,
+      _source: 'backend',
+      type,
+      title,
+      requestedBy: r.requested_by_name ? `${r.requested_by_name}${r.requested_by_role ? ` (${r.requested_by_role})` : ''}` : 'Admin Executive',
+      requestedAt: r.created_at || new Date().toISOString(),
+      status: r.status || 'PENDING',
+      details: data
+    };
+  };
+
   const loadApprovals = async () => {
     setLoading(true);
     try {
+      let backendList = [];
+      try {
+        const res = await mockApi.getPendingApprovals();
+        if (Array.isArray(res)) {
+          backendList = res.map(formatBackendApproval);
+        }
+      } catch (err) {
+        console.warn('Could not load backend approvals:', err);
+      }
+
       const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-      setApprovals(storedApprovals);
-      const count = storedApprovals.filter(a => a.status === 'PENDING').length;
+      const localPending = Array.isArray(storedApprovals)
+        ? storedApprovals.filter(a => a.status === 'PENDING' && !backendList.some(b => String(b.id) === String(a.id)))
+        : [];
+
+      const merged = [...backendList, ...localPending];
+      setApprovals(merged);
+      const count = merged.filter(a => a.status === 'PENDING').length;
       if (onCountChange) onCountChange(count);
     } catch (e) {
       console.error("Failed to load approvals", e);
@@ -56,7 +113,17 @@ export default function PendingApprovalsDrawer({ isOpen, onClose, currentUser, o
     setProcessingId(approvalId);
     setDrawerError(null);
     try {
-      const targetReq = approvals.find(a => a.id === approvalId);
+      const targetReq = approvals.find(a => String(a.id) === String(approvalId));
+      if (targetReq && targetReq._source === 'backend') {
+        await mockApi.decideApproval(targetReq.id, action);
+        const remaining = approvals.filter(a => String(a.id) !== String(approvalId));
+        setApprovals(remaining);
+        const count = remaining.filter(a => a.status === 'PENDING').length;
+        if (onCountChange) onCountChange(count);
+        if (onApprovalUpdated) onApprovalUpdated();
+        return;
+      }
+
       if (targetReq && action === 'APPROVE') {
         // Apply changes directly to live SQLite backend
         if (targetReq.type === 'USER_CREATION') {
@@ -86,7 +153,7 @@ export default function PendingApprovalsDrawer({ isOpen, onClose, currentUser, o
       }
 
       const updated = approvals.map(a => {
-        if (a.id === approvalId) {
+        if (String(a.id) === String(approvalId)) {
           return {
             ...a,
             status: action === 'APPROVE' ? 'APPROVED' : 'REJECTED',
@@ -96,7 +163,7 @@ export default function PendingApprovalsDrawer({ isOpen, onClose, currentUser, o
         }
         return a;
       });
-      localStorage.setItem('mg_pending_approvals', JSON.stringify(updated));
+      localStorage.setItem('mg_pending_approvals', JSON.stringify(updated.filter(a => a._source !== 'backend')));
       setApprovals(updated);
       const count = updated.filter(a => a.status === 'PENDING').length;
       if (onCountChange) onCountChange(count);
