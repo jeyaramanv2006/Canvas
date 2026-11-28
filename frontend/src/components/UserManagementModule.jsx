@@ -532,14 +532,14 @@ export default function UserManagementModule({ currentUser }) {
       {/* ── CLEAN TYPOGRAPHIC USER DIRECTORY TABLE ───────────────────────── */}
       <div className="bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] shadow-xl overflow-hidden relative">
         <div className="overflow-x-auto">
-          <table className="w-full text-center text-xs border-collapse min-w-[720px]">
+          <table className="w-full text-left text-xs border-collapse min-w-[720px]">
             <thead className="bg-black/45 text-white/45 uppercase text-[10px] border-b border-white/[0.08] font-bold tracking-wider whitespace-nowrap">
               <tr>
-                <th className="py-3.5 px-5 text-center">Operator / User</th>
-                <th className="py-3.5 px-5 text-center">Login Handle</th>
-                <th className="py-3.5 px-5 text-center">Assigned Role</th>
-                <th className="py-3.5 px-5 text-center">Account Status</th>
-                <th className="py-3.5 px-5 text-center">Actions &amp; Lifecycle</th>
+                <th className="py-3.5 px-5">Operator / User</th>
+                <th className="py-3.5 px-5">Login Handle</th>
+                <th className="py-3.5 px-5">Assigned Role</th>
+                <th className="py-3.5 px-5">Account Status</th>
+                <th className="py-3.5 px-5 text-right">Actions &amp; Lifecycle</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
@@ -578,8 +578,8 @@ export default function UserManagementModule({ currentUser }) {
                       isDeleted ? "opacity-65" : "hover:bg-white/[0.025]"
                     )}>
                       {/* Name & Title */}
-                      <td className="py-3.5 px-5 whitespace-nowrap text-center">
-                        <div className="flex items-center justify-center gap-3">
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
                           <div className={cn(
                             "w-8 h-8 rounded-xl border flex items-center justify-center font-black shrink-0 text-xs",
                             isUserCEO ? "bg-amber-400/15 border-amber-400/35 text-amber-300" :
@@ -589,7 +589,7 @@ export default function UserManagementModule({ currentUser }) {
                           )}>
                             {u.name?.charAt(0) || 'U'}
                           </div>
-                          <div className="text-left">
+                          <div>
                             <p className="font-bold text-white text-[13px] leading-tight">
                               {u.name}
                             </p>
@@ -601,15 +601,15 @@ export default function UserManagementModule({ currentUser }) {
                       </td>
 
                       {/* Clean Monospace Handle */}
-                      <td className="py-3.5 px-5 font-mono whitespace-nowrap text-center">
+                      <td className="py-3.5 px-5 font-mono whitespace-nowrap">
                         <span className="text-amber-300/90 text-xs font-semibold">
                           {u.username || formatUsername(u.name, u.role)}
                         </span>
                       </td>
 
                       {/* Clean Typographic Assigned Role (No heavy pill clutter) */}
-                      <td className="py-3.5 px-5 whitespace-nowrap text-center">
-                        <div className="flex items-center justify-center gap-2">
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
                           <span className={cn("font-semibold text-xs", roleTextColor)}>
                             {roleObj.label}
                           </span>
@@ -620,8 +620,8 @@ export default function UserManagementModule({ currentUser }) {
                       </td>
 
                       {/* Clean Dot Status & Inline Flags (No badge overload) */}
-                      <td className="py-3.5 px-5 whitespace-nowrap text-center">
-                        <div className="flex items-center justify-center gap-3">
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
                           {isActive && (
                             <span className="text-xs font-semibold text-emerald-400 inline-flex items-center gap-1.5">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />

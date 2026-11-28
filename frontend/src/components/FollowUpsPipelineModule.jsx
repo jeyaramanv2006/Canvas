@@ -472,11 +472,11 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
           </div>
         ) : (
           <div className="bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] overflow-hidden divide-y divide-white/[0.06] shadow-xl">
-            <div className="hidden lg:grid lg:grid-cols-12 lg:gap-5 px-5 py-3 bg-black/45 border-b border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-white/45 text-center">
+            <div className="hidden lg:grid lg:grid-cols-12 lg:gap-5 px-5 py-3 bg-black/45 border-b border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-white/45">
               <div className="col-span-4">Institution &amp; Canvasser</div>
               <div className="col-span-3">Key Contact &amp; Timeline</div>
               <div className="col-span-3">Products &amp; Notes</div>
-              <div className="col-span-2">Status &amp; Actions</div>
+              <div className="col-span-2 text-right">Status &amp; Actions</div>
             </div>
 
             {displayedFollowUps.map(visit => {
@@ -488,18 +488,18 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
               return (
                 <div
                   key={visit.id}
-                  className="px-4 sm:px-5 py-4 hover:bg-white/[0.025] transition-colors grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-center text-center group"
+                  className="px-4 sm:px-5 py-4 hover:bg-white/[0.025] transition-colors grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start group"
                 >
                   {/* Zone 1: School, Master DB status, Location & Canvasser */}
-                  <div className="lg:col-span-4 space-y-1 min-w-0 flex flex-col items-center">
-                    <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <div className="lg:col-span-4 space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <h3
                         onClick={() => !isCanvasser && setPortfolioSchool({
                           id: visit.master_school_id || visit.school_id || visit.id,
                           school_name: visit.school_name
                         })}
                         className={cn(
-                          "text-sm sm:text-[15px] font-bold text-white text-center tracking-tight",
+                          "text-sm sm:text-[15px] font-bold text-white text-left tracking-tight",
                           !isCanvasser ? "group-hover:text-amber-200 transition-colors cursor-pointer hover:underline" : "cursor-default"
                         )}
                         title={!isCanvasser ? "Click to view full school history" : undefined}
@@ -514,7 +514,7 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                       )}
                     </div>
 
-                    <div className="flex items-center justify-center gap-2 text-xs text-white/50 flex-wrap">
+                    <div className="flex items-center gap-2 text-xs text-white/50 flex-wrap">
                       <span>{visit.district} {visit.cluster_or_block ? `· ${visit.cluster_or_block}` : ''}</span>
                       <span className="text-white/20">·</span>
                       <span>by <strong className="text-white/80 font-semibold">{visit.canvasser_name}</strong></span>
@@ -524,8 +524,8 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                   </div>
 
                   {/* Zone 2: Contact, Target Date & Pipeline Stage */}
-                  <div className="lg:col-span-3 space-y-1 text-xs min-w-0 flex flex-col items-center">
-                    <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <div className="lg:col-span-3 space-y-1 text-xs min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-white/90 truncate">{visit.contact_person || 'School Management'}</span>
                       {rawPhone ? (
                         <a
@@ -536,7 +536,7 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                         </a>
                       ) : null}
                     </div>
-                    <div className="flex items-center justify-center gap-2 text-[11px] flex-wrap">
+                    <div className="flex items-center gap-2 text-[11px] flex-wrap">
                       <span className="font-mono font-bold text-amber-300 inline-flex items-center gap-1">
                         <Calendar className="w-3 h-3 text-amber-400 shrink-0" />
                         <span>{visit.follow_up_date}</span>
@@ -547,23 +547,23 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                   </div>
 
                   {/* Zone 3: Interests & Meeting Notes */}
-                  <div className="lg:col-span-3 space-y-1.5 text-xs min-w-0 flex flex-col items-center">
+                  <div className="lg:col-span-3 space-y-1.5 text-xs min-w-0">
                     {Array.isArray(visit.product_interests) && visit.product_interests.length > 0 && (
-                      <div className="flex items-baseline justify-center gap-1.5 flex-wrap">
+                      <div className="flex items-baseline gap-1.5 flex-wrap">
                         <span className="text-[10px] font-bold uppercase text-white/40">Products:</span>
                         <span className="font-semibold text-amber-200/90">{visit.product_interests.join(' • ')}</span>
                       </div>
                     )}
                     {visit.notes && (
-                      <p className="border-l-2 border-amber-400/60 pl-2.5 text-white/70 italic text-xs leading-relaxed text-left">
+                      <p className="border-l-2 border-amber-400/60 pl-2.5 text-white/70 italic text-xs leading-relaxed">
                         "{visit.notes}"
                       </p>
                     )}
                   </div>
 
                   {/* Zone 4: Status & Action Buttons */}
-                  <div className="lg:col-span-2 flex flex-col items-center justify-center gap-2">
-                    <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <div className="lg:col-span-2 flex flex-col lg:items-end justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap lg:justify-end">
                       {getStatusBadge(visit)}
                       <span className={cn(
                         "text-xs font-bold flex items-center gap-1",
@@ -575,7 +575,7 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap lg:justify-end">
                       {rawPhone && (
                         <a
                           href={`tel:${cleanDigits}`}

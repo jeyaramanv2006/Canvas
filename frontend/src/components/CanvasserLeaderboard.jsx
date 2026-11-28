@@ -501,12 +501,12 @@ export default function CanvasserLeaderboard({ currentUser }) {
         ) : (
           <div className="divide-y divide-white/[0.06]">
             {/* Desktop Column Header */}
-            <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 px-5 py-2.5 bg-black/40 text-[10px] font-bold uppercase tracking-wider text-white/40 text-center">
+            <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 px-5 py-2.5 bg-black/40 text-[10px] font-bold uppercase tracking-wider text-white/40">
               <div className="col-span-4">Rank &amp; Canvasser</div>
               <div className="col-span-3">Performance &amp; Slab Milestone</div>
-              <div className="col-span-2">Realized Sales</div>
-              <div className="col-span-1">Total Pay</div>
-              <div className="col-span-2">Invoice Audit</div>
+              <div className="col-span-2 text-right">Realized Sales</div>
+              <div className="col-span-1 text-right">Total Pay</div>
+              <div className="col-span-2 text-right">Invoice Audit</div>
             </div>
 
             {rankings.map((canvasser) => {
@@ -530,13 +530,13 @@ export default function CanvasserLeaderboard({ currentUser }) {
                   )}
                 >
                   {/* Full-Width Structured Leaderboard Row */}
-                  <div className="px-4 sm:px-5 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center text-center">
+                  <div className="px-4 sm:px-5 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center">
                     {/* Col 1-4: Rank + Name + Activity Summary */}
-                    <div className="lg:col-span-4 flex items-center justify-center gap-3.5 min-w-0">
+                    <div className="lg:col-span-4 flex items-center gap-3.5 min-w-0">
                       <div className={cn("w-8 font-mono tabular-nums text-center shrink-0", rankNumClass)}>
                         {String(canvasser.rank).padStart(2, '0')}
                       </div>
-                      <div className="min-w-0 text-left">
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="text-sm font-bold text-white truncate">
                             {canvasser.name}
@@ -556,7 +556,7 @@ export default function CanvasserLeaderboard({ currentUser }) {
                     </div>
 
                     {/* Col 5-7: Clean Typographic Slab Milestone + New School Bonus */}
-                    <div className="lg:col-span-3 flex flex-col items-center justify-center text-xs">
+                    <div className="lg:col-span-3 flex flex-col justify-center text-xs">
                       <span className="font-semibold text-amber-300 font-mono">
                         {canvasser.slabLabel || (Number(canvasser.performanceIncentive) > 0 ? `+${canvasser.formattedPerformanceIncentive}` : 'Base (< ₹2.5L)')}
                       </span>
@@ -570,7 +570,7 @@ export default function CanvasserLeaderboard({ currentUser }) {
                     </div>
 
                     {/* Col 8-9: Realized Sales */}
-                    <div className="lg:col-span-2 flex lg:flex-col items-center justify-between lg:justify-center">
+                    <div className="lg:col-span-2 flex lg:flex-col lg:items-end justify-between">
                       <span className="text-[10px] font-bold text-white/40 uppercase lg:hidden font-mono">Realized Sales</span>
                       <span className="text-sm font-black text-amber-400 font-mono">
                         {canvasser.formattedInvoiced || `₹${((canvasser.totalInvoiced || 0) / 100000).toFixed(2)}L`}
@@ -578,14 +578,14 @@ export default function CanvasserLeaderboard({ currentUser }) {
                     </div>
 
                     {/* Col 10: Total Pay */}
-                    <div className="lg:col-span-1 flex lg:flex-col items-center justify-between lg:justify-center">
+                    <div className="lg:col-span-1 flex lg:flex-col lg:items-end justify-between">
                       <span className="text-[10px] font-bold text-white/40 uppercase lg:hidden font-mono">Total Pay</span>
                       {canViewPay ? (
                         <span className="text-sm font-black text-emerald-400 font-mono">
                           {canvasser.formattedTotalPayout || canvasser.formattedPayEarned || canvasser.formattedCommission || '₹0'}
                         </span>
                       ) : (
-                        <span className="text-xs font-semibold text-white/30 flex items-center justify-center gap-1" title="Confidential">
+                        <span className="text-xs font-semibold text-white/30 flex items-center gap-1" title="Confidential">
                           <Lock className="w-3.5 h-3.5 text-white/30" />
                           <span>Private</span>
                         </span>
@@ -593,7 +593,7 @@ export default function CanvasserLeaderboard({ currentUser }) {
                     </div>
 
                     {/* Col 11-12: View Pay Details Button */}
-                    <div className="lg:col-span-2 flex justify-center">
+                    <div className="lg:col-span-2 flex justify-end">
                       {canViewPay && (
                         <button
                           onClick={() => toggleExpand(canvasser.id)}
