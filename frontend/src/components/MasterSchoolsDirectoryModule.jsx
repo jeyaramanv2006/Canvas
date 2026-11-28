@@ -547,15 +547,15 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
       {/* ── CLEAN TYPOGRAPHIC SCHOOLS DIRECTORY TABLE ──────────────────── */}
       <div className="bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] shadow-xl overflow-hidden relative">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse min-w-[760px]">
+          <table className="w-full text-center text-xs border-collapse min-w-[760px]">
             <thead className="bg-black/45 text-white/45 uppercase text-[10px] border-b border-white/[0.08] font-bold tracking-wider whitespace-nowrap">
               <tr>
-                <th className="py-3.5 px-5">School Institution</th>
-                <th className="py-3.5 px-5">District &amp; Cluster</th>
-                <th className="py-3.5 px-5">Board / Syllabus</th>
-                <th className="py-3.5 px-5 text-right">Strength</th>
-                <th className="py-3.5 px-5">Key Contact &amp; Phone</th>
-                <th className="py-3.5 px-5 text-right">Actions</th>
+                <th className="py-3.5 px-5 text-center">School Institution</th>
+                <th className="py-3.5 px-5 text-center">District &amp; Cluster</th>
+                <th className="py-3.5 px-5 text-center">Board / Syllabus</th>
+                <th className="py-3.5 px-5 text-center">Strength</th>
+                <th className="py-3.5 px-5 text-center">Key Contact &amp; Phone</th>
+                <th className="py-3.5 px-5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
@@ -598,18 +598,18 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                   return (
                     <tr key={s.id} className="hover:bg-white/[0.025] transition-colors group">
                       {/* Name & Muted Code */}
-                      <td className="py-3.5 px-5">
-                        <div>
+                      <td className="py-3.5 px-5 text-center">
+                        <div className="flex flex-col items-center">
                           <button
                             type="button"
                             onClick={() => setPortfolioSchool(s)}
-                            className="font-bold text-white text-[13px] hover:text-amber-400 text-left transition inline-flex items-center gap-1.5 cursor-pointer leading-snug group/name"
+                            className="font-bold text-white text-[13px] hover:text-amber-400 text-center transition inline-flex items-center justify-center gap-1.5 cursor-pointer leading-snug group/name"
                             title="Click to view institutional portfolio (visits, quotes, invoices)"
                           >
                             <span className="group-hover/name:underline">{s.school_name}</span>
                             <Briefcase className="w-3 h-3 text-emerald-400 opacity-50 group-hover/name:opacity-100 shrink-0 transition" />
                           </button>
-                          <div className="flex items-center gap-1.5 text-[11px] text-white/40 mt-0.5">
+                          <div className="flex items-center justify-center gap-1.5 text-[11px] text-white/40 mt-0.5">
                             <span className="font-mono text-amber-400/75">#{s.id}</span>
                             {s.area && (
                               <>
@@ -622,7 +622,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                       </td>
 
                       {/* District & Cluster */}
-                      <td className="py-3.5 px-5 whitespace-nowrap">
+                      <td className="py-3.5 px-5 whitespace-nowrap text-center">
                         <div>
                           <span className="font-semibold text-white/90 block text-xs">{s.district}</span>
                           <span className="text-[11px] text-white/45 block">{s.block_or_cluster || 'General Cluster'}</span>
@@ -630,15 +630,15 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                       </td>
 
                       {/* Clean Typographic Board Indicator */}
-                      <td className="py-3.5 px-5 whitespace-nowrap">
-                        <span className={cn("inline-flex items-center gap-1.5 font-semibold text-xs", boardColor)}>
+                      <td className="py-3.5 px-5 whitespace-nowrap text-center">
+                        <span className={cn("inline-flex items-center justify-center gap-1.5 font-semibold text-xs", boardColor)}>
                           <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", dotColor)} />
                           <span>{s.board || 'Matriculation'}</span>
                         </span>
                       </td>
 
                       {/* Clean Tabular Student Strength */}
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap font-mono">
+                      <td className="py-3.5 px-5 text-center whitespace-nowrap font-mono">
                         {s.student_strength && Number(s.student_strength) > 0 ? (
                           <span className="font-bold text-xs text-white/90">
                             {Number(s.student_strength).toLocaleString('en-IN')}
@@ -649,7 +649,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                       </td>
 
                       {/* Contact Person & Phone */}
-                      <td className="py-3.5 px-5">
+                      <td className="py-3.5 px-5 text-center">
                         <div className="space-y-0.5 text-[11px]">
                           <p className="text-white/85 font-medium">
                             {s.contact_person && s.contact_person.trim() ? s.contact_person : <span className="text-white/30 font-mono">—</span>}

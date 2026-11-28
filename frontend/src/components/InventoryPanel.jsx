@@ -116,11 +116,32 @@ export default function InventoryPanel({
     return { totalSKUs, totalUnits, totalValue, lowStockCount };
   }, [items]);
 
+  const generateNextSku = (existingItems = items) => {
+    const existingSet = new Set(
+      (existingItems || []).map(i => String(i.sku || '').trim().toUpperCase()).filter(Boolean)
+    );
+    let maxNum = 0;
+    (existingItems || []).forEach(i => {
+      const m = String(i.sku || '').match(/(\d+)\s*$/);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > maxNum) maxNum = n;
+      }
+    });
+    let nextNum = Math.max(maxNum + 1, (existingItems || []).length + 1);
+    let candidate = `SKU-${String(nextNum).padStart(4, '0')}`;
+    while (existingSet.has(candidate)) {
+      nextNum += 1;
+      candidate = `SKU-${String(nextNum).padStart(4, '0')}`;
+    }
+    return candidate;
+  };
+
   const handleOpenAdd = () => {
     setEditingItem(null);
     setFormData({
       name: '',
-      sku: '',
+      sku: generateNextSku(items),
       category: '',
       hsn: '',
       unit: 'pcs',
@@ -160,8 +181,10 @@ export default function InventoryPanel({
     }
     setSaving(true);
     try {
+      const resolvedSku = (formData.sku || '').trim() || (!editingItem ? generateNextSku(items) : '');
       const payload = {
         ...formData,
+        sku: resolvedSku,
         name: formData.name.trim(),
         category: formData.category.trim() || 'General',
         gst_rate: Number(formData.gst_rate) || 0,
@@ -515,13 +538,16 @@ export default function InventoryPanel({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">SKU / Code</label>
+                    <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1 flex items-center justify-between">
+                      <span>SKU / Code</span>
+                      <span className="text-[9px] font-mono text-amber-400/80 normal-case">Auto-generated</span>
+                    </label>
                     <input
                       type="text"
-                      placeholder="e.g. SCK-NVY-05"
+                      placeholder="Auto SKU"
                       value={formData.sku}
                       onChange={(e) => setFormData(p => ({ ...p, sku: e.target.value }))}
-                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                      className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-amber-300 placeholder-gray-600 focus:outline-none focus:border-amber-400"
                     />
                   </div>
                 </div>

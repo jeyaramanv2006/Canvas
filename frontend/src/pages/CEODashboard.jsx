@@ -18,6 +18,7 @@ import {
 import { AuthContext } from '../App';
 import { mockApi } from '../mockApi';
 import TheOneNavbar from '../components/TheOneNavbar';
+import ActivityCalendarModule from '../components/ActivityCalendarModule';
 import InvoicingModule from '../components/InvoicingModule';
 import FieldVisitRegistry from '../components/FieldVisitRegistry';
 import CanvasserLeaderboard from '../components/CanvasserLeaderboard';
@@ -442,18 +443,12 @@ export default function CEODashboard() {
             </div>
           )}
 
-          {/* PULSE: CALENDAR (Under Construction) */}
+          {/* PULSE: CALENDAR */}
           {visitedViews.has('pulse:calendar') && (
             <div className={activeSection === 'pulse' && activeSub === 'calendar' ? 'tab-pane-active block' : 'hidden'}>
-              <div className="max-w-xl mx-auto mt-10 bg-[#0e1018] border border-white/10 rounded-3xl p-8 text-center space-y-3 shadow-2xl">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 mx-auto">
-                  <CalendarClock className="w-6 h-6" />
-                </div>
-                <h2 className="text-lg font-black text-white tracking-tight">Calendar — Under Construction</h2>
-                <p className="text-xs text-gray-400 leading-relaxed">
-                  The interactive executive calendar and schedule module is currently under construction.
-                </p>
-              </div>
+              <ErrorBoundary>
+                <ActivityCalendarModule />
+              </ErrorBoundary>
             </div>
           )}
 
