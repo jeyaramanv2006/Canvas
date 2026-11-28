@@ -9,8 +9,8 @@ import CCODashboard from './pages/CCODashboard';
 import CSODashboard from './pages/CSODashboard';
 import ForcePasswordResetModal from './components/ForcePasswordResetModal';
 import TopographicBackground from './components/TopographicBackground';
+import LoginTopographicBackground from './components/LoginTopographicBackground';
 import DynamicDotGridBackground from './components/DynamicDotGridBackground';
-import GeminiChatAssistant from './components/GeminiChatAssistant';
 import { getHomeRoute } from './lib/rbac';
 import { getToken, setToken } from './api/client';
 import { mockApi } from './mockApi';
@@ -74,11 +74,8 @@ function App() {
     <AuthContext.Provider value={{ user, setUser }}>
       <Router>
         <div className="min-h-screen bg-transparent text-white font-sans selection:bg-amber-400 selection:text-black relative isolate">
-          {!user ? <TopographicBackground /> : <DynamicDotGridBackground />}
+          {!user ? <LoginTopographicBackground /> : <TopographicBackground />}
           <ForcePasswordResetModal />
-          {user && !['cvs', 'canvasser'].includes((user.role || '').toLowerCase()) && (
-            <GeminiChatAssistant />
-          )}
           <Routes>
             {/* Root — redirect based on role */}
             <Route

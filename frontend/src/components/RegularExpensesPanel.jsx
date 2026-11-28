@@ -56,7 +56,8 @@ export default function RegularExpensesPanel({
   onRefresh,
   currentUser,
   showToast,
-  formatINR
+  formatINR,
+  initialViewMode = 'cards'
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [canvasserFilter, setCanvasserFilter] = useState('All');
@@ -65,7 +66,7 @@ export default function RegularExpensesPanel({
   const [dateTo, setDateTo] = useState('');
   const [showCharts, setShowCharts] = useState(false); // Collapsed by default
   const [trendsTab, setTrendsTab] = useState('leaderboard'); // 'leaderboard' | 'roi' | 'rhythm'
-  const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table' | 'calendar'
+  const [viewMode, setViewMode] = useState(initialViewMode); // 'cards' | 'table' | 'calendar'
 
   const [fetchedVisits, setFetchedVisits] = useState([]);
   const [loadingVisits, setLoadingVisits] = useState(false);

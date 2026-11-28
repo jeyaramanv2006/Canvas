@@ -1,323 +1,558 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LogOut,
-  Building2,
-  Receipt,
-  History,
-  Trophy,
-  UserCheck,
   Bell,
-  LayoutDashboard,
-  CalendarCheck,
-  FileText
+  Activity,
+  Map as MapIcon,
+  Receipt,
+  ShoppingBag,
+  Users,
+  CalendarClock,
+  CheckCircle2,
+  XCircle,
+  ShieldCheck,
+  X
 } from 'lucide-react';
 
 import { AuthContext } from '../App';
 import { mockApi } from '../mockApi';
+import TheOneNavbar from '../components/TheOneNavbar';
 import InvoicingModule from '../components/InvoicingModule';
 import FieldVisitRegistry from '../components/FieldVisitRegistry';
 import CanvasserLeaderboard from '../components/CanvasserLeaderboard';
 import ErrorBoundary from '../components/ErrorBoundary';
 import MasterSchoolsDirectoryModule from '../components/MasterSchoolsDirectoryModule';
 import UserManagementModule from '../components/UserManagementModule';
-import PendingApprovalsDrawer from '../components/PendingApprovalsDrawer';
 import FollowUpsPipelineModule from '../components/FollowUpsPipelineModule';
 import CEODashboardOverview from '../components/CEODashboardOverview';
 import LetterheadModule from '../components/LetterheadModule';
 import { cn } from '../lib/utils';
 
+const CEO_NAV_SECTIONS = [
+  {
+    id: 'pulse',
+    label: 'Pulse',
+    icon: Activity,
+    subs: [
+      { id: 'calendar', label: 'Calendar' },
+      { id: 'dashboard', label: 'Dashboard' },
+      { id: 'letterhead', label: 'Letterhead' }
+    ]
+  },
+  {
+    id: 'field',
+    label: 'Field',
+    icon: MapIcon,
+    subs: [
+      { id: 'logs', label: 'Logs' },
+      { id: 'followups', label: 'Follow-ups' },
+      { id: 'expenses', label: 'Expenses' },
+      { id: 'schools', label: 'Master DB' }
+    ]
+  },
+  {
+    id: 'sales',
+    label: 'Sales',
+    icon: Receipt,
+    subs: [
+      { id: 'quotes', label: 'Quotes' },
+      { id: 'proforma', label: 'Proforma' },
+      { id: 'invoices', label: 'Invoices' },
+      { id: 'payments', label: 'Receipts' }
+    ]
+  },
+  {
+    id: 'purchases',
+    label: 'Purchases',
+    icon: ShoppingBag,
+    subs: [
+      { id: 'vendors', label: 'Vendors' },
+      { id: 'purchases', label: 'Bills' },
+      { id: 'payouts', label: 'Payouts' },
+      { id: 'inventory', label: 'Stock' }
+    ]
+  },
+  {
+    id: 'team',
+    label: 'Team',
+    icon: Users,
+    subs: [
+      { id: 'users', label: 'User Directory' },
+      { id: 'leaderboard', label: 'Team Leaderboard' }
+    ]
+  }
+];
+
+function formatBackendApproval(r) {
+  const data = r.target_user_data || {};
+  const actionType = r.action_type || 'ACTION';
+  let type = actionType;
+  let title = `${actionType} Request`;
+  if (actionType === 'CREATE') {
+    type = 'USER_CREATION';
+    title = `Create User: ${data.name || data.username || 'New User'} (${data.role || 'canvasser'})`;
+  } else if (actionType === 'ROLE_CHANGE') {
+    type = 'ROLE_CHANGE';
+    title = `Role Change: ${data.name || r.target_user_id || ''} → ${data.requested_role || ''}`;
+  } else if (actionType === 'PAUSE') {
+    type = 'USER_PAUSE';
+    title = `Pause User: ${data.name || r.target_user_id || ''}`;
+  } else if (actionType === 'RESUME') {
+    type = 'USER_RESUME';
+    title = `Resume User: ${data.name || r.target_user_id || ''}`;
+  } else if (actionType === 'DELETE') {
+    type = 'USER_DELETE';
+    title = `Delete User: ${data.name || r.target_user_id || ''}`;
+  } else if (actionType === 'SCHOOL_CREATE' || actionType === 'SCHOOL_CREATION') {
+    type = 'SCHOOL_CREATION';
+    title = `Add School: ${data.school_name || 'New School'}`;
+  } else if (actionType === 'SCHOOL_EDIT') {
+    type = 'SCHOOL_EDIT';
+    title = `Edit School: ${data.school_name || r.target_user_id || ''}`;
+  } else if (actionType === 'SCHOOL_DELETE') {
+    type = 'SCHOOL_DELETE';
+    title = `Delete School: ${data.school_name || r.target_user_id || ''}`;
+  }
+  return {
+    id: r.id,
+    _source: 'backend',
+    type,
+    title,
+    requestedBy: r.requested_by_name
+      ? `${r.requested_by_name}${r.requested_by_role ? ` (${r.requested_by_role})` : ''}`
+      : 'Admin Executive',
+    requestedAt: r.created_at || new Date().toISOString(),
+    status: r.status || 'PENDING',
+    details: data
+  };
+}
+
 export default function CEODashboard() {
   const { user, setUser } = useContext(AuthContext);
 
-  // Top Functional Navigation Tabs
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [visitedTabs, setVisitedTabs] = useState(() => new Set(['dashboard']));
+  // Start in clean resting state: nothing selected, only dimmed blurred bg + floating navbar
+  const [activeSection, setActiveSection] = useState(null);
+  const [activeSub, setActiveSub] = useState(null);
+  const [visitedViews, setVisitedViews] = useState(() => new Set());
 
-  React.useEffect(() => {
-    setVisitedTabs(prev => {
-      if (prev.has(activeTab)) return prev;
+  // Approvals Bell Dropdown State
+  const [approvalsOpen, setApprovalsOpen] = useState(false);
+  const [approvalsList, setApprovalsList] = useState([]);
+  const [approvalsLoading, setApprovalsLoading] = useState(false);
+  const [processingId, setProcessingId] = useState(null);
+  const [approvalError, setApprovalError] = useState(null);
+  const bellRef = useRef(null);
+
+  const handleSelectNav = (sectionId, subId) => {
+    if (!sectionId) {
+      setActiveSection(null);
+      setActiveSub(null);
+      return;
+    }
+    const sec = CEO_NAV_SECTIONS.find(s => s.id === sectionId);
+    const resolvedSub = subId || sec?.subs?.[0]?.id || '';
+    setActiveSection(sectionId);
+    setActiveSub(resolvedSub);
+    setVisitedViews(prev => {
+      const key = `${sectionId}:${resolvedSub}`;
+      if (prev.has(key)) return prev;
       const next = new Set(prev);
-      next.add(activeTab);
+      next.add(key);
       return next;
     });
-  }, [activeTab]);
+  };
 
-  // Governance Drawer State
-  const [approvalsDrawerOpen, setApprovalsDrawerOpen] = useState(false);
-  const [pendingCount, setPendingCount] = useState(0);
+  // Bridge legacy tab IDs from CEODashboardOverview buttons
+  const handleLegacyNavigate = (tabId) => {
+    const map = {
+      dashboard: ['pulse', 'dashboard'],
+      overview: ['pulse', 'dashboard'],
+      calendar: ['pulse', 'calendar'],
+      letterhead: ['pulse', 'letterhead'],
+      logs: ['field', 'logs'],
+      followups: ['field', 'followups'],
+      expenses: ['field', 'expenses'],
+      schools: ['field', 'schools'],
+      invoicing: ['sales', 'quotes'],
+      quotes: ['sales', 'quotes'],
+      proforma: ['sales', 'proforma'],
+      invoices: ['sales', 'invoices'],
+      payments: ['sales', 'payments'],
+      vendors: ['purchases', 'vendors'],
+      purchases: ['purchases', 'purchases'],
+      payouts: ['purchases', 'payouts'],
+      inventory: ['purchases', 'inventory'],
+      users: ['team', 'users'],
+      team: ['team', 'leaderboard'],
+      leaderboard: ['team', 'leaderboard']
+    };
+    const [sec, sub] = map[tabId] || ['pulse', 'dashboard'];
+    handleSelectNav(sec, sub);
+  };
 
-  const updatePendingCount = React.useCallback(async () => {
+  const loadApprovals = React.useCallback(async () => {
+    setApprovalsLoading(true);
     try {
-      const stored = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-      const localCount = Array.isArray(stored) ? stored.filter(a => a.status === 'PENDING').length : 0;
-
-      let apiCount = 0;
+      let backendList = [];
       try {
-        const backend = await mockApi.getPendingApprovals();
-        if (Array.isArray(backend)) {
-          apiCount = backend.filter(a => a.status === 'PENDING').length;
+        const res = await mockApi.getPendingApprovals();
+        if (Array.isArray(res)) {
+          backendList = res.filter(a => a.status === 'PENDING').map(formatBackendApproval);
         }
       } catch {}
 
-      setPendingCount(Math.max(localCount, apiCount));
+      const stored = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
+      const localPending = Array.isArray(stored)
+        ? stored.filter(a => a.status === 'PENDING' && !backendList.some(b => String(b.id) === String(a.id)))
+        : [];
+
+      setApprovalsList([...backendList, ...localPending]);
     } catch {
-      setPendingCount(0);
+      setApprovalsList([]);
+    } finally {
+      setApprovalsLoading(false);
     }
   }, []);
 
-  React.useEffect(() => {
-    updatePendingCount();
-    window.addEventListener('storage', updatePendingCount);
-    const interval = setInterval(updatePendingCount, 4000);
+  useEffect(() => {
+    loadApprovals();
+    window.addEventListener('storage', loadApprovals);
+    const interval = setInterval(loadApprovals, 8000);
     return () => {
-      window.removeEventListener('storage', updatePendingCount);
+      window.removeEventListener('storage', loadApprovals);
       clearInterval(interval);
     };
-  }, [updatePendingCount]);
+  }, [loadApprovals]);
 
-  const navTabs = [
-    { id: 'dashboard', label: 'Dashboard', mobileLabel: 'Overview', icon: LayoutDashboard },
-    { id: 'followups', label: 'Priority Follow-ups', mobileLabel: 'Follow-ups', icon: CalendarCheck },
-    { id: 'schools', label: 'Master Schools DB', mobileLabel: 'Schools', icon: Building2 },
-    { id: 'invoicing', label: 'Invoicing & Records', mobileLabel: 'Invoices', icon: Receipt },
-    { id: 'logs', label: 'Central Visit Logs', mobileLabel: 'Visits', icon: History },
-    { id: 'team', label: 'Team Leaderboard', mobileLabel: 'Leaderboard', icon: Trophy },
-    { id: 'users', label: 'User Directory & Roles', mobileLabel: 'Users', icon: UserCheck },
-    { id: 'letterhead', label: 'Letterhead', mobileLabel: 'Letterhead', icon: FileText },
-  ];
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) {
+        setApprovalsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const handleDecide = async (item, decision) => {
+    setProcessingId(item.id);
+    setApprovalError(null);
+    try {
+      if (item._source === 'backend') {
+        await mockApi.decideApproval(item.id, decision);
+      } else {
+        if (decision === 'APPROVE') {
+          if (item.type === 'USER_CREATION') await mockApi.createUser(item.details);
+          else if (item.type === 'ROLE_CHANGE') await mockApi.updateUserRole(item.details.target_user_id, item.details.requested_role);
+          else if (item.type === 'USER_PAUSE') await mockApi.pauseUser(item.details.target_user_id);
+          else if (item.type === 'USER_RESUME') await mockApi.resumeUser(item.details.target_user_id);
+          else if (item.type === 'USER_DELETE') await mockApi.deleteUser(item.details.target_user_id);
+          else if (item.type === 'SCHOOL_CREATION' || item.type === 'SCHOOL_CREATE') await mockApi.createMasterSchool(item.details);
+          else if (item.type === 'SCHOOL_EDIT') await mockApi.updateMasterSchool(item.details.target_school_id || item.details.id, item.details);
+          else if (item.type === 'SCHOOL_DELETE') await mockApi.deleteMasterSchool(item.details.target_school_id || item.details.id);
+        }
+        const stored = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
+        const next = (Array.isArray(stored) ? stored : []).map(a =>
+          String(a.id) === String(item.id) ? { ...a, status: decision === 'APPROVE' ? 'APPROVED' : 'REJECTED' } : a
+        );
+        localStorage.setItem('mg_pending_approvals', JSON.stringify(next));
+      }
+      await loadApprovals();
+    } catch (err) {
+      setApprovalError(err.message || 'Failed to process approval');
+    } finally {
+      setProcessingId(null);
+    }
+  };
 
   const handleLogout = () => {
     setUser(null);
   };
 
+  const pendingCount = approvalsList.length;
+
+  // Routes handled directly by InvoicingModule (without its Refrens Suite left sidebar)
+  const invoicingTab =
+    activeSection === 'sales' ? activeSub :
+    activeSection === 'purchases' ? activeSub :
+    (activeSection === 'field' && activeSub === 'expenses') ? 'regular_expenses' :
+    null;
+
+  const isInvoicingActive = Boolean(invoicingTab);
+  const hasVisitedInvoicing =
+    Array.from(visitedViews).some(k => k.startsWith('sales:') || k.startsWith('purchases:') || k === 'field:expenses');
+
+  const rightActions = (
+    <div className="flex items-center gap-2 relative" ref={bellRef}>
+      {/* Bell Icon Alone + Pending Badge */}
+      <button
+        type="button"
+        onClick={() => {
+          setApprovalsOpen(prev => {
+            if (!prev) loadApprovals();
+            return !prev;
+          });
+        }}
+        className="nav-icon-btn"
+        title={pendingCount > 0 ? `${pendingCount} approvals pending` : 'Approvals'}
+        aria-label="Approvals"
+      >
+        <Bell className="w-4 h-4" />
+        {pendingCount > 0 && (
+          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#14151a] shadow-md">
+            {pendingCount > 99 ? '99+' : pendingCount}
+          </span>
+        )}
+      </button>
+
+      {/* Sign Out Symbol */}
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="nav-icon-btn"
+        title="Sign Out"
+        aria-label="Sign Out"
+      >
+        <LogOut className="w-4 h-4" />
+      </button>
+
+      {/* Clean Approvals Dropdown */}
+      <AnimatePresence>
+        {approvalsOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.96 }}
+            transition={{ duration: 0.16 }}
+            className="absolute right-0 top-[calc(100%+14px)] w-80 sm:w-96 bg-[#10121a] border border-white/15 rounded-2xl shadow-2xl overflow-hidden z-[90]"
+          >
+            <div className="px-4 py-3 bg-[#151722] border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-amber-400" />
+                <span className="text-xs font-extrabold text-white">Pending Approvals ({pendingCount})</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setApprovalsOpen(false)}
+                className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {approvalError && (
+              <div className="mx-3 mt-3 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-300 font-semibold">
+                {approvalError}
+              </div>
+            )}
+
+            <div className="max-h-80 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
+              {approvalsLoading && approvalsList.length === 0 ? (
+                <div className="py-8 text-center text-xs text-gray-400">Checking queue...</div>
+              ) : approvalsList.length === 0 ? (
+                <div className="py-8 text-center space-y-1.5">
+                  <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
+                  <p className="text-xs font-bold text-white">All Clear</p>
+                  <p className="text-[11px] text-gray-400">No pending approval requests.</p>
+                </div>
+              ) : (
+                approvalsList.map(item => (
+                  <div key={item.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-bold text-white leading-snug">{item.title}</span>
+                      <span className="text-[10px] font-mono text-amber-300 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/25 shrink-0">
+                        #{item.id}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-gray-400 flex items-center justify-between">
+                      <span>By {item.requestedBy}</span>
+                      <span className="font-mono">{new Date(item.requestedAt).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={processingId === item.id}
+                        onClick={() => handleDecide(item, 'APPROVE')}
+                        className="flex-1 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Approve</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={processingId === item.id}
+                        onClick={() => handleDecide(item, 'REJECT')}
+                        className="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-gray-300 hover:text-rose-300 border border-white/10 font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
+                      >
+                        <XCircle className="w-3 h-3" />
+                        <span>Reject</span>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+
   return (
     <div className="min-h-screen vivid-void-canvas text-white flex flex-col font-sans selection:bg-amber-300 selection:text-black">
+      {/* Desktop Kinetic Symbiote Navbar */}
+      <div className="hidden md:block">
+        <TheOneNavbar
+          sections={CEO_NAV_SECTIONS}
+          activeSectionId={activeSection}
+          activeSubId={activeSub}
+          onSelect={handleSelectNav}
+          user={user}
+          rightActions={rightActions}
+        />
+      </div>
 
-      {/* CEO Command Navigation Header */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0c0d15]/85 backdrop-blur-2xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[70px] flex items-center justify-between">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="h-10 w-20 sm:h-11 sm:w-24 rounded-xl overflow-hidden border border-[#d9b763]/25 bg-[#171615] flex items-center justify-center flex-shrink-0 shadow-inner">
-              <img 
-                src="/logo.jpg" 
-                alt="MG The One" 
-                className="w-full h-full object-cover scale-[1.38]"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-black tracking-tight text-white uppercase leading-none">
-                  THE ONE
-                </h1>
-                <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-amber-400/10 text-amber-300 border border-amber-400/30 whitespace-nowrap tracking-wide">
-                  CEO
-                </span>
-              </div>
-              <p className="text-[11px] text-white/50 font-medium flex items-center gap-1.5 mt-1 truncate">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                <span className="truncate">{user?.name || 'Chief Executive Officer'}</span>
-                <span className="text-white/20">·</span>
-                <span className="text-white/40 font-mono text-[10px]">Canvassing &amp; Financials</span>
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Approvals Badge Trigger */}
-            <button
-              onClick={() => setApprovalsDrawerOpen(true)}
-              className="relative px-3 py-1.5 sm:py-2 bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/30 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-              title={pendingCount > 0 ? `${pendingCount} approvals pending` : 'Approvals queue'}
-            >
-              <Bell className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Approvals</span>
-              {pendingCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#0c0d15] shadow-lg shadow-red-600/50 animate-pulse">
-                  {pendingCount > 99 ? '99+' : pendingCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="px-3 sm:px-3.5 py-1.5 sm:py-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 rounded-xl transition-all duration-200 text-xs font-semibold text-white/80 hover:text-white flex items-center gap-1.5 shadow-sm"
-              title="Sign Out"
-            >
-              <LogOut className="w-3.5 h-3.5 shrink-0 text-white/60" />
-              <span className="hidden sm:inline">Sign Out</span>
-            </button>
-          </div>
+      {/* Mobile Compact Header */}
+      <header className="md:hidden sticky top-0 z-40 border-b border-white/[0.08] bg-[#0c0d15]/96 px-4 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="font-serif italic font-bold text-xl text-white">
+            The<span className="text-amber-400">One</span>
+          </span>
+          <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+            CEO
+          </span>
         </div>
+        {rightActions}
       </header>
 
-      {/* Main Container */}
-      <main className={cn(
-        "flex-1 w-full py-4 sm:py-6 space-y-6 pb-28 md:pb-8 transition-all duration-200",
-        activeTab === 'invoicing'
-          ? "max-w-none px-1 sm:px-2 lg:px-3"
-          : "max-w-7xl mx-auto px-3 sm:px-6"
-      )}>
-
-        {/* Desktop Navigation Tabs Bar with Apple-grade Fluid Spring Layout */}
-        <div className="hidden md:flex space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
-          <div className="inline-flex p-1 rounded-2xl bg-white/[0.03] border border-white/[0.08] backdrop-blur-md">
-            {navTabs.map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "relative px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 z-10",
-                    isActive
-                      ? "text-black font-black"
-                      : "text-white/55 hover:text-white hover:bg-white/[0.04]"
-                  )}
-                >
-                  {isActive && (
-                    <motion.div
-                      layoutId="ceoActiveTopTab"
-                      className="absolute inset-0 bg-gradient-to-r from-amber-400 to-amber-300 rounded-xl shadow-[0_2px_12px_rgba(251,191,36,0.28)] -z-10"
-                      transition={{ type: "spring", stiffness: 450, damping: 35, mass: 0.5 }}
-                    />
-                  )}
-                  <Icon className={cn("w-4 h-4 relative z-10 transition-transform duration-200", isActive ? "text-black scale-105" : "text-white/50")} />
-                  <span className="relative z-10 tracking-tight">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Tab Content with Instant Keep-Alive & Silky Smooth Fade Transition */}
-        <div className="relative w-full">
-          {/* TAB 1: CEO DASHBOARD COMMAND CENTER */}
-          {(visitedTabs.has('dashboard') || visitedTabs.has('overview')) && (
-            <div className={(activeTab === 'dashboard' || activeTab === 'overview') ? "tab-pane-active block" : "hidden"}>
+      {/* Main Content (hidden completely when no section is selected so only bg + navbar show) */}
+      {activeSection && (
+        <main className="flex-1 w-full max-w-none px-3 sm:px-5 lg:px-7 py-5 sm:py-6 space-y-5 pb-28 md:pb-10">
+          {/* PULSE: DASHBOARD */}
+          {visitedViews.has('pulse:dashboard') && (
+            <div className={activeSection === 'pulse' && activeSub === 'dashboard' ? 'tab-pane-active block' : 'hidden'}>
               <ErrorBoundary>
                 <CEODashboardOverview
                   currentUser={user}
-                  onOpenApprovals={() => setApprovalsDrawerOpen(true)}
-                  onNavigateTab={(tabId) => setActiveTab(tabId)}
+                  onOpenApprovals={() => setApprovalsOpen(true)}
+                  onNavigateTab={handleLegacyNavigate}
                 />
               </ErrorBoundary>
             </div>
           )}
 
-          {/* TAB: PRIORITY FOLLOW-UPS */}
-          {visitedTabs.has('followups') && (
-            <div className={activeTab === 'followups' ? "tab-pane-active block" : "hidden"}>
+          {/* PULSE: CALENDAR (Under Construction) */}
+          {visitedViews.has('pulse:calendar') && (
+            <div className={activeSection === 'pulse' && activeSub === 'calendar' ? 'tab-pane-active block' : 'hidden'}>
+              <div className="max-w-xl mx-auto mt-10 bg-[#0e1018] border border-white/10 rounded-3xl p-8 text-center space-y-3 shadow-2xl">
+                <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 mx-auto">
+                  <CalendarClock className="w-6 h-6" />
+                </div>
+                <h2 className="text-lg font-black text-white tracking-tight">Calendar — Under Construction</h2>
+                <p className="text-xs text-gray-400 leading-relaxed">
+                  The interactive executive calendar and schedule module is currently under construction.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* PULSE: LETTERHEAD */}
+          {visitedViews.has('pulse:letterhead') && (
+            <div className={activeSection === 'pulse' && activeSub === 'letterhead' ? 'tab-pane-active block' : 'hidden'}>
               <ErrorBoundary>
-                <FollowUpsPipelineModule currentUser={user} />
+                <LetterheadModule currentUser={user} />
               </ErrorBoundary>
             </div>
           )}
 
-          {/* TAB 2: MASTER SCHOOLS DATABASE */}
-          {visitedTabs.has('schools') && (
-            <div className={activeTab === 'schools' ? "tab-pane-active block" : "hidden"}>
-              <ErrorBoundary>
-                <MasterSchoolsDirectoryModule currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
-
-          {/* TAB 3: INVOICING & FINANCIAL RECORDS */}
-          {visitedTabs.has('invoicing') && (
-            <div className={activeTab === 'invoicing' ? "tab-pane-active block" : "hidden"}>
-              <ErrorBoundary>
-                <InvoicingModule currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
-
-          {/* TAB 4: CENTRAL VISIT LOGS */}
-          {visitedTabs.has('logs') && (
-            <div className={activeTab === 'logs' ? "tab-pane-active block" : "hidden"}>
+          {/* FIELD: LOGS */}
+          {visitedViews.has('field:logs') && (
+            <div className={activeSection === 'field' && activeSub === 'logs' ? 'tab-pane-active block' : 'hidden'}>
               <ErrorBoundary>
                 <FieldVisitRegistry currentUser={user} />
               </ErrorBoundary>
             </div>
           )}
 
-          {/* TAB 5: TEAM LEADERBOARD */}
-          {visitedTabs.has('team') && (
-            <div className={activeTab === 'team' ? "tab-pane-active block" : "hidden"}>
+          {/* FIELD: FOLLOW-UPS */}
+          {visitedViews.has('field:followups') && (
+            <div className={activeSection === 'field' && activeSub === 'followups' ? 'tab-pane-active block' : 'hidden'}>
               <ErrorBoundary>
-                <CanvasserLeaderboard currentUser={user} />
+                <FollowUpsPipelineModule currentUser={user} />
               </ErrorBoundary>
             </div>
           )}
 
-          {/* TAB 6: USER DIRECTORY & ROLES */}
-          {visitedTabs.has('users') && (
-            <div className={activeTab === 'users' ? "tab-pane-active block" : "hidden"}>
+          {/* FIELD: MASTER DB */}
+          {visitedViews.has('field:schools') && (
+            <div className={activeSection === 'field' && activeSub === 'schools' ? 'tab-pane-active block' : 'hidden'}>
+              <ErrorBoundary>
+                <MasterSchoolsDirectoryModule currentUser={user} />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* SALES, PURCHASES, STOCK & REGULAR EXPENSES (Unified InvoicingModule without Refrens Suite sidebar) */}
+          {hasVisitedInvoicing && (
+            <div className={isInvoicingActive ? 'tab-pane-active block' : 'hidden'}>
+              <ErrorBoundary>
+                <InvoicingModule currentUser={user} externalTab={invoicingTab} hideSidebar={true} />
+              </ErrorBoundary>
+            </div>
+          )}
+
+          {/* TEAM: USER DIRECTORY */}
+          {visitedViews.has('team:users') && (
+            <div className={activeSection === 'team' && activeSub === 'users' ? 'tab-pane-active block' : 'hidden'}>
               <ErrorBoundary>
                 <UserManagementModule currentUser={user} />
               </ErrorBoundary>
             </div>
           )}
 
-          {/* TAB 7: OFFICIAL LETTERHEAD STUDIO */}
-          {visitedTabs.has('letterhead') && (
-            <div className={activeTab === 'letterhead' ? "tab-pane-active block" : "hidden"}>
+          {/* TEAM: LEADERBOARD */}
+          {visitedViews.has('team:leaderboard') && (
+            <div className={activeSection === 'team' && activeSub === 'leaderboard' ? 'tab-pane-active block' : 'hidden'}>
               <ErrorBoundary>
-                <LetterheadModule currentUser={user} />
+                <CanvasserLeaderboard currentUser={user} />
               </ErrorBoundary>
             </div>
           )}
-        </div>
-
-      </main>
+        </main>
+      )}
 
       {/* Mobile-Only Fixed Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#0c0d15]/90 backdrop-blur-2xl border-t border-white/[0.08] pb-safe z-50 px-1.5 py-2 shadow-2xl">
-        <div className="grid grid-cols-7 gap-0.5 max-w-lg mx-auto p-1 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
-          {navTabs.map(tab => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#0c0d15]/96 border-t border-white/[0.08] pb-safe z-50 px-1.5 py-2 shadow-2xl">
+        <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto p-1 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+          {CEO_NAV_SECTIONS.map(sec => {
+            const Icon = sec.icon;
+            const isActive = activeSection === sec.id;
             return (
-              <button 
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+              <button
+                key={sec.id}
+                onClick={() => isActive ? handleSelectNav(null, null) : handleSelectNav(sec.id, sec.subs[0]?.id)}
                 className={cn(
-                  "relative py-1.5 px-0.5 flex flex-col items-center gap-1 rounded-xl transition-colors text-center z-10",
-                  isActive 
-                    ? "text-amber-300 font-black" 
-                    : "text-white/45 hover:text-white/80"
+                  "relative py-1.5 px-1 flex flex-col items-center gap-1 rounded-xl transition-colors text-center z-10",
+                  isActive ? "text-amber-300 font-black" : "text-white/45 hover:text-white/80"
                 )}
               >
                 {isActive && (
                   <motion.div
                     layoutId="ceoActiveBottomTab"
-                    className="absolute inset-0 bg-amber-400/15 border border-amber-400/35 rounded-xl shadow-[0_0_12px_rgba(251,191,36,0.15)] -z-10"
+                    className="absolute inset-0 bg-amber-400/15 border border-amber-400/35 rounded-xl -z-10"
                     transition={{ type: "spring", stiffness: 450, damping: 35, mass: 0.5 }}
                   />
                 )}
-                <Icon className={cn("w-4 h-4 shrink-0 relative z-10 transition-transform duration-200", isActive && "scale-110")} />
-                <span className="text-[9px] font-bold tracking-tight truncate max-w-full relative z-10">
-                  {tab.mobileLabel || tab.label}
+                <Icon className={cn("w-4 h-4 shrink-0 relative z-10", isActive && "scale-110")} />
+                <span className="text-[10px] font-bold tracking-tight truncate max-w-full relative z-10">
+                  {sec.label}
                 </span>
               </button>
             );
           })}
         </div>
       </nav>
-
-      {/* Pending Approvals Governance Drawer */}
-      <PendingApprovalsDrawer
-        isOpen={approvalsDrawerOpen}
-        onClose={() => {
-          setApprovalsDrawerOpen(false);
-          updatePendingCount();
-        }}
-        currentUser={user}
-        onApprovalUpdated={updatePendingCount}
-        onCountChange={(newCount) => setPendingCount(newCount)}
-      />
-
     </div>
   );
 }

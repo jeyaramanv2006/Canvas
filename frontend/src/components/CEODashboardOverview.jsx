@@ -471,15 +471,15 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
   if (loading || !scopedData) {
     return (
       <div className="space-y-6 py-4 animate-pulse">
-        <div className="h-28 bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08]" />
+        <div className="h-28 bg-[#0c0d15]/95 rounded-3xl border border-white/[0.08]" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4, 5, 6, 7, 8].map(i => (
-            <div key={i} className="h-40 bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08]" />
+            <div key={i} className="h-40 bg-[#0c0d15]/95 rounded-3xl border border-white/[0.08]" />
           ))}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="h-80 bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08]" />
-          <div className="h-80 bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08]" />
+          <div className="h-80 bg-[#0c0d15]/95 rounded-3xl border border-white/[0.08]" />
+          <div className="h-80 bg-[#0c0d15]/95 rounded-3xl border border-white/[0.08]" />
         </div>
       </div>
     );
@@ -502,7 +502,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
   return (
     <div className="space-y-8 pb-12 selection:bg-amber-400 selection:text-black">
       {/* ── TOP EXECUTIVE CONTROLS & STATUS BAR ────────────────────────── */}
-      <div className="bg-gradient-to-r from-[#14151f]/95 via-[#0e1017]/90 to-[#0c0d15]/90 border border-white/[0.08] rounded-3xl p-5 sm:p-7 shadow-2xl relative overflow-hidden backdrop-blur-2xl">
+      <div className="bg-gradient-to-r from-[#14151f]/95 via-[#0e1017]/90 to-[#0c0d15]/90 border border-white/[0.08] rounded-3xl p-5 sm:p-7 shadow-2xl relative overflow-hidden">
         {/* Luminous Top Catch Rim */}
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
         <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/[0.06] rounded-full blur-3xl pointer-events-none" />
@@ -527,29 +527,23 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Apple-grade Fluid Spring Time Scope Toggle */}
-            <div className="bg-black/40 border border-white/[0.08] p-1 rounded-2xl flex items-center gap-1 backdrop-blur-md">
+            {/* Time Scope Toggle (clean CSS active highlight, zero Framer layoutId glitch on tab toggle) */}
+            <div className="bg-black/40 border border-white/[0.08] p-1 rounded-2xl flex items-center gap-1">
               {['Month', 'Q3', 'All'].map(scope => {
                 const isActive = timeScope === scope;
                 return (
                   <button
                     key={scope}
+                    type="button"
                     onClick={() => setTimeScope(scope)}
                     className={cn(
-                      "relative px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer select-none",
-                      isActive ? "text-black font-black" : "text-white/60 hover:text-white"
+                      "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer select-none",
+                      isActive
+                        ? "bg-gradient-to-r from-amber-400 to-amber-300 text-black font-black shadow-md shadow-amber-400/20"
+                        : "text-white/60 hover:text-white hover:bg-white/[0.04]"
                     )}
                   >
-                    {isActive && (
-                      <motion.div
-                        layoutId="ceoTimeScopePill"
-                        className="absolute inset-0 bg-gradient-to-r from-amber-400 to-amber-300 rounded-xl shadow-md shadow-amber-400/20 -z-10"
-                        transition={{ type: "spring", stiffness: 450, damping: 35 }}
-                      />
-                    )}
-                    <span className="relative z-10">
-                      {scope === 'Month' ? 'This Month' : scope === 'Q3' ? 'Quarter 3' : 'All-Time'}
-                    </span>
+                    {scope === 'Month' ? 'This Month' : scope === 'Q3' ? 'Quarter 3' : 'All-Time'}
                   </button>
                 );
               })}
@@ -626,14 +620,14 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
                 whileHover={{ y: -3 }}
                 transition={{ duration: 0.15 }}
                 className={cn(
-                  "p-5 sm:p-6 rounded-3xl border transition-all duration-200 relative overflow-hidden flex flex-col justify-between shadow-xl backdrop-blur-2xl group",
+                  "p-5 sm:p-6 rounded-3xl border transition-all duration-200 relative overflow-hidden flex flex-col justify-between shadow-xl group",
                   isRevenue
                     ? 'bg-gradient-to-br from-amber-500/15 via-[#14151f] to-[#0c0d15] border-amber-400/40 shadow-amber-500/10'
                     : isReceivables && finance.overdueCount > 0
                       ? 'bg-gradient-to-br from-rose-500/15 via-[#14151f] to-[#0c0d15] border-rose-500/40 shadow-rose-500/10'
                       : isCash
                         ? 'bg-gradient-to-br from-emerald-500/15 via-[#14151f] to-[#0c0d15] border-emerald-500/40 shadow-emerald-500/10'
-                        : 'bg-[#0c0d15]/85 border-white/[0.08] hover:border-amber-400/35'
+                        : 'bg-[#0c0d15]/95 border-white/[0.08] hover:border-amber-400/35'
                 )}
               >
                 {/* Luminous Top Catch Rim */}
@@ -696,7 +690,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       {/* ── 2. DETAILED DOMAIN HUBS (ALL 10 SECTIONS IN COMMAND HUB) ───────── */}
 
       {/* ── SECTION 1: SALES & PIPELINE ─────────────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -756,7 +750,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 2: FINANCE & CASH FLOW ──────────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -871,7 +865,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 3: OPERATIONS & FIELD DISPATCH ───────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -951,7 +945,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 4: INVENTORY & PRODUCT DEMAND ────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -990,7 +984,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 5: CUSTOMERS & INSTITUTIONAL ACCOUNTS ─────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -1074,7 +1068,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 6: PROCUREMENT & SOURCING ────────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -1120,7 +1114,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 7: MARKETING & FIELD OUTREACH ────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -1192,7 +1186,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 8: PEOPLE & TEAM PERFORMANCE ─────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -1260,7 +1254,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 9: MANAGEMENT, CEO DECISIONS & ALERTS ────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">
@@ -1339,7 +1333,7 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
       </div>
 
       {/* ── SECTION 10: REPORTING & MONTHLY MIS TRENDS ───────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl backdrop-blur-2xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-6 sm:p-7 space-y-6 shadow-xl hover:border-amber-400/30 transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
         <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 flex-wrap gap-3">

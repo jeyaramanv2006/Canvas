@@ -192,28 +192,22 @@ export default function CanvasserLeaderboard({ currentUser }) {
 
       {/* ================= 1. CANVASSER-ONLY SPOTLIGHT (UNCHANGED FOR CANVASSER ROLE) ================= */}
       {myRank && isCanvasser && (
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#161420]/90 via-[#0e1017]/90 to-[#0c0d15]/90 border border-amber-500/40 shadow-2xl relative overflow-hidden backdrop-blur-2xl space-y-4"
+        <div
+          className="p-5 sm:p-6 rounded-2xl bg-[#0d0f17]/95 border border-amber-500/35 shadow-xl relative overflow-hidden space-y-4"
         >
-          {/* Luminous Top Catch */}
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
-          <div className="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-          
           <div className="flex items-center justify-between relative z-10 flex-wrap gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 flex items-center justify-center text-black font-black text-xl shadow-lg shadow-amber-400/25 shrink-0 border border-amber-300">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 flex items-center justify-center text-black font-black text-lg shadow-md shadow-amber-400/20 shrink-0">
                 #{myRank.rank}
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-base sm:text-lg font-black text-white tracking-tight">{myRank.name}</h2>
-                  <span className="text-[10px] font-bold uppercase text-amber-400">
-                    · Your Rank
+                  <span className="text-[11px] font-bold text-amber-400 font-mono">
+                    · Your Standing
                   </span>
                 </div>
-                <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-white/60">
+                <div className="flex items-center gap-2.5 mt-1 flex-wrap text-xs text-white/60">
                   <span className="font-semibold text-amber-300 text-[11px] flex items-center gap-1">
                     <Gift className="w-3 h-3 text-amber-400" />
                     {myRank.slabLabel || (Number(myRank.performanceIncentive) > 0 ? `+${myRank.formattedPerformanceIncentive} Slab` : '₹0 (< ₹2.5L)')}
@@ -257,268 +251,236 @@ export default function CanvasserLeaderboard({ currentUser }) {
                     ₹{((Number(myRank.amountToNextTier) || 0) / 100000).toFixed(2)}L to unlock
                   </span>
                 </div>
-                <div className="w-full bg-black/60 h-2 rounded-full overflow-hidden border border-white/[0.08]">
+                <div className="w-full bg-black/60 h-1.5 rounded-full overflow-hidden border border-white/[0.08]">
                   <div 
-                    className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(251,191,36,0.5)]"
+                    className="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-300"
                     style={{ width: `${myRank.progressPercent || 0}%` }}
                   />
                 </div>
               </>
             ) : (
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-400/10 border border-amber-400/25 text-xs">
+              <div className="flex items-center justify-between text-xs pt-1">
                 <span className="text-amber-300 font-bold flex items-center gap-1.5 text-[11px]">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  Top Tier: Maximum 5.50% Slab + ₹30,000 Bonus Active
+                  Top Tier Active: Maximum Slab Bonus Unlocked
                 </span>
-                <span className="text-[9px] font-black uppercase text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded">
-                  MAX TIER
-                </span>
+                <span className="text-[11px] font-bold text-emerald-400 font-mono">MAX TIER</span>
               </div>
             )}
           </div>
 
-          {/* Minimal 3-Chip Summary */}
-          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-white/50 flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-lg bg-white/[0.04] border border-white/[0.06] text-[11px]">
-                {myRank.schoolsCanvassed || myRank.totalVisits || 0} Visits
-              </span>
-              <span className="px-2.5 py-0.5 rounded-lg bg-white/[0.04] border border-white/[0.06] text-emerald-400 font-bold text-[11px]">
-                {myRank.invoicesConverted || myRank.wonOrders || 0} Deals ({myRank.conversionRate || 0}%)
-              </span>
+          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-white/55 flex-wrap gap-2">
+            <div className="flex items-center gap-4 text-[11px]">
+              <span><strong className="text-white font-mono">{myRank.schoolsCanvassed || myRank.totalVisits || 0}</strong> Visits</span>
+              <span className="text-white/20">·</span>
+              <span className="text-emerald-400 font-semibold"><strong className="font-mono">{myRank.invoicesConverted || myRank.wonOrders || 0}</strong> Deals ({myRank.conversionRate || 0}% Win Rate)</span>
             </div>
             <span className="text-[11px] text-purple-300/80 font-medium">
-              Payout: 1st of month
+              Settlement: 1st of month
             </span>
           </div>
-        </motion.div>
+        </div>
       )}
 
-      {/* ================= 2. EXECUTIVE-ONLY TOP HEADER ================= */}
-      {!isCanvasser && (
-        <div className="bg-gradient-to-r from-[#14151f]/95 via-[#0e1017]/90 to-[#0c0d15]/90 border border-white/[0.08] rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden backdrop-blur-2xl">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
-          <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/[0.05] rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+      {/* ================= 2. UNIFIED HEADER, CYCLE & TELEMETRY STRIP ================= */}
+      <div className="bg-[#0d0f17]/95 border border-white/[0.08] rounded-2xl px-5 py-4 shadow-xl relative z-40 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {!isCanvasser ? (
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-300 flex items-center justify-center text-black font-black shadow-lg shadow-amber-400/20 shrink-0">
-                <Trophy className="w-6 h-6 stroke-[2.2]" />
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-300 flex items-center justify-center text-black font-black shadow-md shadow-amber-400/20 shrink-0">
+                <Trophy className="w-5 h-5 stroke-[2.2]" />
               </div>
               <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                  <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-md border font-mono bg-amber-500/15 text-amber-300 border-amber-500/30">
-                    Executive Intelligence
-                  </span>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                    Field Sales &amp; Canvasser Leaderboard
+                  </h2>
+                  {isCurrentActiveCycle && (
+                    <span className="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1 font-mono">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      Active Cycle
+                    </span>
+                  )}
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-                  Field Sales &amp; Canvasser Leaderboard
-                </h2>
-                <p className="text-xs text-white/55 mt-0.5 max-w-xl">
-                  Real-time sales standings, commission slabs, conversion rates, and itemized payout audits.
+                <p className="text-xs text-white/50 mt-0.5">
+                  Tax-invoiced sales standings, monthly slab milestones, conversion rates, and itemized payout audits.
                 </p>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================= 3. MONTHLY CYCLE TOOLBAR ================= */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 rounded-3xl flex items-center justify-between flex-wrap gap-4 shadow-xl backdrop-blur-xl relative z-40 overflow-visible">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-amber-400/10 border border-amber-400/25 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
-            <Calendar className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-white tracking-tight">Sales Cycle</h3>
-              {isCurrentActiveCycle && (
-                <span className="text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-mono">
-                  Active
-                </span>
-              )}
+          ) : (
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-400/10 border border-amber-400/25 flex items-center justify-center text-amber-400 shrink-0">
+                <Calendar className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-white tracking-tight">Sales Cycle</h3>
+                  {isCurrentActiveCycle && (
+                    <span className="text-[11px] font-bold text-emerald-400 font-mono">· Active</span>
+                  )}
+                </div>
+                <p className="text-[11px] text-white/40 mt-0.5">Accumulates from 1st to month-end.</p>
+              </div>
             </div>
-            <p className="text-[11px] text-white/40 mt-0.5">
-              Accumulates from 1st to month-end.
-            </p>
-          </div>
-        </div>
+          )}
 
-        {/* Stepper + AestheticSelect + All-Time Toggle */}
-        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap relative z-40 overflow-visible">
-          <div className="flex items-center bg-black/40 border border-white/[0.08] rounded-2xl p-1 gap-1 relative z-40 overflow-visible">
-            <button
-              onClick={handleNextMonth}
-              disabled={monthOptions.findIndex(m => m.id === selectedMonth) >= monthOptions.length - 1}
-              className="p-1.5 hover:bg-white/10 rounded-xl text-white/60 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer"
-              title="Previous Month"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <div className="min-w-[190px] relative z-50">
-              <AestheticSelect
-                value={selectedMonth}
-                onChange={setSelectedMonth}
-                options={monthOptions}
-                size="sm"
-                buttonClassName="bg-transparent border-0 hover:bg-white/[0.06] shadow-none py-1.5"
-                dropdownClassName="z-[9999]"
-              />
-            </div>
-
-            <button
-              onClick={handlePrevMonth}
-              disabled={monthOptions.findIndex(m => m.id === selectedMonth) <= 0}
-              className="p-1.5 hover:bg-white/10 rounded-xl text-white/60 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer"
-              title="Next Month"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <button
-            onClick={() => setSelectedMonth(selectedMonth === 'all' ? currentMonthKey : 'all')}
-            className={cn(
-              "px-3.5 py-2 rounded-2xl text-xs font-bold transition-all border cursor-pointer whitespace-nowrap",
-              selectedMonth === 'all'
-                ? "bg-gradient-to-r from-amber-400 to-amber-300 text-black border-amber-300 font-black shadow-md shadow-amber-400/20"
-                : "bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border-white/[0.08]"
-            )}
-          >
-            All-Time
-          </button>
-
-          <button
-            onClick={() => loadLeaderboard(true)}
-            disabled={loading}
-            className="p-2 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white rounded-2xl border border-white/[0.1] hover:border-amber-400/30 transition shadow-sm cursor-pointer disabled:opacity-50"
-            title="Sync and refresh leaderboard"
-          >
-            <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
-          </button>
-        </div>
-      </div>
-
-      {/* ================= 4. TEAM AGGREGATES TELEMETRY CARDS ================= */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 relative z-10">
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-5 rounded-3xl flex flex-col justify-center items-center space-y-1.5 text-center shadow-xl backdrop-blur-xl group hover:border-amber-400/30 transition-all duration-200 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent pointer-events-none" />
-          <div className="flex items-center gap-1.5 text-amber-400/80 text-[10px] font-bold uppercase tracking-wider font-mono">
-            <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-            <span>Realized Sales</span>
-          </div>
-          <span className="text-xl sm:text-2xl font-black text-amber-400 font-mono tracking-tight group-hover:scale-105 transition-transform">
-            {teamStats.formattedTeamInvoiced || `₹${((teamStats.teamTotalInvoiced || 0) / 100000).toFixed(2)}L`}
-          </span>
-        </div>
-
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-5 rounded-3xl flex flex-col justify-center items-center space-y-1.5 text-center shadow-xl backdrop-blur-xl group hover:border-white/20 transition-all duration-200 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent pointer-events-none" />
-          <div className="flex items-center gap-1.5 text-white/50 text-[10px] font-bold uppercase tracking-wider font-mono">
-            <Building2 className="w-3.5 h-3.5 text-amber-400" />
-            <span>Schools Visited</span>
-          </div>
-          <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight group-hover:scale-105 transition-transform">
-            {teamStats.teamTotalVisits || teamStats.totalTeamVisits || 0}
-          </span>
-        </div>
-
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-5 rounded-3xl flex flex-col justify-center items-center space-y-1.5 text-center shadow-xl backdrop-blur-xl group hover:border-purple-400/30 transition-all duration-200 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-purple-400/20 to-transparent pointer-events-none" />
-          <div className="flex items-center gap-1.5 text-purple-300/80 text-[10px] font-bold uppercase tracking-wider font-mono">
-            <Receipt className="w-3.5 h-3.5 text-purple-400" />
-            <span>Invoices Won</span>
-          </div>
-          <span className="text-xl sm:text-2xl font-black text-purple-300 font-mono tracking-tight group-hover:scale-105 transition-transform">
-            {teamStats.teamTotalWon || teamStats.totalTeamWon || 0}
-          </span>
-        </div>
-
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-5 rounded-3xl flex flex-col justify-center items-center space-y-1.5 text-center shadow-xl backdrop-blur-xl group hover:border-emerald-400/30 transition-all duration-200 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent pointer-events-none" />
-          <div className="flex items-center gap-1.5 text-emerald-400/80 text-[10px] font-bold uppercase tracking-wider font-mono">
-            <Users className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Active Canvassers</span>
-          </div>
-          <span className="text-xl sm:text-2xl font-black text-emerald-400 font-mono tracking-tight group-hover:scale-105 transition-transform">
-            {teamStats.activeCanvassersCount || rankings.length || 0}
-          </span>
-        </div>
-      </div>
-
-      {/* ================= 5. SORTING CONTROL BAR ================= */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 rounded-3xl space-y-3 shadow-xl backdrop-blur-xl relative z-10">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <ArrowUpDown className="w-4 h-4 text-amber-400" />
-            <span className="text-xs font-bold text-white uppercase tracking-wider font-mono">Compare &amp; Sort</span>
-          </div>
-          
-          <button
-            onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
-            className="px-3 py-1.5 bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.08] rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
-            title="Toggle sort direction"
-          >
-            <span>{sortOrder === 'desc' ? 'Highest First' : 'Lowest First'}</span>
-            {sortOrder === 'desc' ? <ChevronDown className="w-3.5 h-3.5 text-amber-400" /> : <ChevronUp className="w-3.5 h-3.5 text-amber-400" />}
-          </button>
-        </div>
-
-        {/* Sort Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs scrollbar-none">
-          {sortOptions.map(opt => {
-            const Icon = opt.icon;
-            const isActive = sortBy === opt.id;
-            return (
+          {/* Month Stepper + All-Time Toggle + Sync */}
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap relative z-40">
+            <div className="flex items-center bg-black/40 border border-white/[0.08] rounded-xl p-1 gap-1 relative z-40">
               <button
-                key={opt.id}
-                onClick={() => handleSortChange(opt.id)}
-                className={cn(
-                  "relative px-3.5 py-2 rounded-xl font-bold flex items-center gap-2 whitespace-nowrap transition cursor-pointer text-xs select-none",
-                  isActive 
-                    ? "text-black font-black"
-                    : "text-white/60 hover:text-white hover:bg-white/[0.04]"
-                )}
+                onClick={handleNextMonth}
+                disabled={monthOptions.findIndex(m => m.id === selectedMonth) >= monthOptions.length - 1}
+                className="p-1.5 hover:bg-white/10 rounded-lg text-white/60 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer"
+                title="Previous Month"
               >
-                {isActive && (
-                  <motion.div
-                    layoutId="activeLeaderboardSortPill"
-                    className="absolute inset-0 bg-gradient-to-r from-amber-400 to-amber-300 rounded-xl shadow-md shadow-amber-400/25 -z-10"
-                    transition={{ type: "spring", stiffness: 450, damping: 35, mass: 0.5 }}
-                  />
-                )}
-                <Icon className={cn("w-3.5 h-3.5 relative z-10", isActive ? "text-black" : "text-amber-400")} />
-                <span className="relative z-10">{opt.label}</span>
-                {isActive && (
-                  <span className="relative z-10 text-[10px] bg-black/20 px-1 py-0.2 rounded font-mono">
-                    {sortOrder === 'desc' ? '↓' : '↑'}
-                  </span>
-                )}
+                <ChevronLeft className="w-4 h-4" />
               </button>
-            );
-          })}
+
+              <div className="min-w-[180px] relative z-50">
+                <AestheticSelect
+                  value={selectedMonth}
+                  onChange={setSelectedMonth}
+                  options={monthOptions}
+                  size="sm"
+                  buttonClassName="bg-transparent border-0 hover:bg-white/[0.06] shadow-none py-1.5"
+                  dropdownClassName="z-[9999]"
+                />
+              </div>
+
+              <button
+                onClick={handlePrevMonth}
+                disabled={monthOptions.findIndex(m => m.id === selectedMonth) <= 0}
+                className="p-1.5 hover:bg-white/10 rounded-lg text-white/60 hover:text-white disabled:opacity-20 disabled:cursor-not-allowed transition cursor-pointer"
+                title="Next Month"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <button
+              onClick={() => setSelectedMonth(selectedMonth === 'all' ? currentMonthKey : 'all')}
+              className={cn(
+                "px-3.5 py-2 rounded-xl text-xs font-bold transition border cursor-pointer whitespace-nowrap",
+                selectedMonth === 'all'
+                  ? "bg-gradient-to-r from-amber-400 to-amber-300 text-black border-amber-300 font-black shadow-md shadow-amber-400/20"
+                  : "bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border-white/[0.08]"
+              )}
+            >
+              All-Time
+            </button>
+
+            <button
+              onClick={() => loadLeaderboard(true)}
+              disabled={loading}
+              className="p-2 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white rounded-xl border border-white/[0.1] hover:border-amber-400/30 transition cursor-pointer disabled:opacity-50"
+              title="Sync and refresh leaderboard"
+            >
+              <RefreshCw className={cn("w-4 h-4 text-amber-400", loading && "animate-spin")} />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* ================= 6. MAIN LEADERBOARD TABLE / CARDS ================= */}
-      <div className="bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08] overflow-hidden shadow-2xl backdrop-blur-2xl relative">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
-
-        <div className="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/20 shadow-sm">
-              <Trophy className="w-4 h-4" />
+        {/* Integrated Full-Width Team Telemetry Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3.5 border-t border-white/[0.08]">
+          <div className="flex items-center justify-between sm:justify-start sm:gap-3">
+            <div className="p-2 rounded-lg bg-amber-400/10 text-amber-400">
+              <TrendingUp className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-white tracking-tight">Canvasser Rankings &amp; Realized Volume</h3>
-              <p className="text-[11px] text-white/40">Real-time team standings and realized conversion metrics</p>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/45 block">Realized Sales</span>
+              <span className="text-base sm:text-lg font-black text-amber-400 font-mono">
+                {teamStats.formattedTeamInvoiced || `₹${((teamStats.teamTotalInvoiced || 0) / 100000).toFixed(2)}L`}
+              </span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-white/40">Cycle:</span>
-            <span className="text-amber-400 font-bold font-mono">{formatMonthLabel(selectedMonth)}</span>
+
+          <div className="flex items-center justify-between sm:justify-start sm:gap-3 sm:border-l sm:border-white/[0.07] sm:pl-4">
+            <div className="p-2 rounded-lg bg-white/[0.05] text-white/70">
+              <Building2 className="w-4 h-4 text-amber-400" />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/45 block">Schools Visited</span>
+              <span className="text-base sm:text-lg font-black text-white font-mono">
+                {teamStats.teamTotalVisits || teamStats.totalTeamVisits || 0}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-start sm:gap-3 sm:border-l sm:border-white/[0.07] sm:pl-4">
+            <div className="p-2 rounded-lg bg-purple-400/10 text-purple-300">
+              <Receipt className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/45 block">Invoices Won</span>
+              <span className="text-base sm:text-lg font-black text-purple-300 font-mono">
+                {teamStats.teamTotalWon || teamStats.totalTeamWon || 0}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-start sm:gap-3 sm:border-l sm:border-white/[0.07] sm:pl-4">
+            <div className="p-2 rounded-lg bg-emerald-400/10 text-emerald-400">
+              <Users className="w-4 h-4" />
+            </div>
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/45 block">Active Canvassers</span>
+              <span className="text-base sm:text-lg font-black text-emerald-400 font-mono">
+                {teamStats.activeCanvassersCount || rankings.length || 0}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ================= 3. MAIN LEADERBOARD LEDGER WITH INTEGRATED SORTING ================= */}
+      <div className="bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] overflow-hidden shadow-xl relative">
+        <div className="p-4 sm:px-5 border-b border-white/[0.08] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
+              <h3 className="text-sm font-black text-white tracking-tight">Canvasser Standings</h3>
+            </div>
+            <span className="text-white/20">·</span>
+            <span className="text-xs text-amber-400 font-bold font-mono">{formatMonthLabel(selectedMonth)}</span>
+          </div>
+
+          {/* Inline Sort Controls */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 overflow-x-auto text-xs scrollbar-none">
+              {sortOptions.map(opt => {
+                const Icon = opt.icon;
+                const isActive = sortBy === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    onClick={() => handleSortChange(opt.id)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer text-xs select-none",
+                      isActive 
+                        ? "bg-amber-400 text-black font-black"
+                        : "text-white/60 hover:text-white hover:bg-white/[0.05]"
+                    )}
+                  >
+                    <Icon className={cn("w-3.5 h-3.5", isActive ? "text-black" : "text-amber-400/80")} />
+                    <span>{opt.label}</span>
+                    {isActive && (
+                      <span className="text-[10px] font-mono">
+                        {sortOrder === 'desc' ? '↓' : '↑'}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
+              className="px-2.5 py-1.5 bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/[0.08] rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer"
+              title="Toggle sort direction"
+            >
+              <span>{sortOrder === 'desc' ? 'High→Low' : 'Low→High'}</span>
+              {sortOrder === 'desc' ? <ChevronDown className="w-3.5 h-3.5 text-amber-400" /> : <ChevronUp className="w-3.5 h-3.5 text-amber-400" />}
+            </button>
           </div>
         </div>
 
@@ -531,135 +493,120 @@ export default function CanvasserLeaderboard({ currentUser }) {
             </p>
             <button
               onClick={loadLeaderboard}
-              className="px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-300 text-black font-black text-xs rounded-xl shadow-lg shadow-amber-400/20 cursor-pointer hover:scale-105 transition"
+              className="px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-300 text-black font-black text-xs rounded-xl cursor-pointer hover:scale-105 transition"
             >
               Refresh Rankings
             </button>
           </div>
         ) : (
           <div className="divide-y divide-white/[0.06]">
+            {/* Desktop Column Header */}
+            <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 px-5 py-2.5 bg-black/40 text-[10px] font-bold uppercase tracking-wider text-white/40">
+              <div className="col-span-4">Rank &amp; Canvasser</div>
+              <div className="col-span-3">Performance &amp; Slab Milestone</div>
+              <div className="col-span-2 text-right">Realized Sales</div>
+              <div className="col-span-1 text-right">Total Pay</div>
+              <div className="col-span-2 text-right">Invoice Audit</div>
+            </div>
+
             {rankings.map((canvasser) => {
               const isMe = String(canvasser.id) === String(currentUserId);
               const canViewPay = isMe || isExecutive;
               const isExpanded = expandedCanvasserId === canvasser.id;
               const invoicesList = canvasser.convertedInvoices || [];
-              
-              // Rank badge styling with metallic podium flair
-              let rankBadge = (
-                <div className="w-9 h-9 rounded-2xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center font-mono font-bold text-xs text-white/60 shrink-0">
-                  #{canvasser.rank}
-                </div>
-              );
-              if (canvasser.rank === 1) {
-                rankBadge = (
-                  <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 border border-amber-300 flex items-center justify-center font-black text-black text-sm shadow-lg shadow-amber-400/25 shrink-0">
-                    🥇
-                  </div>
-                );
-              } else if (canvasser.rank === 2) {
-                rankBadge = (
-                  <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-slate-200 via-slate-300 to-gray-400 border border-slate-200 flex items-center justify-center font-black text-black text-sm shadow-lg shadow-slate-300/25 shrink-0">
-                    🥈
-                  </div>
-                );
-              } else if (canvasser.rank === 3) {
-                rankBadge = (
-                  <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-700 via-orange-700 to-amber-900 border border-amber-600/50 flex items-center justify-center font-black text-white text-sm shadow-lg shadow-amber-700/25 shrink-0">
-                    🥉
-                  </div>
-                );
-              }
+
+              const rankNumClass =
+                canvasser.rank === 1 ? 'text-amber-400 font-black text-lg' :
+                canvasser.rank === 2 ? 'text-slate-200 font-black text-base' :
+                canvasser.rank === 3 ? 'text-amber-600 font-black text-base' :
+                'text-white/40 font-bold text-sm';
 
               return (
                 <div
                   key={canvasser.id}
                   className={cn(
-                    "transition-all duration-200",
-                    isMe ? "bg-amber-400/[0.06] border-l-2 border-l-amber-400" : "hover:bg-white/[0.03]"
+                    "transition-colors",
+                    isMe ? "bg-amber-400/[0.05] border-l-2 border-l-amber-400" : "hover:bg-white/[0.025]"
                   )}
                 >
-                  {/* Main Canvasser Row */}
-                  <div className="p-4 sm:p-5 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
-                    <div className="flex items-center gap-3.5">
-                      {rankBadge}
-                      <div>
+                  {/* Full-Width Structured Leaderboard Row */}
+                  <div className="px-4 sm:px-5 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center">
+                    {/* Col 1-4: Rank + Name + Activity Summary */}
+                    <div className="lg:col-span-4 flex items-center gap-3.5 min-w-0">
+                      <div className={cn("w-8 font-mono tabular-nums text-center shrink-0", rankNumClass)}>
+                        {String(canvasser.rank).padStart(2, '0')}
+                      </div>
+                      <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                            <span>{canvasser.name}</span>
-                            {isMe && (
-                              <span className="text-[9px] font-bold uppercase text-amber-400 font-mono">
-                                · You
-                              </span>
-                            )}
+                          <h4 className="text-sm font-bold text-white truncate">
+                            {canvasser.name}
                           </h4>
-                          <span className="text-[11px] font-semibold text-amber-300 font-mono">
-                            {canvasser.slabLabel || (Number(canvasser.performanceIncentive) > 0 ? `+${canvasser.formattedPerformanceIncentive}` : '₹0 (< ₹2.5L)')}
-                          </span>
-                          {Number(canvasser.newSchoolIncentive) > 0 && canViewPay && (
-                            <>
-                              <span className="text-white/20">·</span>
-                              <span className="text-[11px] font-medium text-cyan-300 flex items-center gap-1 font-mono">
-                                +{canvasser.formattedNewSchoolIncentive || `₹${Number(canvasser.newSchoolIncentive).toLocaleString('en-IN')}`} New School
-                              </span>
-                            </>
+                          {isMe && (
+                            <span className="text-[11px] font-bold text-amber-400 font-mono">· You</span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2.5 text-[11px] text-white/50 mt-1 flex-wrap">
-                          <span className="flex items-center gap-1">
-                            <Building2 className="w-3.5 h-3.5 text-white/40" />
-                            <strong className="text-white/80 font-mono">{canvasser.schoolsCanvassed || canvasser.totalVisits || 0}</strong> Schools
-                          </span>
-                          <span>•</span>
-                          <span className="flex items-center gap-1">
-                            <Receipt className="w-3.5 h-3.5 text-emerald-400" />
-                            <strong className="text-emerald-300 font-mono">{canvasser.invoicesConverted || canvasser.invoicesCount || 0}</strong> Deals
-                          </span>
-                          <span>•</span>
-                          <span className="text-white/50">
-                            Win Rate: <strong className="text-purple-300 font-mono">{canvasser.conversionRate || 0}%</strong>
-                          </span>
+                        <div className="flex items-center gap-2 text-[11px] text-white/50 mt-0.5 flex-wrap">
+                          <span><strong className="text-white/80 font-mono">{canvasser.schoolsCanvassed || canvasser.totalVisits || 0}</strong> Visits</span>
+                          <span className="text-white/20">·</span>
+                          <span><strong className="text-emerald-300 font-mono">{canvasser.invoicesConverted || canvasser.invoicesCount || 0}</strong> Deals</span>
+                          <span className="text-white/20">·</span>
+                          <span><strong className="text-purple-300 font-mono">{canvasser.conversionRate || 0}%</strong> Win Rate</span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Metrics & Pay Display */}
-                    <div className="flex items-center gap-4 sm:gap-6 justify-between w-full sm:w-auto mt-2 sm:mt-0">
-                      <div className="text-right">
-                        <span className="text-[10px] font-bold text-white/40 uppercase block font-mono">Realized Sales</span>
-                        <span className="text-xs sm:text-sm font-black text-amber-400 font-mono">
-                          {canvasser.formattedInvoiced || `₹${((canvasser.totalInvoiced || 0) / 100000).toFixed(2)}L`}
+                    {/* Col 5-7: Clean Typographic Slab Milestone + New School Bonus */}
+                    <div className="lg:col-span-3 flex flex-col justify-center text-xs">
+                      <span className="font-semibold text-amber-300 font-mono">
+                        {canvasser.slabLabel || (Number(canvasser.performanceIncentive) > 0 ? `+${canvasser.formattedPerformanceIncentive}` : 'Base (< ₹2.5L)')}
+                      </span>
+                      {Number(canvasser.newSchoolIncentive) > 0 && canViewPay ? (
+                        <span className="text-[11px] font-medium text-cyan-300/90 font-mono mt-0.5">
+                          +{canvasser.formattedNewSchoolIncentive || `₹${Number(canvasser.newSchoolIncentive).toLocaleString('en-IN')}`} New School Bonus
                         </span>
-                      </div>
+                      ) : (
+                        <span className="text-[11px] text-white/35 mt-0.5">Tax-invoiced monthly cycle</span>
+                      )}
+                    </div>
 
-                      {/* Pay column: Visible to Canvasser or Executives */}
-                      <div className="text-right">
-                        <span className="text-[10px] font-bold text-white/40 uppercase block font-mono">Total Pay</span>
-                        {canViewPay ? (
-                          <span className="text-sm sm:text-base font-black text-emerald-400 font-mono">
-                            {canvasser.formattedTotalPayout || canvasser.formattedPayEarned || canvasser.formattedCommission || '₹0'}
-                          </span>
-                        ) : (
-                          <span className="text-xs font-semibold text-white/30 flex items-center justify-end gap-1" title="Confidential">
-                            <Lock className="w-3.5 h-3.5 text-white/30" />
-                            <span>Private</span>
-                          </span>
-                        )}
-                      </div>
+                    {/* Col 8-9: Realized Sales */}
+                    <div className="lg:col-span-2 flex lg:flex-col lg:items-end justify-between">
+                      <span className="text-[10px] font-bold text-white/40 uppercase lg:hidden font-mono">Realized Sales</span>
+                      <span className="text-sm font-black text-amber-400 font-mono">
+                        {canvasser.formattedInvoiced || `₹${((canvasser.totalInvoiced || 0) / 100000).toFixed(2)}L`}
+                      </span>
+                    </div>
 
-                      {/* View Pay Details Button */}
+                    {/* Col 10: Total Pay */}
+                    <div className="lg:col-span-1 flex lg:flex-col lg:items-end justify-between">
+                      <span className="text-[10px] font-bold text-white/40 uppercase lg:hidden font-mono">Total Pay</span>
+                      {canViewPay ? (
+                        <span className="text-sm font-black text-emerald-400 font-mono">
+                          {canvasser.formattedTotalPayout || canvasser.formattedPayEarned || canvasser.formattedCommission || '₹0'}
+                        </span>
+                      ) : (
+                        <span className="text-xs font-semibold text-white/30 flex items-center gap-1" title="Confidential">
+                          <Lock className="w-3.5 h-3.5 text-white/30" />
+                          <span>Private</span>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Col 11-12: View Pay Details Button */}
+                    <div className="lg:col-span-2 flex justify-end">
                       {canViewPay && (
                         <button
                           onClick={() => toggleExpand(canvasser.id)}
                           className={cn(
-                            "px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all duration-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap",
+                            "px-3 py-1.5 rounded-lg border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap",
                             isExpanded 
-                              ? "bg-amber-400 text-black border-amber-300 font-black shadow-md shadow-amber-400/20"
-                              : "bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border-white/[0.08]"
+                              ? "bg-amber-400 text-black border-amber-300 font-black"
+                              : "bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border-white/[0.08]"
                           )}
                           title="Inspect converted invoices and monthly pay calculation"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">{isExpanded ? 'Hide Details' : 'View Pay Details'}</span>
+                          <span>{isExpanded ? 'Hide Details' : 'View Pay Details'}</span>
                           {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </button>
                       )}
@@ -755,22 +702,22 @@ export default function CanvasserLeaderboard({ currentUser }) {
         )}
       </div>
 
-      {/* ================= 7. COMMISSION & INCENTIVE ACCORDION ================= */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl backdrop-blur-xl transition-all">
+      {/* ================= 4. COMMISSION & INCENTIVE ACCORDION ================= */}
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-2xl overflow-hidden shadow-lg transition-all">
         <button
           type="button"
           onClick={() => setShowCommissionGuide(!showCommissionGuide)}
-          className="w-full p-4 sm:p-5 flex items-center justify-between text-left hover:bg-white/[0.02] transition cursor-pointer select-none"
+          className="w-full p-4 sm:px-5 flex items-center justify-between text-left hover:bg-white/[0.02] transition cursor-pointer select-none"
         >
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-amber-400/10 text-amber-400 border border-amber-400/25 shrink-0">
+            <div className="p-2 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/25 shrink-0">
               <Calculator className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h4 className="text-xs sm:text-sm font-black text-white">Monthly Realized Sales &amp; Payout Policy</h4>
-                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
-                  ₹1,000 – ₹30,000 Slabs
+                <span className="text-[11px] font-mono font-bold text-amber-400/90">
+                  · ₹1,000 – ₹30,000 Slabs
                 </span>
               </div>
               <p className="text-[11px] text-white/40 mt-0.5">

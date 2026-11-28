@@ -277,176 +277,66 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
   };
 
   return (
-    <div className="space-y-6">
-      {/* ── Top Header Banner with Luminous Catch ── */}
-      <div className="bg-gradient-to-r from-[#14151f]/95 via-[#0e1017]/90 to-[#0c0d15]/90 p-5 sm:p-7 rounded-3xl border border-white/[0.08] shadow-2xl relative overflow-hidden backdrop-blur-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Luminous Top Catch Line */}
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
-        <div className="absolute right-0 top-0 w-72 h-72 bg-amber-500/[0.07] rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10">
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-400/10 text-amber-300 border border-amber-400/25 tracking-wider">
-              {isCanvasser ? "Field Priority Queue" : "Executive Follow-ups Pipeline"}
-            </span>
-            <span className="text-[11px] text-white/40 font-mono">Live Timeline</span>
+    <div className="space-y-4">
+      {/* ── Unified Header + Segmented Queue Switcher ── */}
+      <div className="bg-[#0d0f17]/95 p-4 sm:p-5 rounded-2xl border border-white/[0.08] shadow-xl space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <CalendarCheck className="w-5 h-5 text-amber-400 shrink-0" />
+              <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                Priority Follow-ups &amp; Commitments
+              </h2>
+            </div>
+            <p className="text-xs text-white/50 mt-0.5 leading-relaxed">
+              {isCanvasser
+                ? "Your scheduled client callback queue and upcoming follow-up commitments."
+                : "High-priority institutional client commitments across all canvassers and districts."}
+            </p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5 tracking-tight">
-            <CalendarCheck className="w-5 h-5 text-amber-400 shrink-0" />
-            <span>Priority Follow-ups &amp; Commitments</span>
-          </h2>
-          <p className="text-xs text-white/55 mt-1 max-w-xl leading-relaxed">
-            {isCanvasser 
-              ? "Your scheduled client callback queue. Review tomorrow's priorities and update visit commitments."
-              : "High-priority institutional client commitments across all canvassers and districts."}
-          </p>
+
+          <button
+            onClick={() => loadVisits(true)}
+            disabled={loading}
+            className="self-start md:self-auto px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white border border-white/[0.1] hover:border-amber-400/30 text-xs font-bold transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
+            <span>{loading ? "Syncing..." : "Sync Pipeline"}</span>
+          </button>
         </div>
 
-        <button
-          onClick={() => loadVisits(true)}
-          disabled={loading}
-          className="self-start md:self-auto px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white border border-white/[0.1] hover:border-amber-400/30 text-xs font-bold transition-all duration-200 flex items-center gap-2 cursor-pointer backdrop-blur-md relative z-10 shadow-sm disabled:opacity-50"
-        >
-          <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
-          <span>{loading ? "Syncing..." : "Sync Pipeline"}</span>
-        </button>
-      </div>
-
-      {/* ── KPI Pipeline Bucket Tabs (5 Interactive Queues) ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {/* 1. Due Tomorrow (Primary Focus) */}
-        <button
-          type="button"
-          onClick={() => setSelectedBucket('tomorrow')}
-          className={cn(
-            "p-4 rounded-3xl border text-left transition-all duration-200 relative overflow-hidden cursor-pointer backdrop-blur-xl group",
-            selectedBucket === 'tomorrow'
-              ? "bg-amber-500/15 border-amber-400 shadow-xl shadow-amber-400/15 ring-1 ring-amber-400/50 scale-[1.01]"
-              : "bg-[#0c0d15]/85 border-white/[0.08] hover:border-amber-400/40 hover:bg-[#121420]/85"
-          )}
-        >
-          <div className="flex items-center justify-between text-xs text-white/50">
-            <span className="font-bold flex items-center gap-1.5 text-amber-400">
-              <Clock className="w-3.5 h-3.5 text-amber-400" />
-              Due Tomorrow
-            </span>
-            <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
-              Next Day
-            </span>
-          </div>
-          <p className="text-3xl font-black text-white font-mono mt-2.5 group-hover:text-amber-300 transition-colors">
-            {bucketCounts.tomorrow}
-          </p>
-          <p className="text-[11px] text-white/40 mt-0.5 font-medium">Tomorrow's commitments</p>
-        </button>
-
-        {/* 2. Due Today */}
-        <button
-          type="button"
-          onClick={() => setSelectedBucket('today')}
-          className={cn(
-            "p-4 rounded-3xl border text-left transition-all duration-200 cursor-pointer backdrop-blur-xl group",
-            selectedBucket === 'today'
-              ? "bg-rose-500/15 border-rose-500 shadow-xl shadow-rose-500/15 ring-1 ring-rose-500/50 scale-[1.01]"
-              : "bg-[#0c0d15]/85 border-white/[0.08] hover:border-rose-400/40 hover:bg-[#121420]/85"
-          )}
-        >
-          <div className="flex items-center justify-between text-xs text-white/50">
-            <span className="font-bold flex items-center gap-1.5 text-rose-400">
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-              Due Today
-            </span>
-            <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-full bg-rose-400/15 text-rose-300 border border-rose-400/25">
-              Urgent
-            </span>
-          </div>
-          <p className="text-3xl font-black text-white font-mono mt-2.5 group-hover:text-rose-300 transition-colors">
-            {bucketCounts.today}
-          </p>
-          <p className="text-[11px] text-white/40 mt-0.5 font-medium">Action before day-end</p>
-        </button>
-
-        {/* 3. Overdue */}
-        <button
-          type="button"
-          onClick={() => setSelectedBucket('overdue')}
-          className={cn(
-            "p-4 rounded-3xl border text-left transition-all duration-200 cursor-pointer backdrop-blur-xl group",
-            selectedBucket === 'overdue'
-              ? "bg-red-500/15 border-red-500 shadow-xl shadow-red-500/15 ring-1 ring-red-500/50 scale-[1.01]"
-              : "bg-[#0c0d15]/85 border-white/[0.08] hover:border-red-400/40 hover:bg-[#121420]/85"
-          )}
-        >
-          <div className="flex items-center justify-between text-xs text-white/50">
-            <span className="font-bold flex items-center gap-1.5 text-red-300">
-              <AlertCircle className="w-3.5 h-3.5 text-red-400" />
-              Overdue
-            </span>
-            <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-full bg-red-400/15 text-red-300 border border-red-400/25">
-              Pending
-            </span>
-          </div>
-          <p className="text-3xl font-black text-red-400 font-mono mt-2.5">
-            {bucketCounts.overdue}
-          </p>
-          <p className="text-[11px] text-white/40 mt-0.5 font-medium">Past target deadline</p>
-        </button>
-
-        {/* 4. Next 7 Days */}
-        <button
-          type="button"
-          onClick={() => setSelectedBucket('upcoming_week')}
-          className={cn(
-            "p-4 rounded-3xl border text-left transition-all duration-200 cursor-pointer backdrop-blur-xl group",
-            selectedBucket === 'upcoming_week'
-              ? "bg-indigo-500/15 border-indigo-400 shadow-xl shadow-indigo-400/15 ring-1 ring-indigo-400/50 scale-[1.01]"
-              : "bg-[#0c0d15]/85 border-white/[0.08] hover:border-indigo-400/40 hover:bg-[#121420]/85"
-          )}
-        >
-          <div className="flex items-center justify-between text-xs text-white/50">
-            <span className="font-bold flex items-center gap-1.5 text-indigo-300">
-              <CalendarCheck className="w-3.5 h-3.5 text-indigo-400" />
-              Next 7 Days
-            </span>
-            <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-full bg-indigo-400/15 text-indigo-300 border border-indigo-400/25">
-              Week
-            </span>
-          </div>
-          <p className="text-3xl font-black text-white font-mono mt-2.5 group-hover:text-indigo-300 transition-colors">
-            {bucketCounts.upcoming_week}
-          </p>
-          <p className="text-[11px] text-white/40 mt-0.5 font-medium">Rolling week commitments</p>
-        </button>
-
-        {/* 5. All Scheduled Follow-ups */}
-        <button
-          type="button"
-          onClick={() => setSelectedBucket('all')}
-          className={cn(
-            "p-4 rounded-3xl border text-left transition-all duration-200 cursor-pointer backdrop-blur-xl group col-span-2 sm:col-span-1",
-            selectedBucket === 'all'
-              ? "bg-purple-500/15 border-purple-500 shadow-xl shadow-purple-500/15 ring-1 ring-purple-500/50 scale-[1.01]"
-              : "bg-[#0c0d15]/85 border-white/[0.08] hover:border-purple-400/40 hover:bg-[#121420]/85"
-          )}
-        >
-          <div className="flex items-center justify-between text-xs text-white/50">
-            <span className="font-bold flex items-center gap-1.5 text-purple-400">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              All Open
-            </span>
-            <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-full bg-purple-400/15 text-purple-300 border border-purple-400/25">
-              Total
-            </span>
-          </div>
-          <p className="text-3xl font-black text-white font-mono mt-2.5 group-hover:text-purple-300 transition-colors">
-            {bucketCounts.all}
-          </p>
-          <p className="text-[11px] text-white/40 mt-0.5 font-medium">All active follow-ups</p>
-        </button>
+        {/* Integrated 5-Queue Segmented Bar */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-3 border-t border-white/[0.08]">
+          {[
+            { id: 'tomorrow', label: 'Due Tomorrow', count: bucketCounts.tomorrow, accent: 'text-amber-400', activeBg: 'bg-amber-400/15 border-amber-400/50' },
+            { id: 'today', label: 'Due Today', count: bucketCounts.today, accent: 'text-rose-400', activeBg: 'bg-rose-500/15 border-rose-500/50' },
+            { id: 'overdue', label: 'Overdue', count: bucketCounts.overdue, accent: 'text-red-400', activeBg: 'bg-red-500/15 border-red-500/50' },
+            { id: 'upcoming_week', label: 'Next 7 Days', count: bucketCounts.upcoming_week, accent: 'text-indigo-300', activeBg: 'bg-indigo-500/15 border-indigo-400/50' },
+            { id: 'all', label: 'All Open', count: bucketCounts.all, accent: 'text-purple-300', activeBg: 'bg-purple-500/15 border-purple-400/50' }
+          ].map((b) => {
+            const active = selectedBucket === b.id;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setSelectedBucket(b.id)}
+                className={cn(
+                  "px-3.5 py-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2 cursor-pointer",
+                  active
+                    ? b.activeBg
+                    : "bg-black/35 border-white/[0.06] hover:bg-white/[0.04] hover:border-white/[0.15]"
+                )}
+              >
+                <span className={cn("text-xs font-bold", active ? b.accent : "text-white/75")}>{b.label}</span>
+                <span className={cn("font-mono font-black text-base", active ? "text-white" : b.accent)}>{b.count}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* ── Multi-Filter and Search Command Bar ── */}
-      <div className="bg-[#0c0d15]/85 p-3.5 sm:p-4 rounded-3xl border border-white/[0.08] shadow-xl backdrop-blur-xl relative z-30 space-y-3">
+      <div className="bg-[#0d0f17]/95 p-3.5 sm:p-4 rounded-2xl border border-white/[0.08] shadow-lg relative z-30 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           {/* Text Search Input */}
           <div className={cn("relative", isCanvasser ? "sm:col-span-6 lg:col-span-6" : "sm:col-span-6 lg:col-span-4")}>
@@ -530,24 +420,24 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
 
       {/* Success Notification Banner */}
       {actionSuccessMsg && (
-        <div className="p-3.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 rounded-2xl text-xs font-bold flex items-center gap-2.5 backdrop-blur-xl shadow-lg">
+        <div className="p-3.5 bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-bold flex items-center gap-2.5 shadow-lg">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{actionSuccessMsg}</span>
         </div>
       )}
 
-      {/* ── Follow-up Queue Cards ── */}
-      <div className="space-y-3.5">
+      {/* ── Unified Full-Width Follow-up Ledger ── */}
+      <div>
         {loading ? (
-          <div className="py-24 text-center space-y-3 bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08] backdrop-blur-2xl">
+          <div className="py-24 text-center space-y-3 bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08]">
             <RefreshCw className="w-7 h-7 animate-spin text-amber-400 mx-auto" />
             <p className="text-sm font-bold text-white">Loading Priority Commitments…</p>
             <p className="text-xs text-white/40">Synchronizing live visits database</p>
           </div>
         ) : displayedFollowUps.length === 0 ? (
-          <div className="py-20 text-center space-y-3 bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08] backdrop-blur-2xl p-6">
-            <div className="w-14 h-14 rounded-2xl bg-amber-400/10 border border-amber-400/20 text-amber-400 flex items-center justify-center mx-auto mb-2">
-              <CalendarCheck className="w-7 h-7" />
+          <div className="py-20 text-center space-y-3 bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] p-6">
+            <div className="w-12 h-12 rounded-xl bg-amber-400/10 border border-amber-400/20 text-amber-400 flex items-center justify-center mx-auto mb-2">
+              <CalendarCheck className="w-6 h-6" />
             </div>
             <p className="text-base font-bold text-white">No follow-ups found in this view</p>
             <p className="text-xs text-white/45 max-w-md mx-auto leading-relaxed">
@@ -581,31 +471,35 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
             )}
           </div>
         ) : (
-          displayedFollowUps.map(visit => {
-            const rawPhone = (visit.phone || '').trim();
-            const cleanDigits = rawPhone.replace(/[^0-9]/g, '');
-            const hasValidPhone = cleanDigits.length >= 10;
-            const waLink = hasValidPhone ? `https://wa.me/91${cleanDigits.slice(-10)}` : null;
+          <div className="bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] overflow-hidden divide-y divide-white/[0.06] shadow-xl">
+            <div className="hidden lg:grid lg:grid-cols-12 lg:gap-5 px-5 py-3 bg-black/45 border-b border-white/[0.08] text-[10px] font-bold uppercase tracking-wider text-white/45">
+              <div className="col-span-4">Institution &amp; Canvasser</div>
+              <div className="col-span-3">Key Contact &amp; Timeline</div>
+              <div className="col-span-3">Products &amp; Notes</div>
+              <div className="col-span-2 text-right">Status &amp; Actions</div>
+            </div>
 
-            return (
-              <div
-                key={visit.id}
-                className="p-5 sm:p-6 rounded-3xl bg-[#0c0d15]/85 border border-white/[0.08] hover:border-amber-400/35 transition-all duration-200 shadow-xl backdrop-blur-2xl space-y-4 hover:shadow-2xl hover:scale-[1.003] group relative overflow-hidden"
-              >
-                {/* Luminous Top Catch Rim */}
-                <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent pointer-events-none" />
+            {displayedFollowUps.map(visit => {
+              const rawPhone = (visit.phone || '').trim();
+              const cleanDigits = rawPhone.replace(/[^0-9]/g, '');
+              const hasValidPhone = cleanDigits.length >= 10;
+              const waLink = hasValidPhone ? `https://wa.me/91${cleanDigits.slice(-10)}` : null;
 
-                {/* Header Row: School Name, Badges & Urgency */}
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <h3 
+              return (
+                <div
+                  key={visit.id}
+                  className="px-4 sm:px-5 py-4 hover:bg-white/[0.025] transition-colors grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start group"
+                >
+                  {/* Zone 1: School, Master DB status, Location & Canvasser */}
+                  <div className="lg:col-span-4 space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3
                         onClick={() => !isCanvasser && setPortfolioSchool({
                           id: visit.master_school_id || visit.school_id || visit.id,
                           school_name: visit.school_name
                         })}
                         className={cn(
-                          "text-base sm:text-lg font-black text-white text-left tracking-tight",
+                          "text-sm sm:text-[15px] font-bold text-white text-left tracking-tight",
                           !isCanvasser ? "group-hover:text-amber-200 transition-colors cursor-pointer hover:underline" : "cursor-default"
                         )}
                         title={!isCanvasser ? "Click to view full school history" : undefined}
@@ -613,174 +507,133 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                         {visit.school_name}
                       </h3>
                       {visit.is_from_master_db && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                          🏛️ Master DB
+                        <span className="text-[11px] font-semibold text-emerald-400/90 inline-flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                          <span>Verified DB</span>
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-white/50 flex-wrap">
-                      <span className="flex items-center gap-1.5 text-white/70">
-                        <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span>{visit.district} {visit.cluster_or_block ? `• ${visit.cluster_or_block}` : ''}</span>
-                      </span>
-                      <span className="flex items-center gap-1.5 text-amber-300/90 font-medium">
-                        <User className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span>Canvasser: <strong className="text-white font-bold">{visit.canvasser_name}</strong></span>
-                      </span>
+                    <div className="flex items-center gap-2 text-xs text-white/50 flex-wrap">
+                      <span>{visit.district} {visit.cluster_or_block ? `· ${visit.cluster_or_block}` : ''}</span>
+                      <span className="text-white/20">·</span>
+                      <span>by <strong className="text-white/80 font-semibold">{visit.canvasser_name}</strong></span>
+                      <span className="text-white/20">·</span>
+                      <span className="font-mono text-[10px] text-white/35">#{visit.id}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                    {getStatusBadge(visit)}
-
-                    {/* Interest Level Pill with Glow */}
-                    <span className={cn(
-                      "px-3 py-1 rounded-xl text-xs font-black uppercase tracking-wide border flex items-center gap-1",
-                      visit.interest_level === 'Hot' ? "bg-rose-500/20 text-rose-300 border-rose-500/35 shadow-sm shadow-rose-500/20" :
-                      visit.interest_level === 'Warm' ? "bg-amber-500/20 text-amber-300 border-amber-500/35 shadow-sm shadow-amber-500/10" :
-                      "bg-blue-500/20 text-blue-300 border-blue-500/30"
-                    )}>
-                      {visit.interest_level === 'Hot' && <Flame className="w-3.5 h-3.5 text-rose-400 animate-pulse" />}
-                      {visit.interest_level === 'Warm' && <Sparkles className="w-3.5 h-3.5 text-amber-400" />}
-                      <span>{visit.interest_level || 'Open'}</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Contact & Status Details (Inset Glass Bar) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-black/35 p-3 sm:p-3.5 rounded-2xl border border-white/[0.06] text-xs text-white/70">
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-white/40 uppercase font-bold tracking-wider block">Key Contact</span>
-                    <p className="font-bold text-white truncate">{visit.contact_person || 'School Management'}</p>
-                    {rawPhone ? (
-                      <div className="flex items-center gap-2 mt-0.5">
+                  {/* Zone 2: Contact, Target Date & Pipeline Stage */}
+                  <div className="lg:col-span-3 space-y-1 text-xs min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-white/90 truncate">{visit.contact_person || 'School Management'}</span>
+                      {rawPhone ? (
                         <a
                           href={`tel:${cleanDigits}`}
-                          className="text-amber-400 font-mono font-bold flex items-center gap-1 hover:underline text-[11px]"
+                          className="text-amber-400/90 font-mono font-semibold hover:underline text-[11px]"
                         >
-                          <Phone className="w-3 h-3 shrink-0" />
-                          <span>{rawPhone}</span>
+                          {rawPhone}
                         </a>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-2 text-[11px] flex-wrap">
+                      <span className="font-mono font-bold text-amber-300 inline-flex items-center gap-1">
+                        <Calendar className="w-3 h-3 text-amber-400 shrink-0" />
+                        <span>{visit.follow_up_date}</span>
+                      </span>
+                      <span className="text-white/20">·</span>
+                      <span className="font-semibold text-emerald-300">{visit.outcome_status || 'Open'}</span>
+                    </div>
+                  </div>
+
+                  {/* Zone 3: Interests & Meeting Notes */}
+                  <div className="lg:col-span-3 space-y-1.5 text-xs min-w-0">
+                    {Array.isArray(visit.product_interests) && visit.product_interests.length > 0 && (
+                      <div className="flex items-baseline gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase text-white/40">Products:</span>
+                        <span className="font-semibold text-amber-200/90">{visit.product_interests.join(' • ')}</span>
                       </div>
-                    ) : (
-                      <span className="text-[11px] text-white/30 italic">No phone recorded</span>
+                    )}
+                    {visit.notes && (
+                      <p className="border-l-2 border-amber-400/60 pl-2.5 text-white/70 italic text-xs leading-relaxed">
+                        "{visit.notes}"
+                      </p>
                     )}
                   </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-white/40 uppercase font-bold tracking-wider block">Pipeline Stage</span>
-                    <p className="font-bold text-emerald-300">{visit.outcome_status || 'Open'}</p>
-                    <p className="text-[10px] text-white/40 mt-0.5 font-mono">
-                      Logged: {new Date(visit.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </p>
-                  </div>
+                  {/* Zone 4: Status & Action Buttons */}
+                  <div className="lg:col-span-2 flex flex-col lg:items-end justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap lg:justify-end">
+                      {getStatusBadge(visit)}
+                      <span className={cn(
+                        "text-xs font-bold flex items-center gap-1",
+                        visit.interest_level === 'Hot' ? "text-rose-400" :
+                        visit.interest_level === 'Warm' ? "text-amber-400" :
+                        "text-blue-400"
+                      )}>
+                        {visit.interest_level || 'Open'}
+                      </span>
+                    </div>
 
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] text-white/40 uppercase font-bold tracking-wider block">Target Due Date</span>
-                    <p className="font-mono font-bold text-amber-300 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span>{visit.follow_up_date}</span>
-                    </p>
-                  </div>
-                </div>
-
-                {/* Product Interests */}
-                {Array.isArray(visit.product_interests) && visit.product_interests.length > 0 && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-bold text-white/40 uppercase tracking-wide">Interests:</span>
-                    {visit.product_interests.map(p => (
-                      <ProductBadge key={p} product={p} />
-                    ))}
-                  </div>
-                )}
-
-                {/* Meeting Notes */}
-                {visit.notes && (
-                  <div className="p-3 bg-white/[0.025] rounded-xl border-l-2 border-amber-400/60 border border-white/[0.06] text-xs text-white/80 italic leading-relaxed">
-                    "{visit.notes}"
-                  </div>
-                )}
-
-                {/* ── Action Buttons Footer ── */}
-                <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-[10px] font-mono text-white/35">
-                    <span>Ref #{visit.id}</span>
-                    {visit.master_school_id && <span>· MSID #{visit.master_school_id}</span>}
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {/* Call Button */}
-                    {rawPhone && (
-                      <a
-                        href={`tel:${cleanDigits}`}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm hover:scale-[1.02]"
-                        title="Call contact"
-                      >
-                        <Phone className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Call</span>
-                      </a>
-                    )}
-
-                    {/* WhatsApp Quick Link */}
-                    {waLink && (
-                      <a
-                        href={waLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-xl bg-green-600/15 hover:bg-green-600/25 text-green-300 border border-green-600/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm hover:scale-[1.02]"
-                        title="Open WhatsApp chat"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5 text-green-400" />
-                        <span>WhatsApp</span>
-                      </a>
-                    )}
-
-                    {/* School Portfolio Action (Admin & CEO Only) */}
-                    {!isCanvasser && (
+                    <div className="flex items-center gap-1.5 flex-wrap lg:justify-end">
+                      {rawPhone && (
+                        <a
+                          href={`tel:${cleanDigits}`}
+                          className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition"
+                          title="Call contact"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      {waLink && (
+                        <a
+                          href={waLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg bg-green-600/10 hover:bg-green-600/20 text-green-300 border border-green-600/25 transition"
+                          title="WhatsApp"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      {!isCanvasser && (
+                        <button
+                          type="button"
+                          onClick={() => setPortfolioSchool({
+                            id: visit.master_school_id || visit.school_id || visit.id,
+                            school_name: visit.school_name
+                          })}
+                          className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-cyan-300 border border-white/[0.1] text-[11px] font-semibold transition cursor-pointer"
+                          title="School Portfolio"
+                        >
+                          Portfolio
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setPortfolioSchool({
-                          id: visit.master_school_id || visit.school_id || visit.id,
-                          school_name: visit.school_name
-                        })}
-                        className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm hover:scale-[1.02]"
-                        title="Inspect complete school institutional portfolio"
+                        onClick={() => setEditingVisit(visit)}
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/80 border border-white/[0.1] text-[11px] font-semibold transition cursor-pointer"
+                        title="Edit visit"
                       >
-                        <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>Portfolio</span>
+                        Edit
                       </button>
-                    )}
-
-                    {/* Edit Visit Action */}
-                    <button
-                      type="button"
-                      onClick={() => setEditingVisit(visit)}
-                      className="px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm hover:scale-[1.02]"
-                      title="Edit visit notes, products, or stage"
-                    >
-                      <Edit3 className="w-3.5 h-3.5 text-indigo-400" />
-                      <span>Edit Visit</span>
-                    </button>
-
-                    {/* Reschedule Button */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRescheduleVisit(visit);
-                        setNewFollowUpDate(visit.follow_up_date || '');
-                      }}
-                      className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-black text-xs font-black shadow-md shadow-amber-400/20 transition flex items-center gap-1.5 cursor-pointer hover:scale-[1.02]"
-                      title="Reschedule follow-up target date or mark as done"
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-black" />
-                      <span>Reschedule</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRescheduleVisit(visit);
+                          setNewFollowUpDate(visit.follow_up_date || '');
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-black text-[11px] font-black transition cursor-pointer"
+                        title="Reschedule follow-up"
+                      >
+                        Reschedule
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </div>
 

@@ -352,23 +352,23 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
           <div className="flex items-start sm:items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-300 flex items-center justify-center text-black font-black shadow-lg shadow-amber-400/20 shrink-0">
-              <Building2 className="w-6 h-6 stroke-[2.2]" />
+              <Building2 className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                  Tamil Nadu Master Schools Catalog
+                </h2>
+                <span className="text-white/25">·</span>
                 <span className={cn(
-                  "text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-md border font-mono",
-                  isCEO ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-blue-500/15 text-blue-300 border-blue-500/30"
+                  "text-[11px] uppercase font-bold tracking-wide font-mono",
+                  isCEO ? "text-amber-400/90" : "text-blue-300"
                 )}>
                   {isCEO ? "CEO Master Control" : "Admin Executive"}
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-                Tamil Nadu Master Schools Catalog
-              </h2>
-              <p className="text-xs text-white/55 mt-0.5 leading-relaxed max-w-xl">
-                Verified database of institutional accounts, affiliation boards, cluster hierarchies, and key management contacts.
+              <p className="text-xs text-white/50 mt-0.5 leading-relaxed">
+                Verified institutional registry across <strong className="text-white font-mono">{availableDistricts.length}</strong> districts · <strong className="text-white font-mono">{schoolList.length.toLocaleString('en-IN')}</strong> schools total · <strong className="text-emerald-400 font-mono">{filteredSchools.length.toLocaleString('en-IN')}</strong> matching view
               </p>
             </div>
           </div>
@@ -377,7 +377,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
             <button
               onClick={() => loadSchools(true)}
               disabled={loading}
-              className="px-3.5 py-2.5 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 border border-white/[0.1] hover:border-amber-400/30 transition shadow-sm cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 border border-white/[0.1] hover:border-amber-400/30 transition cursor-pointer disabled:opacity-50"
               title="Sync and pull latest school catalog from database"
             >
               <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
@@ -387,82 +387,21 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
             <button
               onClick={handleExportCSV}
               disabled={exporting}
-              className="px-4 py-2.5 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 border border-white/[0.1] hover:border-amber-400/30 transition shadow-sm cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 border border-white/[0.1] hover:border-amber-400/30 transition cursor-pointer disabled:opacity-50"
               title="Download full school directory as CSV file"
             >
               <Download className={cn("w-3.5 h-3.5 text-amber-400", exporting && "animate-bounce")} />
-              <span>{exporting ? "Exporting..." : "Export Directory (CSV)"}</span>
+              <span>{exporting ? "Exporting..." : "Export CSV"}</span>
             </button>
 
             <button
               onClick={handleOpenAdd}
-              className="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl flex items-center gap-2 shadow-lg shadow-amber-400/20 transition whitespace-nowrap cursor-pointer active:scale-95"
+              className="px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl flex items-center gap-2 shadow-md shadow-amber-400/15 transition whitespace-nowrap cursor-pointer active:scale-95"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>{isCEO ? "Add Master School" : "Propose New School"}</span>
             </button>
           </div>
-        </div>
-      </div>
-
-      {/* ── TOP TELEMETRY TILES (4 STATS) ─────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 rounded-2xl relative overflow-hidden backdrop-blur-2xl group hover:border-amber-400/30 transition">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent pointer-events-none" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-white/50 font-medium">Total Registered</span>
-            <div className="p-1.5 rounded-lg bg-amber-400/10 text-amber-400 border border-amber-400/20">
-              <School className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-white font-mono mt-1.5">
-            {schoolList.length.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[10px] text-white/40 font-mono mt-0.5">Live Master Database SKUs</div>
-        </div>
-
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 rounded-2xl relative overflow-hidden backdrop-blur-2xl group hover:border-amber-400/30 transition">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-blue-400/20 to-transparent pointer-events-none" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-white/50 font-medium">Districts Active</span>
-            <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
-              <MapPin className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-blue-400 font-mono mt-1.5">
-            {availableDistricts.length}
-          </div>
-          <div className="text-[10px] text-white/40 font-mono mt-0.5">Across Tamil Nadu Territory</div>
-        </div>
-
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 rounded-2xl relative overflow-hidden backdrop-blur-2xl group hover:border-amber-400/30 transition">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent pointer-events-none" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-white/50 font-medium">Filter Matches</span>
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <Filter className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-emerald-400 font-mono mt-1.5">
-            {filteredSchools.length.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[10px] text-white/40 font-mono mt-0.5">
-            {filteredSchools.length === schoolList.length ? '100% visible' : `${((filteredSchools.length / Math.max(1, schoolList.length)) * 100).toFixed(1)}% of catalog`}
-          </div>
-        </div>
-
-        <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 rounded-2xl relative overflow-hidden backdrop-blur-2xl group hover:border-amber-400/30 transition">
-          <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-purple-400/20 to-transparent pointer-events-none" />
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-white/50 font-medium">Curricula / Boards</span>
-            <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20">
-              <GraduationCap className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="text-2xl font-black text-purple-300 font-mono mt-1.5">
-            5 Types
-          </div>
-          <div className="text-[10px] text-white/40 font-mono mt-0.5 truncate">CBSE • Matric • State • ICSE</div>
         </div>
       </div>
 
@@ -473,7 +412,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl text-emerald-300 text-xs font-bold flex items-center gap-2.5 shadow-lg backdrop-blur-md"
+            className="p-3.5 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{actionSuccess}</span>
@@ -485,7 +424,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="p-4 bg-rose-500/15 border border-rose-500/30 rounded-2xl text-rose-300 text-xs font-bold flex items-center gap-2.5 shadow-lg backdrop-blur-md"
+            className="p-3.5 bg-rose-500/15 border border-rose-500/30 rounded-xl text-rose-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
           >
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{actionError}</span>
@@ -494,12 +433,10 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
       </AnimatePresence>
 
       {/* ── SEARCH & FILTERS COMMAND BAR ─────────────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 sm:p-5 rounded-2xl shadow-xl backdrop-blur-2xl relative z-30">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent pointer-events-none" />
-
+      <div className="bg-[#0d0f17]/95 border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl shadow-lg relative z-30">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           {/* Search Box */}
-          <div className="sm:col-span-6 relative">
+          <div className="sm:col-span-5 relative">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
             <input
               type="text"
@@ -574,53 +511,51 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
           </div>
         </div>
 
-        {/* Filter Reset pill bar if active */}
+        {/* Filter Reset bar if active */}
         {hasActiveFilters && (
           <div className="flex items-center justify-between text-xs pt-3 mt-3 border-t border-white/[0.06] flex-wrap gap-2">
-            <div className="flex items-center gap-2 text-white/50">
-              <span className="font-bold text-white">Active Filters:</span>
+            <div className="flex items-center gap-2.5 text-white/50 flex-wrap">
+              <span className="font-bold text-white/80">Filtered by:</span>
               {searchQuery && (
-                <span className="bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2.5 py-0.5 rounded-full text-[11px] font-mono">
-                  "{searchQuery}"
+                <span className="text-amber-300 font-mono text-[11px]">
+                  Query "{searchQuery}"
                 </span>
               )}
               {selectedDistrict !== 'All' && (
-                <span className="bg-blue-500/15 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-mono">
-                  District: {selectedDistrict}
+                <span className="text-blue-300 font-mono text-[11px]">
+                  · {selectedDistrict}
                 </span>
               )}
               {selectedBoard !== 'All' && (
-                <span className="bg-purple-500/15 text-purple-300 border border-purple-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-mono">
-                  Board: {selectedBoard}
+                <span className="text-purple-300 font-mono text-[11px]">
+                  · {selectedBoard}
                 </span>
               )}
             </div>
 
             <button
               onClick={handleResetFilters}
-              className="text-xs text-amber-400 hover:text-amber-300 font-bold flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-400/10 border border-amber-400/25 transition cursor-pointer"
+              className="text-xs text-amber-400 hover:text-amber-300 font-bold flex items-center gap-1.5 cursor-pointer transition"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Reset All Filters</span>
+              <span>Reset All</span>
             </button>
           </div>
         )}
       </div>
 
-      {/* ── SCHOOLS DIRECTORY TABLE ──────────────────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08] shadow-2xl overflow-hidden backdrop-blur-2xl relative">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
-
+      {/* ── CLEAN TYPOGRAPHIC SCHOOLS DIRECTORY TABLE ──────────────────── */}
+      <div className="bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] shadow-xl overflow-hidden relative">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse min-w-[760px]">
-            <thead className="bg-black/50 text-white/50 uppercase text-[10px] border-b border-white/[0.08] font-bold tracking-wider whitespace-nowrap">
+            <thead className="bg-black/45 text-white/45 uppercase text-[10px] border-b border-white/[0.08] font-bold tracking-wider whitespace-nowrap">
               <tr>
-                <th className="py-4 px-4 sm:px-5">School Institution</th>
-                <th className="py-4 px-4 sm:px-5">District &amp; Cluster</th>
-                <th className="py-4 px-4 sm:px-5 text-center">Board / Syllabus</th>
-                <th className="py-4 px-4 sm:px-5 text-center">Student Strength</th>
-                <th className="py-4 px-4 sm:px-5">Key Contact &amp; Phone</th>
-                <th className="py-4 px-4 sm:px-5 text-right">Actions</th>
+                <th className="py-3.5 px-5">School Institution</th>
+                <th className="py-3.5 px-5">District &amp; Cluster</th>
+                <th className="py-3.5 px-5">Board / Syllabus</th>
+                <th className="py-3.5 px-5 text-right">Strength</th>
+                <th className="py-3.5 px-5">Key Contact &amp; Phone</th>
+                <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
@@ -649,120 +584,128 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                   </td>
                 </tr>
               ) : (
-                paginatedSchools.map(s => (
-                  <tr key={s.id} className="hover:bg-white/[0.03] transition-colors group">
-                    {/* Name & ID */}
-                    <td className="py-4 px-4 sm:px-5">
-                      <div className="space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => setPortfolioSchool(s)}
-                          className="font-bold text-white text-xs hover:text-amber-400 text-left transition flex items-center gap-1.5 cursor-pointer leading-snug group/name"
-                          title="Click to view institutional portfolio (visits, quotes, invoices)"
-                        >
-                          <span className="group-hover/name:underline">{s.school_name}</span>
-                          <Briefcase className="w-3.5 h-3.5 text-emerald-400 opacity-60 group-hover/name:opacity-100 shrink-0 transition" />
-                        </button>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded font-bold">
-                            {s.id}
-                          </span>
-                          {s.area && (
-                            <span className="text-[10px] text-white/45">
-                              {s.area}
-                            </span>
-                          )}
+                paginatedSchools.map(s => {
+                  const bLower = String(s.board || 'Matriculation').toLowerCase();
+                  const boardColor =
+                    bLower.includes('cbse') ? 'text-amber-300' :
+                    bLower.includes('icse') ? 'text-purple-300' :
+                    bLower.includes('state') ? 'text-emerald-300' : 'text-sky-300';
+                  const dotColor =
+                    bLower.includes('cbse') ? 'bg-amber-400' :
+                    bLower.includes('icse') ? 'bg-purple-400' :
+                    bLower.includes('state') ? 'bg-emerald-400' : 'bg-sky-400';
+
+                  return (
+                    <tr key={s.id} className="hover:bg-white/[0.025] transition-colors group">
+                      {/* Name & Muted Code */}
+                      <td className="py-3.5 px-5">
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => setPortfolioSchool(s)}
+                            className="font-bold text-white text-[13px] hover:text-amber-400 text-left transition inline-flex items-center gap-1.5 cursor-pointer leading-snug group/name"
+                            title="Click to view institutional portfolio (visits, quotes, invoices)"
+                          >
+                            <span className="group-hover/name:underline">{s.school_name}</span>
+                            <Briefcase className="w-3 h-3 text-emerald-400 opacity-50 group-hover/name:opacity-100 shrink-0 transition" />
+                          </button>
+                          <div className="flex items-center gap-1.5 text-[11px] text-white/40 mt-0.5">
+                            <span className="font-mono text-amber-400/75">#{s.id}</span>
+                            {s.area && (
+                              <>
+                                <span>·</span>
+                                <span>{s.area}</span>
+                              </>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* District & Cluster */}
-                    <td className="py-4 px-4 sm:px-5 whitespace-nowrap">
-                      <div className="space-y-0.5">
-                        <span className="font-bold text-white block">{s.district}</span>
-                        <span className="text-[10px] text-white/45 block">{s.block_or_cluster || 'General Cluster'}</span>
-                      </div>
-                    </td>
+                      {/* District & Cluster */}
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <div>
+                          <span className="font-semibold text-white/90 block text-xs">{s.district}</span>
+                          <span className="text-[11px] text-white/45 block">{s.block_or_cluster || 'General Cluster'}</span>
+                        </div>
+                      </td>
 
-                    {/* Board */}
-                    <td className="py-4 px-4 sm:px-5 whitespace-nowrap text-center">
-                      <span className={cn(
-                        "px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center justify-center whitespace-nowrap font-mono",
-                        getBoardBadgeClass(s.board)
-                      )}>
-                        {s.board || 'Matriculation'}
-                      </span>
-                    </td>
-
-                    {/* Student Strength */}
-                    <td className="py-4 px-4 sm:px-5 text-center">
-                      {s.student_strength && Number(s.student_strength) > 0 ? (
-                        <span className="font-mono font-bold text-xs text-amber-300 bg-amber-400/10 border border-amber-400/25 px-2.5 py-1 rounded-xl inline-flex items-center gap-1.5 shadow-sm">
-                          <Users className="w-3 h-3 text-amber-400" />
-                          {Number(s.student_strength).toLocaleString('en-IN')}
+                      {/* Clean Typographic Board Indicator */}
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <span className={cn("inline-flex items-center gap-1.5 font-semibold text-xs", boardColor)}>
+                          <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", dotColor)} />
+                          <span>{s.board || 'Matriculation'}</span>
                         </span>
-                      ) : (
-                        <span className="font-mono text-white/30 text-sm font-semibold select-none">—</span>
-                      )}
-                    </td>
+                      </td>
 
-                    {/* Contact Person & Phone */}
-                    <td className="py-4 px-4 sm:px-5">
-                      <div className="space-y-0.5 text-[11px]">
-                        <p className="text-white/80 font-medium">
-                          {s.contact_person && s.contact_person.trim() ? s.contact_person : <span className="text-white/30 font-mono">—</span>}
-                        </p>
-                        <p className="text-white/50 font-mono text-[10px]">
-                          {s.phone && s.phone.trim() ? (
-                            <a href={`tel:${s.phone.replace(/[^0-9+]/g, '')}`} className="hover:text-amber-400 transition">
-                              {s.phone}
-                            </a>
-                          ) : (
-                            <span className="text-white/30 font-mono">—</span>
-                          )}
-                        </p>
-                      </div>
-                    </td>
+                      {/* Clean Tabular Student Strength */}
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap font-mono">
+                        {s.student_strength && Number(s.student_strength) > 0 ? (
+                          <span className="font-bold text-xs text-white/90">
+                            {Number(s.student_strength).toLocaleString('en-IN')}
+                          </span>
+                        ) : (
+                          <span className="text-white/25 select-none">—</span>
+                        )}
+                      </td>
 
-                    {/* Actions */}
-                    <td className="py-4 px-4 sm:px-5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => setPortfolioSchool(s)}
-                          className="px-2.5 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer shadow-sm"
-                          title="View school activity portfolio"
-                        >
-                          <Briefcase className="w-3 h-3 text-emerald-400" />
-                          <span>Portfolio</span>
-                        </button>
+                      {/* Contact Person & Phone */}
+                      <td className="py-3.5 px-5">
+                        <div className="space-y-0.5 text-[11px]">
+                          <p className="text-white/85 font-medium">
+                            {s.contact_person && s.contact_person.trim() ? s.contact_person : <span className="text-white/30 font-mono">—</span>}
+                          </p>
+                          <p className="text-white/50 font-mono text-[10px]">
+                            {s.phone && s.phone.trim() ? (
+                              <a href={`tel:${s.phone.replace(/[^0-9+]/g, '')}`} className="hover:text-amber-400 transition">
+                                {s.phone}
+                              </a>
+                            ) : (
+                              <span className="text-white/30 font-mono">—</span>
+                            )}
+                          </p>
+                        </div>
+                      </td>
 
-                        <button
-                          onClick={() => handleOpenEdit(s)}
-                          className="px-2.5 py-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.1] text-[11px] font-bold transition flex items-center gap-1 cursor-pointer shadow-sm"
-                          title={isCEO ? "Edit school immediately" : "Submit school edit proposal to CEO"}
-                        >
-                          <Edit2 className="w-3 h-3 text-amber-400" />
-                          <span>{isCEO ? "Edit" : "Req. Edit"}</span>
-                        </button>
+                      {/* Actions */}
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => setPortfolioSchool(s)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 text-[11px] font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+                            title="View school activity portfolio"
+                          >
+                            <Briefcase className="w-3 h-3 text-emerald-400" />
+                            <span>Portfolio</span>
+                          </button>
 
-                        <button
-                          onClick={() => handleOpenDelete(s)}
-                          className="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition cursor-pointer shadow-sm"
-                          title={isCEO ? "Delete school from Master Catalog" : "Submit school deletion proposal to CEO"}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          <button
+                            onClick={() => handleOpenEdit(s)}
+                            className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/[0.1] text-[11px] font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+                            title={isCEO ? "Edit school immediately" : "Submit school edit proposal to CEO"}
+                          >
+                            <Edit2 className="w-3 h-3 text-amber-400" />
+                            <span>{isCEO ? "Edit" : "Req. Edit"}</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleOpenDelete(s)}
+                            className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400/75 hover:text-rose-300 border border-transparent hover:border-rose-500/25 transition cursor-pointer"
+                            title={isCEO ? "Delete school from Master Catalog" : "Submit school deletion proposal to CEO"}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
 
         {/* Pagination Bar */}
-        <div className="p-4 sm:p-5 bg-black/45 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50 font-medium">
+        <div className="p-4 sm:px-5 bg-black/45 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50 font-medium">
           <span>
             Showing <strong className="text-white font-mono">{filteredSchools.length === 0 ? 0 : (page - 1) * pageSize + 1}</strong> to <strong className="text-white font-mono">{Math.min(page * pageSize, filteredSchools.length)}</strong> of <strong className="text-white font-mono">{filteredSchools.length.toLocaleString('en-IN')}</strong> institutions
           </span>
@@ -771,18 +714,18 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.1] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition flex items-center gap-1 text-xs font-bold"
+              className="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.1] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition flex items-center gap-1 text-xs font-bold"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Previous</span>
             </button>
-            <span className="font-mono px-3 font-bold text-white text-xs bg-white/[0.04] border border-white/[0.08] py-1.5 rounded-xl">
-              Page {page} of {totalPages}
+            <span className="font-mono px-3 font-bold text-white text-xs py-1.5">
+              Page {page} / {totalPages}
             </span>
             <button
               onClick={() => setPage(p => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.1] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition flex items-center gap-1 text-xs font-bold"
+              className="px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.1] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition flex items-center gap-1 text-xs font-bold"
             >
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -793,8 +736,8 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
 
       {/* ── ADD / EDIT MODAL ───────────────────────────────────────────────── */}
       {modalOpen && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-lg md:max-w-3xl md:h-[620px] md:max-h-[85vh] w-full flex flex-col space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto overflow-y-auto relative">
+        <div className="fixed inset-0 z-[9999] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0e0f17] border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-lg md:max-w-3xl md:h-[620px] md:max-h-[85vh] w-full flex flex-col space-y-4 shadow-2xl text-white my-auto overflow-y-auto relative">
             <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
 
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">

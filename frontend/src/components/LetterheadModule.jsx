@@ -191,11 +191,12 @@ export default function LetterheadModule({ currentUser }) {
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '210mm';
+    iframe.style.height = '297mm';
     iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
 
     const pri = iframe.contentWindow;
@@ -242,6 +243,7 @@ export default function LetterheadModule({ currentUser }) {
               flex-direction: column !important;
               justify-content: space-between !important;
               background: #ffffff !important;
+              font-size: 14.5px !important;
             }
           </style>
         </head>
@@ -288,7 +290,7 @@ export default function LetterheadModule({ currentUser }) {
   return (
     <div className="space-y-5 pb-10">
       {/* Top Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 shadow-xl backdrop-blur-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 shadow-xl">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black font-extrabold shrink-0">
             <FileText className="w-5 h-5" />
@@ -516,17 +518,17 @@ export default function LetterheadModule({ currentUser }) {
         <div className="xl:col-span-7 flex justify-center bg-[#0a0c12] border border-white/10 rounded-3xl p-4 sm:p-6 overflow-x-auto">
           <div
             id="printable-letterhead"
-            className="w-full max-w-[794px] min-h-[1040px] bg-white text-[#111827] shadow-2xl px-10 py-10 sm:px-14 sm:py-12 flex flex-col justify-between"
+            className="w-full max-w-[794px] min-h-[1040px] bg-white text-[#111827] shadow-2xl px-12 py-11 flex flex-col justify-between"
             style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
           >
             <div>
               {/* ── EXACT LETTERHEAD HEADER (Matching Attached Reference) ── */}
               <div className="relative flex items-center justify-center pb-5">
-                <div className="text-center space-y-1 px-20">
-                  <h1 className="text-[20px] sm:text-[22px] font-bold tracking-[0.04em] text-black uppercase leading-tight">
+                <div className="text-center space-y-1 px-24">
+                  <h1 className="text-[25px] font-bold tracking-[0.04em] text-black uppercase leading-tight">
                     {form.from_company || 'MURUGAN ENTERPRISES'}
                   </h1>
-                  <div className="text-[11.5px] leading-[1.45] text-[#111827] font-normal">
+                  <div className="text-[13.5px] leading-[1.45] text-[#111827] font-normal">
                     <div>{form.from_address_line1}</div>
                     <div>{form.from_address_line2}</div>
                     <div>{form.from_phone}</div>
@@ -535,7 +537,7 @@ export default function LetterheadModule({ currentUser }) {
                 </div>
 
                 {/* Top-Right Circular Logo */}
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[78px] h-[78px] rounded-full bg-white flex items-center justify-center overflow-hidden">
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[82px] h-[82px] rounded-full bg-white flex items-center justify-center overflow-hidden">
                   <img
                     src="/assets/murugan_logo.png"
                     alt="Murugan Enterprises"
@@ -549,7 +551,7 @@ export default function LetterheadModule({ currentUser }) {
               <div className="border-t-[2.5px] border-black w-full mb-7" />
 
               {/* ── LETTER METADATA (Date & Ref No) ── */}
-              <div className="flex items-center justify-between text-[12px] text-[#111827] mb-6" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+              <div className="flex items-center justify-between text-[14px] text-[#111827] mb-6" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
                 <div>
                   {form.ref_no && (
                     <span><strong>Ref:</strong> {form.ref_no}</span>
@@ -562,7 +564,7 @@ export default function LetterheadModule({ currentUser }) {
 
               {/* ── TO ADDRESS ── */}
               {(form.to_name || form.to_address) && (
-                <div className="mb-6 text-[12.5px] leading-relaxed text-[#111827]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+                <div className="mb-6 text-[14.5px] leading-relaxed text-[#111827]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
                   <div className="font-bold mb-0.5">To,</div>
                   {form.to_name && (
                     <div className="font-semibold whitespace-pre-line">{form.to_name}</div>
@@ -575,14 +577,14 @@ export default function LetterheadModule({ currentUser }) {
 
               {/* ── SUBJECT ── */}
               {form.subject && (
-                <div className="mb-5 text-[13px] text-black" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+                <div className="mb-5 text-[15.5px] text-black" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
                   <strong>Sub: </strong>
                   <span className="underline underline-offset-2 font-semibold">{form.subject}</span>
                 </div>
               )}
 
               {/* ── SALUTATION & BODY ── */}
-              <div className="space-y-4 text-[12.5px] leading-[1.75] text-[#111827]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+              <div className="space-y-4 text-[14.5px] leading-[1.75] text-[#111827]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
                 {form.salutation && <p className="font-medium">{form.salutation}</p>}
                 <div className="whitespace-pre-wrap min-h-[260px]">
                   {form.body || (
@@ -595,12 +597,12 @@ export default function LetterheadModule({ currentUser }) {
             </div>
 
             {/* ── SIGNATURE FOOTER ── */}
-            <div className="pt-12 flex justify-end text-[12.5px] text-[#111827]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+            <div className="pt-12 flex justify-end text-[14.5px] text-[#111827]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
               <div className="text-right space-y-10 min-w-[200px]">
                 <p>{form.closing || 'Yours faithfully,'}</p>
                 <div>
                   <p className="font-bold text-black">{form.signatory_name || 'Jeyaraman'}</p>
-                  <p className="text-[11px] font-semibold text-[#374151] uppercase tracking-wide">
+                  <p className="text-[12.5px] font-semibold text-[#374151] uppercase tracking-wide">
                     {form.signatory_title || 'For MURUGAN ENTERPRISES'}
                   </p>
                 </div>
@@ -611,7 +613,7 @@ export default function LetterheadModule({ currentUser }) {
       </div>
 
       {/* SAVED LETTERHEADS ARCHIVE */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">
+      <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
           <div className="text-xs text-white/60">
             Saved Letterheads Archive (<strong className="text-amber-400 font-mono">{filteredLetterheads.length}</strong>)
@@ -717,7 +719,7 @@ export default function LetterheadModule({ currentUser }) {
       />
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[99999] bg-[#0c0d15] border border-amber-400/60 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2 backdrop-blur-2xl">
+        <div className="fixed bottom-6 right-6 z-[99999] bg-[#0c0d15] border border-amber-400/60 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{toast}</span>
         </div>

@@ -365,77 +365,71 @@ export default function UserManagementModule({ currentUser }) {
   }));
 
   return (
-    <div className="space-y-6 selection:bg-amber-400 selection:text-black">
-      {/* ── TOP BANNER & STATS OVERVIEW ─────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-[#14151f]/95 via-[#0e1017]/90 to-[#0c0d15]/90 border border-white/[0.08] rounded-3xl p-6 sm:p-7 shadow-2xl relative overflow-hidden backdrop-blur-2xl">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
-        <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/[0.06] rounded-full blur-3xl pointer-events-none" />
+    <div className="space-y-4 selection:bg-amber-400 selection:text-black">
+      {/* ── UNIFIED HEADER & INLINE TELEMETRY STRIP ────────────────────────── */}
+      <div className="bg-[#0d0f17]/95 border border-white/[0.08] rounded-2xl px-5 py-4 shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/35 to-transparent pointer-events-none" />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 relative z-10">
-          <div className="flex items-start sm:items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-300 flex items-center justify-center text-black font-black shadow-lg shadow-amber-400/20 shrink-0">
-              <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-300 flex items-center justify-center text-black font-black shadow-md shadow-amber-400/20 shrink-0">
+              <ShieldCheck className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                  Team Directory &amp; User Roles
+                </h2>
+                <span className="text-[11px] text-white/30">·</span>
                 <span className={cn(
-                  "text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-md border font-mono",
-                  isCEO ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-purple-500/15 text-purple-300 border-purple-500/30"
+                  "text-[11px] font-bold tracking-wide uppercase font-mono",
+                  isCEO ? "text-amber-400/90" : "text-purple-300"
                 )}>
                   {isCEO ? "CEO Master Control" : "Admin Executive"}
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-                Team Directory &amp; User Roles
-              </h2>
-              <p className="text-xs text-white/55 mt-0.5 max-w-xl">
+              <p className="text-xs text-white/50 mt-0.5">
                 Manage accounts, assign roles, pause or resume logins, and issue instant password resets.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
-            <button
-              onClick={() => loadUsers(true)}
-              disabled={loading}
-              className="px-3.5 py-2.5 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 border border-white/[0.1] hover:border-amber-400/30 transition shadow-sm cursor-pointer disabled:opacity-50"
-              title="Sync and pull latest team members from database"
-            >
-              <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
-              <span>{loading ? "Syncing..." : "Sync Team"}</span>
-            </button>
+          <div className="flex items-center gap-5 flex-wrap justify-between lg:justify-end">
+            {/* Slim Inline Telemetry */}
+            <div className="flex items-center gap-5 text-xs border-r border-white/[0.08] pr-5">
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-white/40 block">Total</span>
+                <span className="font-mono font-black text-base text-white">{totalAccounts}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-white/40 block">Active</span>
+                <span className="font-mono font-black text-base text-emerald-400">{activeAccounts}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-white/40 block">Paused</span>
+                <span className="font-mono font-black text-base text-amber-400">{pausedAccounts}</span>
+              </div>
+            </div>
 
-            <button
-              onClick={() => setCreateModalOpen(true)}
-              className="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl flex items-center gap-2 shadow-lg shadow-amber-400/20 transition whitespace-nowrap cursor-pointer active:scale-95"
-            >
-              <UserPlus className="w-4 h-4 stroke-[3]" />
-              <span>{isCEO ? "Add New User" : "Request New User"}</span>
-            </button>
-          </div>
-        </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                onClick={() => loadUsers(true)}
+                disabled={loading}
+                className="px-3.5 py-2 bg-white/[0.04] hover:bg-white/[0.09] text-white/80 hover:text-white font-bold text-xs rounded-xl flex items-center gap-2 border border-white/[0.1] hover:border-amber-400/30 transition cursor-pointer disabled:opacity-50"
+                title="Sync and pull latest team members from database"
+              >
+                <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
+                <span>{loading ? "Syncing..." : "Sync Team"}</span>
+              </button>
 
-        {/* 3 Metrics Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-5 mt-5 border-t border-white/[0.08] relative z-10">
-          <div className="p-4 bg-black/40 rounded-2xl border border-white/[0.08] relative overflow-hidden">
-            <span className="text-[10px] font-bold uppercase text-white/45 block tracking-wider font-mono">Total System Accounts</span>
-            <span className="text-2xl font-black text-white font-mono mt-1 block">{totalAccounts}</span>
-          </div>
-
-          <div className="p-4 bg-emerald-500/10 rounded-2xl border border-emerald-500/20 relative overflow-hidden">
-            <span className="text-[10px] font-bold uppercase text-emerald-400 block tracking-wider font-mono flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Active Users
-            </span>
-            <span className="text-2xl font-black text-emerald-300 font-mono mt-1 block">{activeAccounts}</span>
-          </div>
-
-          <div className="p-4 bg-amber-500/10 rounded-2xl border border-amber-500/20 relative overflow-hidden">
-            <span className="text-[10px] font-bold uppercase text-amber-400 block tracking-wider font-mono">
-              Paused Access
-            </span>
-            <span className="text-2xl font-black text-amber-300 font-mono mt-1 block">{pausedAccounts}</span>
+              <button
+                onClick={() => setCreateModalOpen(true)}
+                className="px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl flex items-center gap-2 shadow-md shadow-amber-400/15 transition whitespace-nowrap cursor-pointer active:scale-95"
+              >
+                <UserPlus className="w-4 h-4 stroke-[3]" />
+                <span>{isCEO ? "Add New User" : "Request New User"}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -447,7 +441,7 @@ export default function UserManagementModule({ currentUser }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl text-emerald-300 text-xs font-bold flex items-center gap-2.5 shadow-lg backdrop-blur-md"
+            className="p-3.5 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{actionSuccess}</span>
@@ -459,7 +453,7 @@ export default function UserManagementModule({ currentUser }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="p-4 bg-rose-500/15 border border-rose-500/30 rounded-2xl text-rose-300 text-xs font-bold flex items-center gap-2.5 shadow-lg backdrop-blur-md"
+            className="p-3.5 bg-rose-500/15 border border-rose-500/30 rounded-xl text-rose-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
           >
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
             <span>{actionError}</span>
@@ -468,12 +462,10 @@ export default function UserManagementModule({ currentUser }) {
       </AnimatePresence>
 
       {/* ── SEARCH & FILTERS BAR ─────────────────────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 border border-white/[0.08] p-4 sm:p-5 rounded-2xl shadow-xl backdrop-blur-2xl relative z-30">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent pointer-events-none" />
-
+      <div className="bg-[#0d0f17]/95 border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl shadow-lg relative z-30">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           {/* Search Box */}
-          <div className="sm:col-span-6 relative">
+          <div className="sm:col-span-5 relative">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
             <input
               type="text"
@@ -537,19 +529,17 @@ export default function UserManagementModule({ currentUser }) {
         </div>
       </div>
 
-      {/* ── USER DIRECTORY TABLE ─────────────────────────────────────────── */}
-      <div className="bg-[#0c0d15]/85 rounded-3xl border border-white/[0.08] shadow-2xl overflow-hidden backdrop-blur-2xl relative">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
-
+      {/* ── CLEAN TYPOGRAPHIC USER DIRECTORY TABLE ───────────────────────── */}
+      <div className="bg-[#0c0d15]/95 rounded-2xl border border-white/[0.08] shadow-xl overflow-hidden relative">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse min-w-[720px]">
-            <thead className="bg-black/50 text-white/50 uppercase text-[10px] border-b border-white/[0.08] font-bold tracking-wider whitespace-nowrap">
+            <thead className="bg-black/45 text-white/45 uppercase text-[10px] border-b border-white/[0.08] font-bold tracking-wider whitespace-nowrap">
               <tr>
-                <th className="py-4 px-4 sm:px-5">Operator / User</th>
-                <th className="py-4 px-4 sm:px-5">Username (<span className="font-mono text-amber-400">&lt;name&gt;@&lt;role&gt;</span>)</th>
-                <th className="py-4 px-4 sm:px-5 text-center">Assigned Role</th>
-                <th className="py-4 px-4 sm:px-5">Status &amp; Flags</th>
-                <th className="py-4 px-4 sm:px-5 text-right">Actions &amp; Lifecycle</th>
+                <th className="py-3.5 px-5">Operator / User</th>
+                <th className="py-3.5 px-5">Login Handle</th>
+                <th className="py-3.5 px-5">Assigned Role</th>
+                <th className="py-3.5 px-5">Account Status</th>
+                <th className="py-3.5 px-5 text-right">Actions &amp; Lifecycle</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.05]">
@@ -575,94 +565,101 @@ export default function UserManagementModule({ currentUser }) {
                   const isDeleted = u.status === 'DELETED';
                   const isPaused = u.status === 'PAUSED';
                   const isActive = !isDeleted && !isPaused;
+                  const roleTextColor =
+                    u.role === 'ceo' ? 'text-amber-300' :
+                    u.role === 'cfo' ? 'text-emerald-300' :
+                    u.role === 'cco' ? 'text-yellow-300' :
+                    u.role === 'cso' ? 'text-teal-300' :
+                    u.role === 'admin_exec' ? 'text-purple-300' : 'text-blue-300';
 
                   return (
                     <tr key={u.id} className={cn(
                       "transition-colors group",
-                      isDeleted ? "bg-rose-500/[0.02] opacity-75" : isPaused ? "bg-amber-500/[0.02]" : "hover:bg-white/[0.03]"
+                      isDeleted ? "opacity-65" : "hover:bg-white/[0.025]"
                     )}>
                       {/* Name & Title */}
-                      <td className="py-4 px-4 sm:px-5 whitespace-nowrap">
+                      <td className="py-3.5 px-5 whitespace-nowrap">
                         <div className="flex items-center gap-3">
                           <div className={cn(
-                            "w-9 h-9 rounded-2xl border flex items-center justify-center font-black shrink-0 text-xs shadow-sm",
-                            isUserCEO ? "bg-amber-500/20 border-amber-500/40 text-amber-300" :
-                            isDeleted ? "bg-rose-500/20 border-rose-500/40 text-rose-300" :
-                            isPaused ? "bg-amber-500/20 border-amber-500/40 text-amber-300" :
-                            "bg-blue-500/20 border-blue-500/40 text-blue-300"
+                            "w-8 h-8 rounded-xl border flex items-center justify-center font-black shrink-0 text-xs",
+                            isUserCEO ? "bg-amber-400/15 border-amber-400/35 text-amber-300" :
+                            isDeleted ? "bg-rose-500/15 border-rose-500/30 text-rose-300" :
+                            isPaused ? "bg-amber-500/15 border-amber-500/30 text-amber-300" :
+                            "bg-white/[0.06] border-white/[0.12] text-white/85"
                           )}>
                             {u.name?.charAt(0) || 'U'}
                           </div>
                           <div>
-                            <p className="font-bold text-white text-xs flex items-center gap-1.5">
-                              <span>{u.name}</span>
-                              {isUserCEO && (
-                                <span className="text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 rounded font-black font-mono">
-                                  CHIEF
-                                </span>
-                              )}
+                            <p className="font-bold text-white text-[13px] leading-tight">
+                              {u.name}
                             </p>
-                            <span className="text-[10px] text-white/45">{u.roleTitle || roleObj.roleTitle}</span>
+                            <span className="text-[11px] text-white/45 block mt-0.5">
+                              {isUserCEO ? 'Chief Executive · Strategic Command' : (u.roleTitle || roleObj.roleTitle)}
+                            </span>
                           </div>
                         </div>
                       </td>
 
-                      {/* Strict Monospace Username */}
-                      <td className="py-4 px-4 sm:px-5 font-mono whitespace-nowrap">
-                        <span className="bg-black/50 px-2.5 py-1 rounded-lg border border-white/[0.08] text-amber-300 text-[11px] font-bold">
+                      {/* Clean Monospace Handle */}
+                      <td className="py-3.5 px-5 font-mono whitespace-nowrap">
+                        <span className="text-amber-300/90 text-xs font-semibold">
                           {u.username || formatUsername(u.name, u.role)}
                         </span>
                       </td>
 
-                      {/* Assigned Role */}
-                      <td className="py-4 px-4 sm:px-5 whitespace-nowrap text-center">
-                        <span className={cn(
-                          "px-2.5 py-1 rounded-full text-[10px] font-bold border inline-flex items-center justify-center whitespace-nowrap font-mono shadow-xs",
-                          roleObj.color
-                        )}>
-                          {roleObj.label}
-                        </span>
+                      {/* Clean Typographic Assigned Role (No heavy pill clutter) */}
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className={cn("font-semibold text-xs", roleTextColor)}>
+                            {roleObj.label}
+                          </span>
+                          <span className="text-[10px] font-mono uppercase text-white/35">
+                            ({roleObj.slug})
+                          </span>
+                        </div>
                       </td>
 
-                      {/* Status & Flags */}
-                      <td className="py-4 px-4 sm:px-5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                      {/* Clean Dot Status & Inline Flags (No badge overload) */}
+                      <td className="py-3.5 px-5 whitespace-nowrap">
+                        <div className="flex items-center gap-3">
                           {isActive && (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 font-mono">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                              ACTIVE
+                            <span className="text-xs font-semibold text-emerald-400 inline-flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              Active
                             </span>
                           )}
                           {isPaused && (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono">
-                              PAUSED
+                            <span className="text-xs font-semibold text-amber-400 inline-flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                              Paused
                             </span>
                           )}
                           {isDeleted && (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono">
-                              DELETED
+                            <span className="text-xs font-semibold text-rose-400 inline-flex items-center gap-1.5">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                              Deleted
                             </span>
                           )}
                           {u.requires_password_reset && (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 flex items-center gap-1 font-mono" title="User must reset password on next login">
-                              <KeyRound className="w-2.5 h-2.5" />
-                              Reset Required
+                            <span className="text-[11px] font-medium text-amber-300/90 inline-flex items-center gap-1" title="User must reset password on next login">
+                              <KeyRound className="w-3 h-3" />
+                              <span>Reset Pending</span>
                             </span>
                           )}
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="py-4 px-4 sm:px-5 text-right whitespace-nowrap">
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         {isTargetProtected ? (
-                          <div className="flex items-center justify-end gap-1.5">
-                            <span className="text-[10px] text-amber-400/80 bg-amber-500/10 border border-amber-500/20 px-2 py-1 rounded-lg font-bold inline-flex items-center gap-1 font-mono">
-                              <Shield className="w-3 h-3 text-amber-400" />
+                          <div className="flex items-center justify-end gap-3">
+                            <span className="text-[11px] text-white/45 inline-flex items-center gap-1 font-medium">
+                              <Shield className="w-3.5 h-3.5 text-amber-400/75" />
                               Protected
                             </span>
                             <button
                               onClick={() => handleTriggerResetPassword(u)}
-                              className="px-2.5 py-1 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer"
                               title="Reset password to 'reset'"
                             >
                               <KeyRound className="w-3 h-3" />
@@ -675,7 +672,7 @@ export default function UserManagementModule({ currentUser }) {
                             {!isDeleted && (
                               <button
                                 onClick={() => handleOpenEditRole(u)}
-                                className="px-2.5 py-1 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.1] text-[11px] font-bold transition cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/75 hover:text-white border border-white/[0.1] text-[11px] font-semibold transition cursor-pointer"
                                 title={isCEO ? "Edit User Role Immediately" : "Submit Role Change Request to CEO"}
                               >
                                 {isCEO ? "Edit Role" : "Req. Role"}
@@ -687,10 +684,10 @@ export default function UserManagementModule({ currentUser }) {
                               <button
                                 onClick={() => isPaused ? handleResumeUser(u) : setConfirmModal({ type: 'PAUSE', user: u })}
                                 className={cn(
-                                  "px-2.5 py-1 rounded-xl border text-[11px] font-bold transition flex items-center gap-1 cursor-pointer",
+                                  "px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition inline-flex items-center gap-1 cursor-pointer",
                                   isPaused 
-                                    ? "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30" 
-                                    : "bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/30"
+                                    ? "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/25" 
+                                    : "bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border-amber-500/25"
                                 )}
                                 title={isPaused ? "Resume user login access" : "Temporarily pause user access"}
                               >
@@ -703,7 +700,7 @@ export default function UserManagementModule({ currentUser }) {
                             {!isDeleted && (
                               <button
                                 onClick={() => handleTriggerResetPassword(u)}
-                                className="px-2.5 py-1 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 text-amber-300 border border-amber-400/25 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-amber-400/15 text-amber-300 border border-white/[0.1] hover:border-amber-400/30 text-[11px] font-semibold transition inline-flex items-center gap-1 cursor-pointer"
                                 title="Reset password to 'reset'"
                               >
                                 <KeyRound className="w-3 h-3" />
@@ -715,10 +712,10 @@ export default function UserManagementModule({ currentUser }) {
                             {!isDeleted && (
                               <button
                                 onClick={() => setConfirmModal({ type: 'DELETE', user: u })}
-                                className="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+                                className="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400/75 hover:text-rose-300 border border-transparent hover:border-rose-500/25 transition cursor-pointer"
                                 title={isCEO ? "Delete user completely" : "Submit deletion request to CEO"}
                               >
-                                <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
@@ -735,8 +732,8 @@ export default function UserManagementModule({ currentUser }) {
 
       {/* ── CREATE USER MODAL ──────────────────────────────────────────────── */}
       {createModalOpen && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#0e0f17]/95 border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md md:max-w-2xl md:h-[580px] md:max-h-[85vh] w-full flex flex-col space-y-4 shadow-2xl backdrop-blur-2xl text-white my-auto overflow-y-auto relative">
+        <div className="fixed inset-0 z-[9999] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#0e0f17] border border-white/[0.12] rounded-3xl p-6 sm:p-7 max-w-md md:max-w-2xl md:h-[580px] md:max-h-[85vh] w-full flex flex-col space-y-4 shadow-2xl text-white my-auto overflow-y-auto relative">
             <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
 
             <div className="flex items-center gap-3">
