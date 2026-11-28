@@ -573,8 +573,8 @@
       transform: translateX(-8px);
       white-space: nowrap;
       transition:
-        color 0.2s ease,
-        background-color 0.2s ease,
+        color 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+        background-color 0.2s ease 0s,
         opacity 0.32s ease,
         transform 0.38s var(--spring);
     }
@@ -584,11 +584,11 @@
       transform: translateX(0);
     }
 
-    /* Stagger sub-items smoothly as the symbiote stretches */
-    .nav-item.is-active .sub-link:nth-of-type(1) { transition-delay: 0.06s; }
-    .nav-item.is-active .sub-link:nth-of-type(2) { transition-delay: 0.10s; }
-    .nav-item.is-active .sub-link:nth-of-type(3) { transition-delay: 0.14s; }
-    .nav-item.is-active .sub-link:nth-of-type(4) { transition-delay: 0.18s; }
+    /* Stagger opacity & transform only (keep color 0s delay so it syncs with .sub-pill) */
+    .nav-item.is-active .sub-link:nth-of-type(1) { transition-delay: 0s, 0s, 0.06s, 0.06s; }
+    .nav-item.is-active .sub-link:nth-of-type(2) { transition-delay: 0s, 0s, 0.10s, 0.10s; }
+    .nav-item.is-active .sub-link:nth-of-type(3) { transition-delay: 0s, 0s, 0.14s, 0.14s; }
+    .nav-item.is-active .sub-link:nth-of-type(4) { transition-delay: 0s, 0s, 0.18s, 0.18s; }
 
     .sub-link:hover {
       color: #361d04;
@@ -596,12 +596,12 @@
 
     .sub-link.is-selected {
       color: #ffc93c;
-      font-weight: 900;
+      font-weight: 700;
       background: transparent;
     }
 
     .sub-link.is-selected:hover {
-      color: #ffd970;
+      color: #ffc93c;
       background: transparent;
     }
 
