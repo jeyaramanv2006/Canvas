@@ -152,26 +152,31 @@
     }
 
     .brand-crest {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(145deg, rgba(217, 183, 99, 0.16), rgba(245, 158, 11, 0.05));
-      border: 1px solid rgba(217, 183, 99, 0.35);
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(155deg, rgba(251, 191, 36, 0.14) 0%, rgba(17, 19, 28, 0.85) 60%, rgba(217, 183, 99, 0.08) 100%);
+      border: 1px solid rgba(251, 191, 36, 0.42);
       display: grid;
       place-items: center;
       position: relative;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
     }
 
-    .brand-crest-mg {
-      font-family: 'Cinzel', serif;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      background: linear-gradient(180deg, #fceabb 0%, #d9b763 55%, #b68928 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+    .brand-crest::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 8px;
+      border: 0.75px solid rgba(251, 191, 36, 0.2);
+      pointer-events: none;
+    }
+
+    .brand-crest-svg {
+      width: 24px;
+      height: 24px;
+      display: block;
     }
 
     .brand-wordmark {
@@ -198,14 +203,14 @@
     }
 
     .brand-sub {
-      font-family: 'Google Sans Flex', Inter, sans-serif;
-      font-size: 8.5px;
-      font-weight: 800;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
+      font-family: 'Google Sans', 'Google Sans Text', 'Google Sans Flex', Inter, sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: none;
       color: var(--gold-glow);
       margin-top: 2px;
-      opacity: 0.9;
+      opacity: 0.95;
     }
 
     /* Symbiote Liquid Canvas Layer (overhangs vertically for tendrils & drips) */
@@ -752,26 +757,18 @@
     <!-- Theme-Responsive Animated Architectural Shapes (Login-Screen Inspired) -->
     <div class="nav-bg-art" aria-hidden="true">
       <svg viewBox="0 0 1180 68" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <radialGradient id="navAmbientGold" cx="22%" cy="50%" r="35%">
-            <stop offset="0%" stop-color="var(--art-glow)" />
-            <stop offset="100%" stop-color="transparent" />
-          </radialGradient>
-        </defs>
-        <rect width="1180" height="68" fill="url(#navAmbientGold)" />
         <!-- Rotating concentric orbital rings -->
         <g class="art-orbit">
           <circle cx="910" cy="14" r="110" fill="none" stroke="var(--art-ring)" stroke-width="1" />
           <circle cx="910" cy="14" r="165" fill="none" stroke="var(--art-ring)" stroke-width="1" />
           <circle cx="910" cy="14" r="220" fill="none" stroke="var(--art-diamond)" stroke-width="0.9" stroke-dasharray="6 8" />
         </g>
-        <!-- Tilted floating diamond with traveling specular spark -->
-        <g class="art-diamond">
-          <rect x="275" y="-12" width="92" height="92" transform="rotate(45 321 34)" fill="none" stroke="var(--art-diamond)" stroke-width="1" />
-          <rect class="art-spark-line" x="275" y="-12" width="92" height="92" transform="rotate(45 321 34)" fill="none" stroke="var(--art-spark)" stroke-width="1.6" stroke-linecap="round" />
+        <!-- Left concentric orbital rings (matching right) -->
+        <g class="art-orbit" style="transform-origin: 270px 54px;">
+          <circle cx="270" cy="54" r="110" fill="none" stroke="var(--art-ring)" stroke-width="1" />
+          <circle cx="270" cy="54" r="165" fill="none" stroke="var(--art-ring)" stroke-width="1" />
+          <circle cx="270" cy="54" r="220" fill="none" stroke="var(--art-diamond)" stroke-width="0.9" stroke-dasharray="6 8" />
         </g>
-        <!-- Subtle architectural horizon line -->
-        <line x1="180" y1="54" x2="960" y2="54" stroke="var(--art-ring)" stroke-width="0.75" />
       </svg>
     </div>
 
@@ -779,12 +776,9 @@
 
     <!-- Stylish "TheOne" Branding -->
     <div class="nav-brand">
-      <div class="brand-crest">
-        <span class="brand-crest-mg">MG</span>
-      </div>
       <div class="brand-wordmark">
         <div class="brand-title">The<span>One</span></div>
-        <div class="brand-sub">Command</div>
+        <div class="brand-sub">Workspace</div>
       </div>
     </div>
 
@@ -798,7 +792,6 @@
           <span class="user-role">CEO</span>
         </div>
       </div>
-      <tg-dotmatrix id="theme-toggle" fill="0.96" title="Toggle Light / Dark Mode"></tg-dotmatrix>
     </div>
   </nav>
 
@@ -807,7 +800,7 @@
     <div class="preview-crumb" id="preview-crumb">Resting State</div>
     <h1 class="preview-title" id="preview-title">Select a Section</h1>
     <p class="preview-hint" id="preview-hint">
-      Click <strong>Overview</strong>, <strong>Canvass</strong>, <strong>Finance</strong>, <strong>Operations</strong>, or <strong>Users</strong> to unleash the symbiote capsule. Scroll down to see the iPhone Notch dock animation, or click the Dot Matrix toggle for the radial theme transition.
+      Click <strong>Pulse</strong>, <strong>Field</strong>, <strong>Sales</strong>, <strong>Purchases</strong>, or <strong>Team</strong> to unleash the symbiote capsule. Scroll down to see the iPhone Notch dock animation.
     </p>
   </main>
 
@@ -815,10 +808,6 @@
     <div class="demo-tile">
       <h3>Scroll Down Test</h3>
       <p>Scroll slightly downward to watch the navbar smoothly compact upward into an iPhone Dynamic Island notch at the top edge.</p>
-    </div>
-    <div class="demo-tile">
-      <h3>Radial Formula Theme</h3>
-      <p>Click the Dot Matrix moon/sun toggle on the right. As the knob reaches center dusk, a radial circle expands across the entire page.</p>
     </div>
     <div class="demo-tile">
       <h3>Symbiote Navigation</h3>
@@ -833,32 +822,32 @@
   <script>
     const NAV_DATA = [
       {
-        id: 'overview',
-        label: 'Overview',
-        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
-        subs: ['Dashboard', 'Calendar']
+        id: 'pulse',
+        label: 'Pulse',
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>`,
+        subs: ['Calendar', 'Dashboard', 'Letterhead']
       },
       {
-        id: 'canvass',
-        label: 'Canvass',
+        id: 'field',
+        label: 'Field',
         icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>`,
-        subs: ['Central Visit Logs', 'Priority Follow-ups']
+        subs: ['Logs', 'Follow-ups', 'Expenses', 'Master DB']
       },
       {
-        id: 'finance',
-        label: 'Finance',
+        id: 'sales',
+        label: 'Sales',
         icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v.5"/><path d="M12 6v.5"/></svg>`,
-        subs: ['Sales', 'Purchases', 'Regular Expenses']
+        subs: ['Quotes', 'Proforma', 'Invoices', 'Receipts']
       },
       {
-        id: 'operations',
-        label: 'Operations',
-        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
-        subs: ['Inventory', 'Master Schools DB']
+        id: 'purchases',
+        label: 'Purchases',
+        icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+        subs: ['Vendors', 'Bills', 'Payouts', 'Stock']
       },
       {
-        id: 'users',
-        label: 'Users',
+        id: 'team',
+        label: 'Team',
         icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
         subs: ['User Directory', 'Team Leaderboard']
       }
@@ -1795,39 +1784,41 @@
 
     // ---- Radial Circle Theme Reveal Triggered at DotMatrix Center ----
     const themeToggle = document.getElementById('theme-toggle');
-    themeToggle.addEventListener('midpoint', (e) => {
-      const isLight = e.detail.isLight;
-      const rect = themeToggle.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const maxRadius = Math.hypot(
-        Math.max(cx, window.innerWidth - cx),
-        Math.max(cy, window.innerHeight - cy)
-      );
+    if (themeToggle) {
+      themeToggle.addEventListener('midpoint', (e) => {
+        const isLight = e.detail.isLight;
+        const rect = themeToggle.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const maxRadius = Math.hypot(
+          Math.max(cx, window.innerWidth - cx),
+          Math.max(cy, window.innerHeight - cy)
+        );
 
-      if (document.startViewTransition) {
-        const transition = document.startViewTransition(() => {
+        if (document.startViewTransition) {
+          const transition = document.startViewTransition(() => {
+            applyTheme(isLight);
+          });
+          transition.ready.then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${cx}px ${cy}px)`,
+                  `circle(${maxRadius}px at ${cx}px ${cy}px)`
+                ]
+              },
+              {
+                duration: 780,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)'
+              }
+            );
+          });
+        } else {
           applyTheme(isLight);
-        });
-        transition.ready.then(() => {
-          document.documentElement.animate(
-            {
-              clipPath: [
-                `circle(0px at ${cx}px ${cy}px)`,
-                `circle(${maxRadius}px at ${cx}px ${cy}px)`
-              ]
-            },
-            {
-              duration: 780,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              pseudoElement: '::view-transition-new(root)'
-            }
-          );
-        });
-      } else {
-        applyTheme(isLight);
-      }
-    });
+        }
+      });
+    }
   </script>
 </body>
 </html>
