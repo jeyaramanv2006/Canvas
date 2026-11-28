@@ -5,101 +5,74 @@ export const HIDE_REFRENS_FOR_PRESENTATION = true;
 
 export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
   const invoiced = Number(amount) || 0;
-  let rate = 2.0;
-  let tier = 1;
-  let slabLabel = "2.00% (Tier 1: Up to ₹1L)";
-  let nextTarget = 100000;
-  let prevThreshold = 0;
-  let tierSpan = 100000;
 
-  if (invoiced < 100000) {
-    rate = 2.0;
-    tier = 1;
-    slabLabel = "2.00% (Tier 1: Up to ₹1L)";
-    nextTarget = 100000;
-    prevThreshold = 0;
-    tierSpan = 100000;
-  } else if (invoiced < 250000) {
-    rate = 2.5;
-    tier = 2;
-    slabLabel = "2.50% (Tier 2: ₹1L - ₹2.5L)";
-    nextTarget = 250000;
-    prevThreshold = 100000;
-    tierSpan = 150000;
-  } else if (invoiced < 500000) {
-    rate = 3.0;
-    tier = 3;
-    slabLabel = "3.00% (Tier 3: ₹2.5L - ₹5L)";
-    nextTarget = 500000;
-    prevThreshold = 250000;
-    tierSpan = 250000;
-  } else if (invoiced < 750000) {
-    rate = 3.5;
-    tier = 4;
-    slabLabel = "3.50% (Tier 4: ₹5L - ₹7.5L)";
-    nextTarget = 750000;
-    prevThreshold = 500000;
-    tierSpan = 250000;
-  } else if (invoiced < 1000000) {
-    rate = 4.0;
-    tier = 5;
-    slabLabel = "4.00% (Tier 5: ₹7.5L - ₹10L)";
-    nextTarget = 1000000;
-    prevThreshold = 750000;
-    tierSpan = 250000;
-  } else if (invoiced < 1500000) {
-    rate = 4.5;
-    tier = 6;
-    slabLabel = "4.50% (Tier 6: ₹10L - ₹15L)";
-    nextTarget = 1500000;
-    prevThreshold = 1000000;
-    tierSpan = 500000;
-  } else if (invoiced < 2500000) {
-    rate = 5.0;
+  // Monthly Realized Sales Bonus Slabs (based strictly on actual Tax Invoices from 1st of month)
+  let performanceIncentive = 0;
+  let tier = 0;
+  let slabLabel = '₹0 (< ₹2.5L)';
+  let nextTarget = 250000;
+  let prevThreshold = 0;
+  let tierSpan = 250000;
+
+  if (invoiced >= 2500000) {
+    performanceIncentive = 30000;
     tier = 7;
-    slabLabel = "5.00% (Tier 7: ₹15L - ₹25L)";
-    nextTarget = 2500000;
-    prevThreshold = 1500000;
-    tierSpan = 1000000;
-  } else {
-    rate = 5.5;
-    tier = 8;
-    slabLabel = "5.50% (Tier 8: >₹25L Max)";
+    slabLabel = '₹30,000 (₹25L+ Milestone)';
     nextTarget = null;
     prevThreshold = 2500000;
     tierSpan = 0;
-  }
-
-  // Monthly Performance Incentive Slabs
-  let performanceIncentive = 0;
-  let performanceTierLabel = 'None (< ₹5L)';
-  if (invoiced >= 2500000) {
-    performanceIncentive = 30000;
-    performanceTierLabel = '₹30,000 (₹25L+ Milestone)';
   } else if (invoiced >= 2000000) {
     performanceIncentive = 20000;
-    performanceTierLabel = '₹20,000 (₹20L - ₹25L)';
+    tier = 6;
+    slabLabel = '₹20,000 (₹20L – ₹25L)';
+    nextTarget = 2500000;
+    prevThreshold = 2000000;
+    tierSpan = 500000;
   } else if (invoiced >= 1500000) {
     performanceIncentive = 12500;
-    performanceTierLabel = '₹12,500 (₹15L - ₹20L)';
+    tier = 5;
+    slabLabel = '₹12,500 (₹15L – ₹20L)';
+    nextTarget = 2000000;
+    prevThreshold = 1500000;
+    tierSpan = 500000;
   } else if (invoiced >= 1000000) {
     performanceIncentive = 7500;
-    performanceTierLabel = '₹7,500 (₹10L - ₹15L)';
+    tier = 4;
+    slabLabel = '₹7,500 (₹10L – ₹15L)';
+    nextTarget = 1500000;
+    prevThreshold = 1000000;
+    tierSpan = 500000;
   } else if (invoiced >= 750000) {
     performanceIncentive = 4000;
-    performanceTierLabel = '₹4,000 (₹7.5L - ₹10L)';
+    tier = 3;
+    slabLabel = '₹4,000 (₹7.5L – ₹10L)';
+    nextTarget = 1000000;
+    prevThreshold = 750000;
+    tierSpan = 250000;
   } else if (invoiced >= 500000) {
     performanceIncentive = 2000;
-    performanceTierLabel = '₹2,000 (₹5L - ₹7.5L)';
+    tier = 2;
+    slabLabel = '₹2,000 (₹5L – ₹7.5L)';
+    nextTarget = 750000;
+    prevThreshold = 500000;
+    tierSpan = 250000;
+  } else if (invoiced >= 250000) {
+    performanceIncentive = 1000;
+    tier = 1;
+    slabLabel = '₹1,000 (₹2.5L – ₹5L)';
+    nextTarget = 500000;
+    prevThreshold = 250000;
+    tierSpan = 250000;
   }
 
-  // New School Conversion Incentive (₹1,000 per converted new school)
+  const performanceTierLabel = slabLabel;
+  // New School Finding Incentive: ₹1,000 per newly discovered school with an actual Tax Invoice order placed
   const newSchoolIncentive = (Number(newSchoolsCount) || 0) * 1000;
 
-  const commission = (invoiced * rate) / 100;
-  const totalPayout = commission + performanceIncentive + newSchoolIncentive;
+  const commission = performanceIncentive;
+  const totalPayout = performanceIncentive + newSchoolIncentive;
   const amountToNextTier = nextTarget ? Math.max(0, nextTarget - invoiced) : 0;
-  const progressPercent = nextTarget
+  const progressPercent = nextTarget && tierSpan > 0
     ? Math.min(100, Math.max(0, Math.round(((invoiced - prevThreshold) / tierSpan) * 100)))
     : 100;
 
@@ -111,7 +84,7 @@ export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
   const nextSettlementDate = `1st ${monthNames[nextMonthIdx]} ${nextMonthYear}`;
 
   return {
-    rate,
+    rate: 0,
     tier,
     slabLabel,
     commission,
@@ -125,7 +98,7 @@ export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
     progressPercent,
     nextSettlementDate,
     settlementStatus: 'Active - Scheduled for 1st',
-    formattedCommission: `₹${commission.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+    formattedCommission: `₹${performanceIncentive.toLocaleString('en-IN')}`,
     formattedPerformanceIncentive: `₹${performanceIncentive.toLocaleString('en-IN')}`,
     formattedNewSchoolIncentive: `₹${newSchoolIncentive.toLocaleString('en-IN')}`,
     formattedTotalPayout: `₹${totalPayout.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
@@ -276,21 +249,26 @@ export async function getCanvasserLeaderboard(req, res) {
       const totalInvoiced = cInvoices.reduce((sum, i) => sum + (Number(i.grand_total) || 0), 0);
       const totalCollected = cInvoices.reduce((sum, i) => sum + (Number(i.paid_amount) || 0), 0);
 
-      // Discovery bonus for newly discovered schools verified by Admin
-      const verifiedDiscoveryBonuses = cVisits
-        .filter(v => Boolean(v.discovery_bonus_awarded))
-        .reduce((sum, v) => sum + (Number(v.discovery_bonus_amount) || 1000), 0);
-      const verifiedDiscoveryCount = cVisits
-        .filter(v => Boolean(v.discovery_bonus_awarded)).length;
-
-      // Detect converted new non-master schools
-      const newSchoolsConverted = cInvoices.filter(inv => {
-        const matchingVisit = visits.find(v => v.id === inv.visit_id || (v.school_name === inv.school_name && (String(v.canvasser_id) === String(c.id) || (v.canvasser_name && c.name && v.canvasser_name.trim().toLowerCase() === c.name.trim().toLowerCase()))));
-        return matchingVisit && matchingVisit.is_from_master_db === 0;
-      }).length;
+      // New School Finding Bonus (₹1,000): awarded ONLY when a canvasser discovers a new school AND an actual Tax Invoice is placed from that school
+      const convertedNewSchoolKeys = new Set();
+      cInvoices.forEach(inv => {
+        const invSchool = (inv.school_name || '').trim().toLowerCase();
+        const matchingVisit = allVisits.find(v =>
+          (inv.visit_id && String(v.id) === String(inv.visit_id)) ||
+          (v.school_name && invSchool && v.school_name.trim().toLowerCase() === invSchool &&
+            ((v.canvasser_id !== null && v.canvasser_id !== undefined && String(v.canvasser_id) === String(c.id)) ||
+             (v.canvasser_name && c.name && v.canvasser_name.trim().toLowerCase() === c.name.trim().toLowerCase())))
+        );
+        if (matchingVisit && (matchingVisit.is_from_master_db === 0 || Boolean(matchingVisit.discovery_bonus_awarded))) {
+          convertedNewSchoolKeys.add(invSchool || String(matchingVisit.id));
+        }
+      });
+      const newSchoolsConverted = convertedNewSchoolKeys.size;
 
       const slabInfo = calculateCommissionSlab(totalInvoiced, newSchoolsConverted);
-      const totalPayoutWithBonuses = slabInfo.totalPayout + verifiedDiscoveryBonuses;
+      const verifiedDiscoveryCount = newSchoolsConverted;
+      const verifiedDiscoveryBonuses = slabInfo.newSchoolIncentive;
+      const totalPayoutWithBonuses = slabInfo.totalPayout;
 
       const convertedInvoices = cInvoices.map(inv => {
         const gTotal = Number(inv.grand_total) || 0;

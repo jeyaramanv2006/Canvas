@@ -455,6 +455,22 @@ export async function initDB() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 15. Inventory Stock In & Out Audit Ledger
+    CREATE TABLE IF NOT EXISTS inventory_movements (
+      id TEXT PRIMARY KEY,
+      inventory_id TEXT NOT NULL,
+      item_name TEXT NOT NULL,
+      direction TEXT NOT NULL,
+      quantity REAL NOT NULL,
+      balance_after REAL DEFAULT 0,
+      source_type TEXT NOT NULL,
+      reference_id TEXT,
+      party_name TEXT,
+      notes TEXT,
+      movement_date TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Package, Search, Download, Plus, Edit2, Trash2, AlertTriangle,
-  Eye, EyeOff, X, Boxes
+  Eye, EyeOff, X, Boxes, ArrowUpDown, History, ArrowDownLeft, ArrowUpRight
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import AestheticSelect from './AestheticSelect';
@@ -20,6 +20,13 @@ export default function InventoryPanel({
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [stockFilter, setStockFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('updated_desc');
+
+  const [auditItem, setAuditItem] = useState(null);
+  const [auditMovements, setAuditMovements] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditDirectionFilter, setAuditDirectionFilter] = useState('ALL');
+  const [auditSortBy, setAuditSortBy] = useState('newest');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -45,7 +52,7 @@ export default function InventoryPanel({
   }, [items]);
 
   const filteredItems = useMemo(() => {
-    return items.filter(it => {
+    const list = items.filter(it => {
       const q = searchTerm.toLowerCase().trim();
       const matchSearch = !q ||
         (it.name || '').toLowerCase().includes(q) ||
@@ -61,7 +68,45 @@ export default function InventoryPanel({
         (stockFilter === 'Out of Stock' && cur <= 0);
       return matchSearch && matchCat && matchStock;
     });
-  }, [items, searchTerm, categoryFilter, stockFilter]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'name_asc') return (a.name || '').localeCompare(b.name || '');
+      if (sortBy === 'stock_desc') return (Number(b.current_stock) || 0) - (Number(a.current_stock) || 0);
+      if (sortBy === 'stock_asc') return (Number(a.current_stock) || 0) - (Number(b.current_stock) || 0);
+      if (sortBy === 'purchased_desc') return (Number(b.purchased_qty) || 0) - (Number(a.purchased_qty) || 0);
+      if (sortBy === 'sold_desc') return (Number(b.sold_qty) || 0) - (Number(a.sold_qty) || 0);
+      return new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0);
+    });
+  }, [items, searchTerm, categoryFilter, stockFilter, sortBy]);
+
+  const handleOpenAudit = async (item) => {
+    setAuditItem(item);
+    setAuditDirectionFilter('ALL');
+    setAuditSortBy('newest');
+    setAuditLoading(true);
+    try {
+      const rows = await mockApi.getInventoryMovements(item.id);
+      setAuditMovements(Array.isArray(rows) ? rows : []);
+    } catch {
+      setAuditMovements([]);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  const filteredAuditMovements = useMemo(() => {
+    const list = auditMovements.filter(m =>
+      auditDirectionFilter === 'ALL' || m.direction === auditDirectionFilter
+    );
+    return [...list].sort((a, b) => {
+      if (auditSortBy === 'oldest') {
+        return new Date(a.movement_date || a.created_at || 0) - new Date(b.movement_date || b.created_at || 0);
+      }
+      if (auditSortBy === 'qty_desc') {
+        return (Number(b.quantity) || 0) - (Number(a.quantity) || 0);
+      }
+      return new Date(b.movement_date || b.created_at || 0) - new Date(a.movement_date || a.created_at || 0);
+    });
+  }, [auditMovements, auditDirectionFilter, auditSortBy]);
 
   const metrics = useMemo(() => {
     const totalSKUs = items.length;
@@ -256,6 +301,24 @@ export default function InventoryPanel({
               />
             </div>
 
+            <div className="w-40 shrink-0">
+              <AestheticSelect
+                value={sortBy}
+                onChange={setSortBy}
+                options={[
+                  { value: 'updated_desc', label: 'Sort: Recent' },
+                  { value: 'name_asc', label: 'Sort: Name (A→Z)' },
+                  { value: 'stock_desc', label: 'Sort: Stock (High→Low)' },
+                  { value: 'stock_asc', label: 'Sort: Stock (Low→High)' },
+                  { value: 'purchased_desc', label: 'Sort: Purchased' },
+                  { value: 'sold_desc', label: 'Sort: Sold' }
+                ]}
+                icon={ArrowUpDown}
+                size="sm"
+                buttonClassName="bg-[#12141c] border-white/10 hover:border-amber-400/50 py-2 text-xs text-amber-300"
+              />
+            </div>
+
             <button
               type="button"
               onClick={() => setShowActionsColumn(!showActionsColumn)}
@@ -328,7 +391,12 @@ export default function InventoryPanel({
                   const statusLabel = cur <= 0 ? 'Out of Stock' : cur <= reorder ? 'Low Stock' : 'In Stock';
 
                   return (
-                    <tr key={it.id} className="hover:bg-white/[0.02] transition-colors group">
+                    <tr
+                      key={it.id}
+                      onClick={() => handleOpenAudit(it)}
+                      className="hover:bg-white/[0.03] transition-colors group cursor-pointer"
+                      title="Click to view Stock In & Out audit trail"
+                    >
                       <td className="py-6 px-3 text-center align-middle text-gray-500 font-mono text-xs">{idx + 1}</td>
                       <td className="py-6 px-4 text-center align-middle min-w-[200px]">
                         <div className="font-bold text-white uppercase tracking-tight text-xs">{it.name}</div>
@@ -359,8 +427,19 @@ export default function InventoryPanel({
                         </span>
                       </td>
                       {showActionsColumn && (
-                        <td className="py-6 px-4 text-center align-middle sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)]">
+                        <td
+                          onClick={(e) => e.stopPropagation()}
+                          className="py-6 px-4 text-center align-middle sticky right-0 bg-[#0c0d15] group-hover:bg-[#151722] border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-10px_0_15px_-3px_rgba(0,0,0,0.5)]"
+                        >
                           <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAudit(it)}
+                              className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-amber-300 cursor-pointer"
+                              title="Stock In/Out Audit"
+                            >
+                              <History className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(it)}
@@ -573,6 +652,162 @@ export default function InventoryPanel({
         onConfirm={confirmDeleteItem}
         onCancel={() => setDeletingItem(null)}
       />
+
+      {/* Stock In & Out Audit Detail Modal */}
+      {auditItem && createPortal(
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setAuditItem(null)} />
+          <div className="relative w-full max-w-4xl max-h-[88vh] bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl z-10 flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black font-extrabold">
+                  <History className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-white tracking-tight uppercase">
+                    {auditItem.name}
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    Stock In &amp; Out Audit Trail · {auditItem.category || 'General'} · HSN: {auditItem.hsn || 'N/A'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuditItem(null)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Stock Summary Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 shrink-0">
+              <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-3">
+                <span className="text-[10px] font-bold uppercase text-gray-400 block">Opening Stock</span>
+                <span className="text-lg font-black text-white font-mono">{Number(auditItem.opening_stock || 0)} {auditItem.unit}</span>
+              </div>
+              <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-3">
+                <span className="text-[10px] font-bold uppercase text-emerald-400 block">Total Stock IN</span>
+                <span className="text-lg font-black text-emerald-400 font-mono">+{Number(auditItem.purchased_qty || 0)} {auditItem.unit}</span>
+              </div>
+              <div className="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-3">
+                <span className="text-[10px] font-bold uppercase text-rose-400 block">Total Stock OUT</span>
+                <span className="text-lg font-black text-rose-400 font-mono">-{Number(auditItem.sold_qty || 0)} {auditItem.unit}</span>
+              </div>
+              <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-3">
+                <span className="text-[10px] font-bold uppercase text-amber-300 block">Current Balance</span>
+                <span className="text-lg font-black text-amber-300 font-mono">{Number(auditItem.current_stock || 0)} {auditItem.unit}</span>
+              </div>
+            </div>
+
+            {/* Filter & Sort Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 shrink-0">
+              <div className="flex items-center gap-1.5">
+                {[
+                  { id: 'ALL', label: 'All Movements' },
+                  { id: 'IN', label: 'Stock IN' },
+                  { id: 'OUT', label: 'Stock OUT' }
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setAuditDirectionFilter(tab.id)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer",
+                      auditDirectionFilter === tab.id
+                        ? "bg-amber-400/20 text-amber-300 border-amber-400/40"
+                        : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <div className="w-40">
+                <AestheticSelect
+                  value={auditSortBy}
+                  onChange={setAuditSortBy}
+                  options={[
+                    { value: 'newest', label: 'Sort: Newest' },
+                    { value: 'oldest', label: 'Sort: Oldest' },
+                    { value: 'qty_desc', label: 'Sort: Qty (High→Low)' }
+                  ]}
+                  icon={ArrowUpDown}
+                  size="sm"
+                  buttonClassName="bg-white/5 border-white/10 hover:border-amber-400/40 py-1.5 text-xs text-amber-300"
+                />
+              </div>
+            </div>
+
+            {/* Audit Movements Table */}
+            <div className="flex-1 overflow-y-auto rounded-2xl border border-white/10 custom-scrollbar">
+              {auditLoading ? (
+                <div className="py-12 text-center text-xs text-gray-400">Loading stock audit trail...</div>
+              ) : filteredAuditMovements.length === 0 ? (
+                <div className="py-12 text-center text-xs text-gray-400">
+                  No stock movements recorded yet for this item. Movements are logged automatically on Purchase Bills, Tax Invoices, and manual adjustments.
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="sticky top-0 bg-[#141622] border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-400">
+                    <tr>
+                      <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3">Direction</th>
+                      <th className="py-2.5 px-3">Source &amp; Ref</th>
+                      <th className="py-2.5 px-3">From / To Party</th>
+                      <th className="py-2.5 px-3 text-right">Qty</th>
+                      <th className="py-2.5 px-3 text-right">Balance After</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {filteredAuditMovements.map(m => {
+                      const isIn = m.direction === 'IN';
+                      return (
+                        <tr key={m.id} className="hover:bg-white/[0.02]">
+                          <td className="py-2.5 px-3 font-mono text-gray-300 whitespace-nowrap">
+                            {m.movement_date || (m.created_at ? m.created_at.slice(0, 10) : '-')}
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span className={cn(
+                              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                              isIn
+                                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                            )}>
+                              {isIn ? <ArrowDownLeft className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
+                              {isIn ? 'STOCK IN' : 'STOCK OUT'}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-bold text-white">{m.source_type}</div>
+                            {m.reference_id && <div className="text-[10px] font-mono text-amber-300">{m.reference_id}</div>}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-semibold text-gray-200">{m.party_name || '-'}</div>
+                            {m.notes && <div className="text-[10px] text-gray-500">{m.notes}</div>}
+                          </td>
+                          <td className={cn(
+                            "py-2.5 px-3 text-right font-mono font-bold whitespace-nowrap",
+                            isIn ? "text-emerald-400" : "text-rose-400"
+                          )}>
+                            {isIn ? '+' : '-'}{Number(m.quantity || 0)} {auditItem.unit}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
+                            {Number(m.balance_after || 0)} {auditItem.unit}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

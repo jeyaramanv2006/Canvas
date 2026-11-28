@@ -17,101 +17,73 @@ export const isRefrensRecord = (item) => {
 
 export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
   const invoiced = Number(amount) || 0;
-  let rate = 2.0;
-  let tier = 1;
-  let slabLabel = "2.00% (Tier 1: Up to ₹1L)";
-  let nextTarget = 100000;
-  let prevThreshold = 0;
-  let tierSpan = 100000;
 
-  if (invoiced < 100000) {
-    rate = 2.0;
-    tier = 1;
-    slabLabel = "2.00% (Tier 1: Up to ₹1L)";
-    nextTarget = 100000;
-    prevThreshold = 0;
-    tierSpan = 100000;
-  } else if (invoiced < 250000) {
-    rate = 2.5;
-    tier = 2;
-    slabLabel = "2.50% (Tier 2: ₹1L - ₹2.5L)";
-    nextTarget = 250000;
-    prevThreshold = 100000;
-    tierSpan = 150000;
-  } else if (invoiced < 500000) {
-    rate = 3.0;
-    tier = 3;
-    slabLabel = "3.00% (Tier 3: ₹2.5L - ₹5L)";
-    nextTarget = 500000;
-    prevThreshold = 250000;
-    tierSpan = 250000;
-  } else if (invoiced < 750000) {
-    rate = 3.5;
-    tier = 4;
-    slabLabel = "3.50% (Tier 4: ₹5L - ₹7.5L)";
-    nextTarget = 750000;
-    prevThreshold = 500000;
-    tierSpan = 250000;
-  } else if (invoiced < 1000000) {
-    rate = 4.0;
-    tier = 5;
-    slabLabel = "4.00% (Tier 5: ₹7.5L - ₹10L)";
-    nextTarget = 1000000;
-    prevThreshold = 750000;
-    tierSpan = 250000;
-  } else if (invoiced < 1500000) {
-    rate = 4.5;
-    tier = 6;
-    slabLabel = "4.50% (Tier 6: ₹10L - ₹15L)";
-    nextTarget = 1500000;
-    prevThreshold = 1000000;
-    tierSpan = 500000;
-  } else if (invoiced < 2500000) {
-    rate = 5.0;
+  // Monthly Realized Sales Bonus Slabs (based strictly on actual Tax Invoices from 1st of month)
+  let performanceIncentive = 0;
+  let tier = 0;
+  let slabLabel = '₹0 (< ₹2.5L)';
+  let nextTarget = 250000;
+  let prevThreshold = 0;
+  let tierSpan = 250000;
+
+  if (invoiced >= 2500000) {
+    performanceIncentive = 30000;
     tier = 7;
-    slabLabel = "5.00% (Tier 7: ₹15L - ₹25L)";
-    nextTarget = 2500000;
-    prevThreshold = 1500000;
-    tierSpan = 1000000;
-  } else {
-    rate = 5.5;
-    tier = 8;
-    slabLabel = "5.50% (Tier 8: >₹25L Max)";
+    slabLabel = '₹30,000 (₹25L+ Milestone)';
     nextTarget = null;
     prevThreshold = 2500000;
     tierSpan = 0;
-  }
-
-  // Monthly Performance Incentive Slabs
-  let performanceIncentive = 0;
-  let performanceTierLabel = 'None (< ₹5L)';
-  if (invoiced >= 2500000) {
-    performanceIncentive = 30000;
-    performanceTierLabel = '₹30,000 (₹25L+ Milestone)';
   } else if (invoiced >= 2000000) {
     performanceIncentive = 20000;
-    performanceTierLabel = '₹20,000 (₹20L - ₹25L)';
+    tier = 6;
+    slabLabel = '₹20,000 (₹20L – ₹25L)';
+    nextTarget = 2500000;
+    prevThreshold = 2000000;
+    tierSpan = 500000;
   } else if (invoiced >= 1500000) {
     performanceIncentive = 12500;
-    performanceTierLabel = '₹12,500 (₹15L - ₹20L)';
+    tier = 5;
+    slabLabel = '₹12,500 (₹15L – ₹20L)';
+    nextTarget = 2000000;
+    prevThreshold = 1500000;
+    tierSpan = 500000;
   } else if (invoiced >= 1000000) {
     performanceIncentive = 7500;
-    performanceTierLabel = '₹7,500 (₹10L - ₹15L)';
+    tier = 4;
+    slabLabel = '₹7,500 (₹10L – ₹15L)';
+    nextTarget = 1500000;
+    prevThreshold = 1000000;
+    tierSpan = 500000;
   } else if (invoiced >= 750000) {
     performanceIncentive = 4000;
-    performanceTierLabel = '₹4,000 (₹7.5L - ₹10L)';
+    tier = 3;
+    slabLabel = '₹4,000 (₹7.5L – ₹10L)';
+    nextTarget = 1000000;
+    prevThreshold = 750000;
+    tierSpan = 250000;
   } else if (invoiced >= 500000) {
     performanceIncentive = 2000;
-    performanceTierLabel = '₹2,000 (₹5L - ₹7.5L)';
+    tier = 2;
+    slabLabel = '₹2,000 (₹5L – ₹7.5L)';
+    nextTarget = 750000;
+    prevThreshold = 500000;
+    tierSpan = 250000;
+  } else if (invoiced >= 250000) {
+    performanceIncentive = 1000;
+    tier = 1;
+    slabLabel = '₹1,000 (₹2.5L – ₹5L)';
+    nextTarget = 500000;
+    prevThreshold = 250000;
+    tierSpan = 250000;
   }
 
-  // New School Conversion Incentive (₹1,000 per converted new school)
+  const performanceTierLabel = slabLabel;
   const newSchoolIncentive = (Number(newSchoolsCount) || 0) * 1000;
 
-  const commission = (invoiced * rate) / 100;
-  const totalPayout = commission + performanceIncentive + newSchoolIncentive;
+  const commission = performanceIncentive;
+  const totalPayout = performanceIncentive + newSchoolIncentive;
   const amountToNextTier = nextTarget ? Math.max(0, nextTarget - invoiced) : 0;
-  const progressPercent = nextTarget
+  const progressPercent = nextTarget && tierSpan > 0
     ? Math.min(100, Math.max(0, Math.round(((invoiced - prevThreshold) / tierSpan) * 100)))
     : 100;
 
@@ -123,7 +95,7 @@ export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
   const nextSettlementDate = `1st ${monthNames[nextMonthIdx]} ${nextMonthYear}`;
 
   return {
-    rate,
+    rate: 0,
     tier,
     slabLabel,
     commission,
@@ -137,7 +109,7 @@ export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
     progressPercent,
     nextSettlementDate,
     settlementStatus: 'Active - Scheduled for 1st',
-    formattedCommission: `₹${commission.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`,
+    formattedCommission: `₹${performanceIncentive.toLocaleString('en-IN')}`,
     formattedPerformanceIncentive: `₹${performanceIncentive.toLocaleString('en-IN')}`,
     formattedNewSchoolIncentive: `₹${newSchoolIncentive.toLocaleString('en-IN')}`,
     formattedTotalPayout: `₹${totalPayout.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
@@ -1441,6 +1413,9 @@ export const mockApi = {
   // ── Virtual Inventory Ledger ───────────────────────────────────────────────
   async getInventoryItems() {
     return (await api.get('/inventory')) || [];
+  },
+  async getInventoryMovements(id) {
+    return (await api.get(`/inventory/${encodeURIComponent(id)}/movements`)) || [];
   },
   async addInventoryItem(data) {
     return await api.post('/inventory', data);

@@ -60,6 +60,7 @@ export default function RegularExpensesPanel({
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [canvasserFilter, setCanvasserFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [showCharts, setShowCharts] = useState(false); // Collapsed by default
@@ -117,7 +118,7 @@ export default function RegularExpensesPanel({
   }, [expenses]);
 
   const filteredExpenses = useMemo(() => {
-    return expenses.filter(e => {
+    const list = expenses.filter(e => {
       const q = searchTerm.toLowerCase().trim();
       const matchSearch = !q ||
         (e.canvasser_name || '').toLowerCase().includes(q) ||
@@ -129,7 +130,18 @@ export default function RegularExpensesPanel({
       const matchTo = !dateTo || (e.expense_date && e.expense_date <= dateTo);
       return matchSearch && matchCanvasser && matchFrom && matchTo;
     });
-  }, [expenses, searchTerm, canvasserFilter, dateFrom, dateTo]);
+    return [...list].sort((a, b) => {
+      const dateA = new Date(a.expense_date || a.created_at || 0).getTime() || 0;
+      const dateB = new Date(b.expense_date || b.created_at || 0).getTime() || 0;
+      const totalA = (Number(a.petrol_amount) || 0) + (Number(a.food_amount) || 0) + (Array.isArray(a.other_expenses) ? a.other_expenses.reduce((s, o) => s + (Number(o.amount) || 0), 0) : 0);
+      const totalB = (Number(b.petrol_amount) || 0) + (Number(b.food_amount) || 0) + (Array.isArray(b.other_expenses) ? b.other_expenses.reduce((s, o) => s + (Number(o.amount) || 0), 0) : 0);
+      if (sortBy === 'oldest') return dateA - dateB;
+      if (sortBy === 'amount_desc') return totalB - totalA;
+      if (sortBy === 'amount_asc') return totalA - totalB;
+      if (sortBy === 'canvasser_asc') return (a.canvasser_name || '').localeCompare(b.canvasser_name || '');
+      return dateB - dateA;
+    });
+  }, [expenses, searchTerm, canvasserFilter, dateFrom, dateTo, sortBy]);
 
   // Load visits if not passed directly via props
   useEffect(() => {
@@ -1300,6 +1312,23 @@ export default function RegularExpensesPanel({
                 options={canvasserOptions}
                 size="sm"
                 buttonClassName="bg-[#12141c] border-white/10 hover:border-amber-400/50 py-1.5 text-xs text-gray-200"
+              />
+            </div>
+
+            <div className="w-40 shrink-0">
+              <AestheticSelect
+                value={sortBy}
+                onChange={setSortBy}
+                options={[
+                  { value: 'newest', label: 'Sort: Newest' },
+                  { value: 'oldest', label: 'Sort: Oldest' },
+                  { value: 'amount_desc', label: 'Sort: Amount (High→Low)' },
+                  { value: 'amount_asc', label: 'Sort: Amount (Low→High)' },
+                  { value: 'canvasser_asc', label: 'Sort: Canvasser (A→Z)' }
+                ]}
+                icon={ArrowUpDown}
+                size="sm"
+                buttonClassName="bg-[#12141c] border-white/10 hover:border-amber-400/50 py-1.5 text-xs text-amber-300"
               />
             </div>
 

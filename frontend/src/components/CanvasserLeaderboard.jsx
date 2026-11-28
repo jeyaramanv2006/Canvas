@@ -214,18 +214,10 @@ export default function CanvasserLeaderboard({ currentUser }) {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 mt-1 flex-wrap text-xs text-white/60">
-                  <span className="font-semibold text-purple-300 text-[11px]">
-                    {myRank.commissionRate || 2}% Slab
+                  <span className="font-semibold text-amber-300 text-[11px] flex items-center gap-1">
+                    <Gift className="w-3 h-3 text-amber-400" />
+                    {myRank.slabLabel || (Number(myRank.performanceIncentive) > 0 ? `+${myRank.formattedPerformanceIncentive} Slab` : '₹0 (< ₹2.5L)')}
                   </span>
-                  {Number(myRank.performanceIncentive) > 0 && (
-                    <>
-                      <span className="text-white/20">·</span>
-                      <span className="font-semibold text-amber-300 text-[11px] flex items-center gap-1">
-                        <Gift className="w-3 h-3 text-amber-400" />
-                        +{myRank.formattedPerformanceIncentive || `₹${Number(myRank.performanceIncentive).toLocaleString('en-IN')}`} Bonus
-                      </span>
-                    </>
-                  )}
                   {Number(myRank.newSchoolIncentive) > 0 && (
                     <>
                       <span className="text-white/20">·</span>
@@ -600,14 +592,14 @@ export default function CanvasserLeaderboard({ currentUser }) {
                               </span>
                             )}
                           </h4>
-                          <span className="text-[11px] font-semibold text-purple-300 font-mono">
-                            {canvasser.commissionRate || 2}% Slab
+                          <span className="text-[11px] font-semibold text-amber-300 font-mono">
+                            {canvasser.slabLabel || (Number(canvasser.performanceIncentive) > 0 ? `+${canvasser.formattedPerformanceIncentive}` : '₹0 (< ₹2.5L)')}
                           </span>
-                          {Number(canvasser.performanceIncentive) > 0 && canViewPay && (
+                          {Number(canvasser.newSchoolIncentive) > 0 && canViewPay && (
                             <>
                               <span className="text-white/20">·</span>
-                              <span className="text-[11px] font-medium text-amber-300 flex items-center gap-1 font-mono">
-                                +{canvasser.formattedPerformanceIncentive || `₹${Number(canvasser.performanceIncentive).toLocaleString('en-IN')}`} Bonus
+                              <span className="text-[11px] font-medium text-cyan-300 flex items-center gap-1 font-mono">
+                                +{canvasser.formattedNewSchoolIncentive || `₹${Number(canvasser.newSchoolIncentive).toLocaleString('en-IN')}`} New School
                               </span>
                             </>
                           )}
@@ -727,35 +719,29 @@ export default function CanvasserLeaderboard({ currentUser }) {
                         )}
 
                         {/* Itemized Payout Breakdown Summary Card */}
-                        <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-5 gap-3.5 text-xs">
+                        <div className="bg-white/[0.03] border border-white/[0.08] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3.5 text-xs">
                           <div className="space-y-0.5">
-                            <span className="text-[10px] text-white/40 block font-medium">1. Realized Sales</span>
+                            <span className="text-[10px] text-white/40 block font-medium">1. Tax-Invoiced Sales</span>
                             <span className="text-sm font-black text-amber-400 font-mono">
                               {canvasser.formattedInvoicedFull || canvasser.formattedInvoiced || '₹0'}
                             </span>
                           </div>
                           <div className="space-y-0.5">
-                            <span className="text-[10px] text-white/40 block font-medium">2. Commission ({canvasser.commissionRate || 2}% Slab)</span>
-                            <span className="text-sm font-black text-emerald-300 font-mono">
-                              {canvasser.formattedCommission || `₹${Number(canvasser.commissionEarned || 0).toLocaleString('en-IN')}`}
-                            </span>
-                          </div>
-                          <div className="space-y-0.5">
-                            <span className="text-[10px] text-white/40 block font-medium">3. Sales Incentive</span>
+                            <span className="text-[10px] text-white/40 block font-medium">2. Monthly Realized Sales Slab</span>
                             <span className="text-sm font-black text-amber-300 font-mono">
                               {canvasser.formattedPerformanceIncentive || `₹${Number(canvasser.performanceIncentive || 0).toLocaleString('en-IN')}`}
                             </span>
                           </div>
                           <div className="space-y-0.5">
-                            <span className="text-[10px] text-white/40 block font-medium">4. Discovery Bonus ({canvasser.verifiedDiscoveryCount || 0} Verified)</span>
-                            <span className="text-sm font-black text-purple-300 font-mono">
-                              {canvasser.formattedDiscoveryBonuses || `₹${Number(canvasser.verifiedDiscoveryBonuses || 0).toLocaleString('en-IN')}`}
+                            <span className="text-[10px] text-white/40 block font-medium">3. New School Bonus ({canvasser.newSchoolsCount || canvasser.verifiedDiscoveryCount || 0} Invoiced)</span>
+                            <span className="text-sm font-black text-cyan-300 font-mono">
+                              {canvasser.formattedNewSchoolIncentive || `₹${Number(canvasser.newSchoolIncentive || 0).toLocaleString('en-IN')}`}
                             </span>
                           </div>
                           <div className="space-y-0.5 sm:text-right border-t sm:border-t-0 sm:border-l border-white/[0.08] pt-2 sm:pt-0 sm:pl-3.5">
                             <span className="text-[10px] text-emerald-400 block font-bold uppercase font-mono">Total Current Pay</span>
                             <span className="text-base font-black text-emerald-400 font-mono">
-                              {canvasser.formattedTotalPayout || canvasser.formattedPayEarned || canvasser.formattedCommission || '₹0'}
+                              {canvasser.formattedTotalPayout || canvasser.formattedPayEarned || '₹0'}
                             </span>
                           </div>
                         </div>
@@ -782,13 +768,13 @@ export default function CanvasserLeaderboard({ currentUser }) {
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="text-xs sm:text-sm font-black text-white">Commission &amp; Payout Policy</h4>
+                <h4 className="text-xs sm:text-sm font-black text-white">Monthly Realized Sales &amp; Payout Policy</h4>
                 <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">
-                  2.00% – 5.50% Slabs
+                  ₹1,000 – ₹30,000 Slabs
                 </span>
               </div>
               <p className="text-[11px] text-white/40 mt-0.5">
-                Monthly tiered commission, volume milestones up to ₹30,000 &amp; ₹1,000 new account bonus.
+                Tax-invoiced monthly milestones from ₹2.5L+ to ₹25L+ &amp; ₹1,000 bonus per newly discovered &amp; invoiced school.
               </p>
             </div>
           </div>
@@ -812,76 +798,51 @@ export default function CanvasserLeaderboard({ currentUser }) {
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="border-t border-white/[0.06] p-5 sm:p-6 space-y-5"
             >
-              {/* Slabs Grid */}
+              {/* Monthly Realized Sales Slabs (Moved from Volume Bonus + ₹2.5L+ slab) */}
               <div className="space-y-2">
                 <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider block font-mono">
-                  Monthly Realized Sales Slabs
+                  Monthly Realized Sales (Tax-Invoiced from 1st)
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-center">
                   {[
-                    { range: '₹0–₹99K', rate: '2.00%' },
-                    { range: '₹1L–₹2.49L', rate: '2.50%' },
-                    { range: '₹2.5L–₹4.99L', rate: '3.00%' },
-                    { range: '₹5L–₹7.49L', rate: '3.50%' },
-                    { range: '₹7.5L–₹9.99L', rate: '4.00%' },
-                    { range: '₹10L–₹14.99L', rate: '4.50%' },
-                    { range: '₹15L–₹24.99L', rate: '5.00%' },
-                    { range: '₹25L+', rate: '5.50% Max', highlight: true }
+                    { vol: '₹2.5L+', b: '+₹1,000' },
+                    { vol: '₹5L+', b: '+₹2,000' },
+                    { vol: '₹7.5L+', b: '+₹4,000' },
+                    { vol: '₹10L+', b: '+₹7,500' },
+                    { vol: '₹15L+', b: '+₹12,500' },
+                    { vol: '₹20L+', b: '+₹20,000' },
+                    { vol: '₹25L+', b: '+₹30,000', hl: true }
                   ].map((s, idx) => (
                     <div
                       key={idx}
                       className={cn(
-                        "p-2.5 rounded-2xl border text-center transition",
-                        s.highlight
+                        "p-3 rounded-2xl border text-center transition",
+                        s.hl
                           ? "bg-emerald-950/40 border-emerald-500/30 text-emerald-400"
-                          : "bg-black/40 border-white/[0.06] text-amber-400"
+                          : "bg-black/40 border-white/[0.06] text-white"
                       )}
                     >
-                      <span className="text-[9px] text-white/40 block font-semibold">{s.range}</span>
-                      <span className="text-xs font-black mt-0.5 block font-mono">{s.rate}</span>
+                      <span className="text-[10px] text-white/50 block font-semibold">{s.vol}</span>
+                      <span className="text-xs font-black mt-0.5 block font-mono">{s.b}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Volume Bonuses & New School Acquisition */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                <div className="bg-black/30 p-4 rounded-2xl border border-white/[0.06] space-y-2">
-                  <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-                    <Gift className="w-3.5 h-3.5 text-amber-400" />
-                    Volume Performance Bonus
+              {/* New School Acquisition */}
+              <div className="bg-black/30 p-4 rounded-2xl border border-white/[0.06] flex items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-cyan-400" />
+                    New School Finding &amp; Order Bonus
                   </span>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
-                    {[
-                      { vol: '₹5L+', b: '+₹2,000' },
-                      { vol: '₹7.5L+', b: '+₹4,000' },
-                      { vol: '₹10L+', b: '+₹7,500' },
-                      { vol: '₹15L+', b: '+₹12,500' },
-                      { vol: '₹20L+', b: '+₹20,000' },
-                      { vol: '₹25L+', b: '+₹30,000', hl: true }
-                    ].map((b, idx) => (
-                      <div key={idx} className={cn("p-2 rounded-xl border text-center", b.hl ? "bg-emerald-950/40 border-emerald-500/25 text-emerald-400" : "bg-white/[0.04] border-white/[0.04]")}>
-                        <span className="text-[9px] text-white/40 block font-medium">{b.vol}</span>
-                        <span className="text-[11px] font-black font-mono">{b.b}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <p className="text-[11px] text-white/50 leading-relaxed">
+                    Earn <strong className="text-white font-bold">₹1,000 bonus</strong> when you discover a new school and an actual <strong className="text-white font-bold">Tax Invoice</strong> order is placed from that school.
+                  </p>
                 </div>
-
-                <div className="bg-black/30 p-4 rounded-2xl border border-white/[0.06] flex items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <span className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-                      New Account Acquisition
-                    </span>
-                    <p className="text-[11px] text-white/50 leading-relaxed">
-                      Earn <strong className="text-white font-bold">₹1,000 bonus</strong> for every newly acquired &amp; invoiced institution.
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-cyan-300 bg-cyan-400/10 px-3 py-1.5 rounded-xl border border-cyan-400/20 shrink-0">
-                    +₹1,000 / School
-                  </span>
-                </div>
+                <span className="text-xs font-mono font-bold text-cyan-300 bg-cyan-400/10 px-3 py-1.5 rounded-xl border border-cyan-400/20 shrink-0">
+                  +₹1,000 / School
+                </span>
               </div>
 
               {/* 3-Step Protocol */}
@@ -892,16 +853,16 @@ export default function CanvasserLeaderboard({ currentUser }) {
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                   <div className="bg-black/30 p-3 rounded-xl border border-white/[0.04]">
-                    <span className="text-[10px] text-amber-400 font-mono font-bold block mb-0.5">01 · ACCUMULATION</span>
-                    <p className="text-[11px] text-white/60">Invoices converted from 1st to month-end tally into monthly sales.</p>
+                    <span className="text-[10px] text-amber-400 font-mono font-bold block mb-0.5">01 · TAX INVOICE TALLY</span>
+                    <p className="text-[11px] text-white/60">Actual Tax Invoices linked to you from 1st to month-end tally into Monthly Realized Sales (quotes excluded).</p>
                   </div>
                   <div className="bg-black/30 p-3 rounded-xl border border-white/[0.04]">
-                    <span className="text-[10px] text-purple-300 font-mono font-bold block mb-0.5">02 · SLAB MULTIPLIER</span>
-                    <p className="text-[11px] text-white/60">Sales total determines active commission slab (2.00% to 5.50%).</p>
+                    <span className="text-[10px] text-purple-300 font-mono font-bold block mb-0.5">02 · MILESTONE SLAB</span>
+                    <p className="text-[11px] text-white/60">Realized sales unlock slabs from ₹2.5L+ (+₹1,000) up to ₹25L+ (+₹30,000).</p>
                   </div>
                   <div className="bg-black/30 p-3 rounded-xl border border-white/[0.04]">
                     <span className="text-[10px] text-emerald-400 font-mono font-bold block mb-0.5">03 · SETTLEMENT</span>
-                    <p className="text-[11px] text-white/60">Commissions &amp; bonuses lock on 1st of every month for disbursement.</p>
+                    <p className="text-[11px] text-white/60">Slab rewards &amp; new school order bonuses lock on 1st of every month for disbursement.</p>
                   </div>
                 </div>
               </div>

@@ -1201,8 +1201,8 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
               <Trophy className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white">People, Team Leaderboard &amp; Commission Slabs</h3>
-              <p className="text-xs text-white/50">Canvasser sales productivity, commission slab tiers (1%–5%) &amp; headcount</p>
+              <h3 className="text-base font-black text-white">People, Team Leaderboard &amp; Monthly Sales Slabs</h3>
+              <p className="text-xs text-white/50">Canvasser tax-invoiced productivity, monthly realized sales slabs (₹1K–₹30K) &amp; headcount</p>
             </div>
           </div>
           <button
@@ -1248,10 +1248,10 @@ export default function CEODashboardOverview({ currentUser, onOpenApprovals, onN
                   <td className="p-3.5 text-right font-black text-amber-400 font-mono">₹{(r.invoiced / 100000).toFixed(2)}L</td>
                   <td className="p-3.5 text-center">
                     <span className="text-[10px] bg-amber-400/15 text-amber-300 border border-amber-400/30 px-2.5 py-0.5 rounded-full font-mono font-bold">
-                      {r.rate}% Slab
+                      {r.slabLabel || '₹0 (< ₹2.5L)'}
                     </span>
                   </td>
-                  <td className="p-3.5 text-right font-black text-white font-mono">{r.commissionFormatted}</td>
+                  <td className="p-3.5 text-right font-black text-white font-mono">{r.totalPayoutFormatted || r.commissionFormatted}</td>
                 </tr>
               ))}
             </tbody>

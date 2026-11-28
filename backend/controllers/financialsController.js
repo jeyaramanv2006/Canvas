@@ -602,7 +602,11 @@ export async function createInvoice(req, res) {
     }
 
     const created = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
-    await syncInventoryFromLineItems(body.items || [], 1, 'sale');
+    await syncInventoryFromLineItems(body.items || [], 1, 'sale', {
+      referenceId: newId,
+      partyName: body.school_name || 'Client',
+      movementDate: body.date || new Date().toISOString().slice(0, 10)
+    });
     return res.status(201).json({
       ...created,
       items: JSON.parse(created.items || '[]'),
@@ -675,8 +679,19 @@ export async function updateInvoice(req, res) {
       return res.status(404).json({ error: 'Invoice not found: ' + id });
     }
     if (body.items !== undefined) {
-      if (prevInv?.items) await syncInventoryFromLineItems(prevInv.items, -1, 'sale');
-      await syncInventoryFromLineItems(body.items, 1, 'sale');
+      if (prevInv?.items) {
+        await syncInventoryFromLineItems(prevInv.items, -1, 'sale', {
+          referenceId: id,
+          partyName: prevInv.school_name || 'Client',
+          movementDate: new Date().toISOString().slice(0, 10),
+          notes: 'Invoice edited (previous stock reversed)'
+        });
+      }
+      await syncInventoryFromLineItems(body.items, 1, 'sale', {
+        referenceId: id,
+        partyName: body.school_name || prevInv?.school_name || 'Client',
+        movementDate: body.date || new Date().toISOString().slice(0, 10)
+      });
     }
     return res.json({
       ...updated,
@@ -695,7 +710,12 @@ export async function deleteInvoice(req, res) {
     await db.prepare('DELETE FROM payments WHERE invoice_id = ?').run(id);
     await db.prepare('DELETE FROM invoices WHERE id = ?').run(id);
     if (existingInv?.items) {
-      await syncInventoryFromLineItems(existingInv.items, -1, 'sale');
+      await syncInventoryFromLineItems(existingInv.items, -1, 'sale', {
+        referenceId: id,
+        partyName: existingInv.school_name || 'Client',
+        movementDate: new Date().toISOString().slice(0, 10),
+        notes: 'Invoice deleted (stock restored)'
+      });
     }
 
     return res.json({ success: true, message: 'Invoice deleted' });
@@ -1334,7 +1354,12 @@ export async function deleteClient(req, res) {
     // Check force deletion or archive
     const force = req.query?.force === 'true';
     if (existing.status !== 'Deleted' && existing.groups) {
-      await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
+      await syncInventoryFromLineItems(existing.groups, -1, 'purchase', {
+        referenceId: existing.invoice_number || id,
+        partyName: existing.vendor_name || 'Vendor',
+        movementDate: new Date().toISOString().slice(0, 10),
+        notes: 'Purchase bill deleted (stock reversed)'
+      });
     }
     if (force) {
       await db.prepare('DELETE FROM clients WHERE id = ?').run(id);
@@ -1656,7 +1681,12 @@ export async function deleteVendor(req, res) {
 
     const force = req.query?.force === 'true';
     if (existing.status !== 'Deleted' && existing.groups) {
-      await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
+      await syncInventoryFromLineItems(existing.groups, -1, 'purchase', {
+        referenceId: existing.invoice_number || id,
+        partyName: existing.vendor_name || 'Vendor',
+        movementDate: new Date().toISOString().slice(0, 10),
+        notes: 'Purchase bill deleted (stock reversed)'
+      });
     }
     if (force) {
       await db.prepare('DELETE FROM vendors WHERE id = ?').run(id);
@@ -1795,7 +1825,11 @@ export async function createPurchase(req, res) {
     );
 
     const created = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(newId);
-    await syncInventoryFromLineItems(groups || [], 1, 'purchase');
+    await syncInventoryFromLineItems(groups || [], 1, 'purchase', {
+      referenceId: invoice_number || newId,
+      partyName: vendor_name.trim(),
+      movementDate: expense_date || new Date().toISOString().slice(0, 10)
+    });
     return res.status(201).json({
       ...created,
       groups: typeof created.groups === 'string' ? JSON.parse(created.groups || '[]') : (created.groups || []),
@@ -1889,8 +1923,19 @@ export async function updatePurchase(req, res) {
 
     const updated = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
     if (groups !== undefined) {
-      if (existing.groups) await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
-      await syncInventoryFromLineItems(groups, 1, 'purchase');
+      if (existing.groups) {
+        await syncInventoryFromLineItems(existing.groups, -1, 'purchase', {
+          referenceId: existing.invoice_number || id,
+          partyName: existing.vendor_name || 'Vendor',
+          movementDate: new Date().toISOString().slice(0, 10),
+          notes: 'Purchase bill edited (previous stock reversed)'
+        });
+      }
+      await syncInventoryFromLineItems(groups, 1, 'purchase', {
+        referenceId: invoice_number || existing.invoice_number || id,
+        partyName: (vendor_name || existing.vendor_name || 'Vendor').trim(),
+        movementDate: expense_date || existing.expense_date || new Date().toISOString().slice(0, 10)
+      });
     }
     return res.json({
       ...updated,
@@ -1913,7 +1958,12 @@ export async function deletePurchase(req, res) {
 
     const force = req.query?.force === 'true';
     if (existing.status !== 'Deleted' && existing.groups) {
-      await syncInventoryFromLineItems(existing.groups, -1, 'purchase');
+      await syncInventoryFromLineItems(existing.groups, -1, 'purchase', {
+        referenceId: existing.invoice_number || id,
+        partyName: existing.vendor_name || 'Vendor',
+        movementDate: new Date().toISOString().slice(0, 10),
+        notes: 'Purchase bill deleted (stock reversed)'
+      });
     }
     if (force) {
       await db.prepare('DELETE FROM purchase_bills WHERE id = ?').run(id);
@@ -2164,7 +2214,44 @@ export async function deletePayout(req, res) {
 }
 
 // ── Inventory Auto-Sync Helper (Purchase & Tax Invoice Stock Ledger) ──────────
-async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode) {
+async function recordInventoryMovement({
+  inventoryId,
+  itemName,
+  direction,
+  quantity,
+  balanceAfter,
+  sourceType,
+  referenceId = '',
+  partyName = '',
+  notes = '',
+  movementDate = ''
+}) {
+  try {
+    const movId = `MOV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    await db.prepare(`
+      INSERT INTO inventory_movements (
+        id, inventory_id, item_name, direction, quantity, balance_after,
+        source_type, reference_id, party_name, notes, movement_date
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      movId,
+      inventoryId,
+      itemName,
+      direction,
+      Math.abs(Number(quantity) || 0),
+      Number(balanceAfter) || 0,
+      sourceType,
+      referenceId || '',
+      partyName || '',
+      notes || '',
+      movementDate || new Date().toISOString().slice(0, 10)
+    );
+  } catch (err) {
+    console.error('[Inventory Movement] Non-fatal log error:', err.message);
+  }
+}
+
+async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode, meta = {}) {
   try {
     let parsed = rawItemsOrGroups;
     if (typeof parsed === 'string') {
@@ -2184,7 +2271,8 @@ async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode) {
 
     for (const it of flatItems) {
       const name = String(it.name || it.description || it.item_name || '').trim();
-      const qty = Math.max(0, Number(it.quantity ?? it.qty ?? 0)) * deltaSign;
+      const rawQty = Math.max(0, Number(it.quantity ?? it.qty ?? 0));
+      const qty = rawQty * deltaSign;
       if (!name || qty === 0) continue;
 
       let existing = null;
@@ -2208,6 +2296,26 @@ async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode) {
           SET purchased_qty = ?, sold_qty = ?, current_stock = ?, updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
         `).run(nextPurchased, nextSold, nextStock, existing.id);
+
+        const direction = deltaSign > 0
+          ? (mode === 'purchase' ? 'IN' : 'OUT')
+          : (mode === 'purchase' ? 'OUT' : 'IN');
+        const sourceType = deltaSign > 0
+          ? (mode === 'purchase' ? 'PURCHASE' : 'INVOICE')
+          : 'REVERSAL';
+
+        await recordInventoryMovement({
+          inventoryId: existing.id,
+          itemName: existing.name,
+          direction,
+          quantity: rawQty,
+          balanceAfter: nextStock,
+          sourceType,
+          referenceId: meta.referenceId || '',
+          partyName: meta.partyName || '',
+          notes: meta.notes || (mode === 'purchase' ? 'Stock received via Purchase Bill' : 'Stock dispatched via Tax Invoice'),
+          movementDate: meta.movementDate || new Date().toISOString().slice(0, 10)
+        });
       } else if (deltaSign > 0) {
         // Auto-register new item into virtual inventory
         const newId = `INV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
@@ -2237,6 +2345,19 @@ async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode) {
           currentStock,
           10
         );
+
+        await recordInventoryMovement({
+          inventoryId: newId,
+          itemName: name,
+          direction: mode === 'purchase' ? 'IN' : 'OUT',
+          quantity: rawQty,
+          balanceAfter: currentStock,
+          sourceType: mode === 'purchase' ? 'PURCHASE' : 'INVOICE',
+          referenceId: meta.referenceId || '',
+          partyName: meta.partyName || '',
+          notes: meta.notes || (mode === 'purchase' ? 'Auto-registered & received via Purchase Bill' : 'Auto-registered & dispatched via Tax Invoice'),
+          movementDate: meta.movementDate || new Date().toISOString().slice(0, 10)
+        });
       }
     }
   } catch (err) {
@@ -2464,6 +2585,19 @@ export async function getInventoryItems(req, res) {
   }
 }
 
+export async function getInventoryMovements(req, res) {
+  try {
+    const rawId = req.params.id || req.params[0] || '';
+    const id = decodeURIComponent(rawId);
+    const rows = await db.prepare(
+      'SELECT * FROM inventory_movements WHERE inventory_id = ? ORDER BY movement_date DESC, created_at DESC'
+    ).all(id);
+    return res.json(rows || []);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
 export async function createInventoryItem(req, res) {
   try {
     const {
@@ -2498,6 +2632,20 @@ export async function createInventoryItem(req, res) {
     );
 
     const created = await db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
+    if (numOpening > 0) {
+      await recordInventoryMovement({
+        inventoryId: id,
+        itemName: name.trim(),
+        direction: 'IN',
+        quantity: numOpening,
+        balanceAfter: numOpening,
+        sourceType: 'OPENING',
+        referenceId: id,
+        partyName: 'Opening Stock',
+        notes: 'Initial opening stock balance',
+        movementDate: new Date().toISOString().slice(0, 10)
+      });
+    }
     return res.status(201).json(created);
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -2542,6 +2690,22 @@ export async function updateInventoryItem(req, res) {
     );
 
     const updated = await db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
+    const prevStock = Number(existing.current_stock || 0);
+    if (currentStock !== prevStock) {
+      const diff = currentStock - prevStock;
+      await recordInventoryMovement({
+        inventoryId: id,
+        itemName: updated.name,
+        direction: diff > 0 ? 'IN' : 'OUT',
+        quantity: Math.abs(diff),
+        balanceAfter: currentStock,
+        sourceType: 'MANUAL_ADJUST',
+        referenceId: id,
+        partyName: 'Manual Stock Adjustment',
+        notes: b.notes || 'Stock balance updated manually',
+        movementDate: new Date().toISOString().slice(0, 10)
+      });
+    }
     return res.json(updated);
   } catch (error) {
     return res.status(500).json({ error: error.message });

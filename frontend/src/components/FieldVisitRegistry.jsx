@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Download, Users, Search, Filter, Edit3, Trash2, Phone, MapPin, 
   CheckCircle2, Receipt, History, FileText, Camera, X, RefreshCw,
-  Calendar, User, Clock, RotateCcw, Sparkles, AlertCircle, Eye
+  Calendar, User, Clock, RotateCcw, Sparkles, AlertCircle, Eye, ArrowUpDown
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import EditVisitModal from './EditVisitModal';
@@ -27,6 +27,7 @@ export default function FieldVisitRegistry({ currentUser }) {
   const [selectedInterest, setSelectedInterest] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedOrigin, setSelectedOrigin] = useState('all');
+  const [sortBy, setSortBy] = useState('newest');
 
   // Modals & Lightbox
   const [editingVisit, setEditingVisit] = useState(null);
@@ -87,7 +88,7 @@ export default function FieldVisitRegistry({ currentUser }) {
   };
 
   const filteredVisits = useMemo(() => {
-    return visits.filter(v => {
+    const list = visits.filter(v => {
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch = !q || 
         (v.school_name || '').toLowerCase().includes(q) ||
@@ -110,7 +111,18 @@ export default function FieldVisitRegistry({ currentUser }) {
 
       return matchesSearch && matchesDistrict && matchesCanvasser && matchesInterest && matchesStatus && matchesOrigin;
     });
-  }, [visits, searchQuery, selectedDistrict, selectedCanvasser, selectedInterest, selectedStatus, selectedOrigin]);
+
+    return [...list].sort((a, b) => {
+      const timeA = new Date(a.created_at || a.visit_date || 0).getTime() || 0;
+      const timeB = new Date(b.created_at || b.visit_date || 0).getTime() || 0;
+      if (sortBy === 'oldest') return timeA - timeB || (Number(a.id) || 0) - (Number(b.id) || 0);
+      if (sortBy === 'school_asc') return (a.school_name || '').localeCompare(b.school_name || '');
+      if (sortBy === 'school_desc') return (b.school_name || '').localeCompare(a.school_name || '');
+      if (sortBy === 'strength_desc') return (Number(b.student_strength) || 0) - (Number(a.student_strength) || 0);
+      if (sortBy === 'canvasser_asc') return (a.canvasser_name || '').localeCompare(b.canvasser_name || '');
+      return timeB - timeA || (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
+  }, [visits, searchQuery, selectedDistrict, selectedCanvasser, selectedInterest, selectedStatus, selectedOrigin, sortBy]);
 
   const handleExportCSV = () => {
     mockApi.exportToCSV(filteredVisits);
@@ -175,6 +187,15 @@ export default function FieldVisitRegistry({ currentUser }) {
     { value: 'Warm', label: '⚡ Warm' },
     { value: 'Cold', label: '❄️ Cold' },
     { value: 'Not Interested', label: '⛔ Not Interested' }
+  ];
+
+  const sortOptions = [
+    { value: 'newest', label: 'Sort: Newest First' },
+    { value: 'oldest', label: 'Sort: Oldest First' },
+    { value: 'school_asc', label: 'Sort: School (A → Z)' },
+    { value: 'school_desc', label: 'Sort: School (Z → A)' },
+    { value: 'strength_desc', label: 'Sort: Strength (High → Low)' },
+    { value: 'canvasser_asc', label: 'Sort: Canvasser (A → Z)' }
   ];
 
   const statusOptions = [
@@ -270,8 +291,8 @@ export default function FieldVisitRegistry({ currentUser }) {
           )}
         </div>
 
-        {/* Row 2: 5 Equal-Width Filter Selectors - ample space so no label is truncated */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        {/* Row 2: Filter & Sort Selectors */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <div className="relative focus-within:z-40">
             <AestheticSelect
               value={selectedOrigin}
@@ -320,7 +341,7 @@ export default function FieldVisitRegistry({ currentUser }) {
             />
           </div>
 
-          <div className="col-span-2 sm:col-span-1 relative focus-within:z-40">
+          <div className="relative focus-within:z-40">
             <AestheticSelect
               value={selectedStatus}
               onChange={setSelectedStatus}
@@ -328,6 +349,18 @@ export default function FieldVisitRegistry({ currentUser }) {
               placeholder="All Outcomes"
               size="sm"
               buttonClassName="min-h-[42px] bg-black/40 border-white/[0.1] hover:border-white/20 font-medium"
+            />
+          </div>
+
+          <div className="relative focus-within:z-40">
+            <AestheticSelect
+              value={sortBy}
+              onChange={setSortBy}
+              options={sortOptions}
+              placeholder="Sort By"
+              size="sm"
+              icon={ArrowUpDown}
+              buttonClassName="min-h-[42px] bg-black/40 border-white/[0.1] hover:border-amber-400/40 font-medium text-amber-300"
             />
           </div>
         </div>
@@ -522,11 +555,15 @@ export default function FieldVisitRegistry({ currentUser }) {
                     )}
                   </div>
 
-                  {/* Product Badges (Inline) */}
+                  {/* Product Interests (Clean Typographic List) */}
                   {Array.isArray(visit.product_interests) && visit.product_interests.length > 0 && (
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {visit.product_interests.map(p => (
-                        <ProductBadge key={p} product={p} size="sm" />
+                    <div className="flex items-center gap-2 flex-wrap text-[11px] text-white/75">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Products:</span>
+                      {visit.product_interests.map((p, pIdx) => (
+                        <React.Fragment key={p}>
+                          {pIdx > 0 && <span className="text-amber-400/50">•</span>}
+                          <span className="font-semibold text-amber-200/90 tracking-tight">{p}</span>
+                        </React.Fragment>
                       ))}
                     </div>
                   )}

@@ -5,7 +5,7 @@ import {
   Users, UserPlus, Shield, KeyRound, UserX, CheckCircle2, 
   AlertTriangle, RefreshCw, Clock, Search, Filter, ShieldCheck,
   Building2, ChevronRight, Lock, Eye, EyeOff, PauseCircle, PlayCircle,
-  Trash2, ShieldAlert, Sparkles, Send, AlertCircle, X, RotateCcw
+  Trash2, ShieldAlert, Sparkles, Send, AlertCircle, X, RotateCcw, ArrowUpDown
 } from 'lucide-react';
 import { mockApi, formatUsername } from '../mockApi';
 import { cn } from '../lib/utils';
@@ -26,6 +26,7 @@ export default function UserManagementModule({ currentUser }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('name_asc');
   
   // Modals & Confirmation States
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -315,9 +316,9 @@ export default function UserManagementModule({ currentUser }) {
     }
   };
 
-  // Filtered dataset
+  // Filtered & Sorted dataset
   const filteredUsers = useMemo(() => {
-    return users.filter(u => {
+    const list = users.filter(u => {
       const q = searchTerm.toLowerCase().trim();
       const matchesSearch = !q ||
         (u.name || '').toLowerCase().includes(q) ||
@@ -329,7 +330,14 @@ export default function UserManagementModule({ currentUser }) {
       const matchesStatus = statusFilter === 'all' || (u.status || 'ACTIVE') === statusFilter;
       return matchesSearch && matchesRole && matchesStatus;
     });
-  }, [users, searchTerm, roleFilter, statusFilter]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'name_desc') return (b.name || '').localeCompare(a.name || '');
+      if (sortBy === 'role_asc') return (a.role || '').localeCompare(b.role || '');
+      if (sortBy === 'newest') return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+      if (sortBy === 'oldest') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+      return (a.name || '').localeCompare(b.name || '');
+    });
+  }, [users, searchTerm, roleFilter, statusFilter, sortBy]);
 
   // KPI calculations
   const totalAccounts = users.length;
@@ -498,7 +506,7 @@ export default function UserManagementModule({ currentUser }) {
           </div>
 
           {/* Status Filter */}
-          <div className="sm:col-span-3 relative focus-within:z-40">
+          <div className="sm:col-span-2 relative focus-within:z-40">
             <AestheticSelect
               value={statusFilter}
               onChange={setStatusFilter}
@@ -506,6 +514,24 @@ export default function UserManagementModule({ currentUser }) {
               placeholder="Filter by Status..."
               icon={Filter}
               buttonClassName="min-h-[44px] bg-black/40 border-white/[0.1] hover:border-white/20"
+            />
+          </div>
+
+          {/* Sort Selector */}
+          <div className="sm:col-span-2 relative focus-within:z-40">
+            <AestheticSelect
+              value={sortBy}
+              onChange={setSortBy}
+              options={[
+                { value: 'name_asc', label: 'Sort: Name (A→Z)' },
+                { value: 'name_desc', label: 'Sort: Name (Z→A)' },
+                { value: 'role_asc', label: 'Sort: Role' },
+                { value: 'newest', label: 'Sort: Newest' },
+                { value: 'oldest', label: 'Sort: Oldest' }
+              ]}
+              placeholder="Sort By..."
+              icon={ArrowUpDown}
+              buttonClassName="min-h-[44px] bg-black/40 border-white/[0.1] hover:border-amber-400/40 text-amber-300"
             />
           </div>
         </div>

@@ -5,7 +5,7 @@ import {
   Building2, Search, Filter, Plus, Edit2, Trash2, MapPin, 
   Phone, Users, Sparkles, CheckCircle2, AlertTriangle, RefreshCw,
   ChevronLeft, ChevronRight, Download, ShieldCheck, Clock, Check, AlertCircle,
-  Briefcase, X, RotateCcw, GraduationCap, School, Layers
+  Briefcase, X, RotateCcw, GraduationCap, School, Layers, ArrowUpDown
 } from 'lucide-react';
 import { TAMIL_NADU_DISTRICTS } from '../data/masterSchools';
 import { mockApi } from '../mockApi';
@@ -19,6 +19,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState('All');
   const [selectedBoard, setSelectedBoard] = useState('All');
+  const [sortBy, setSortBy] = useState('name_asc');
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
@@ -106,7 +107,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
   }, [districtCounts]);
 
   const filteredSchools = useMemo(() => {
-    return schoolList.filter(s => {
+    const list = schoolList.filter(s => {
       if (!s) return false;
       const matchesDist = selectedDistrict === 'All' || s.district?.toLowerCase() === selectedDistrict.toLowerCase();
       const matchesBoard = selectedBoard === 'All' || s.board?.toLowerCase().includes(selectedBoard.toLowerCase());
@@ -120,7 +121,13 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
 
       return matchesDist && matchesBoard && matchesQ;
     });
-  }, [schoolList, selectedDistrict, selectedBoard, searchQuery]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'name_desc') return (b.school_name || '').localeCompare(a.school_name || '');
+      if (sortBy === 'district_asc') return (a.district || '').localeCompare(b.district || '');
+      if (sortBy === 'strength_desc') return (Number(b.student_strength) || 0) - (Number(a.student_strength) || 0);
+      return (a.school_name || '').localeCompare(b.school_name || '');
+    });
+  }, [schoolList, selectedDistrict, selectedBoard, searchQuery, sortBy]);
 
   const totalPages = Math.ceil(filteredSchools.length / pageSize) || 1;
   const paginatedSchools = filteredSchools.slice((page - 1) * pageSize, page * pageSize);
@@ -532,7 +539,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
           </div>
 
           {/* Board Selector (AestheticSelect) */}
-          <div className="sm:col-span-3 relative z-20 focus-within:z-40">
+          <div className="sm:col-span-2 relative z-20 focus-within:z-40">
             <AestheticSelect
               value={selectedBoard}
               onChange={val => {
@@ -543,6 +550,26 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
               placeholder="Select Board..."
               icon={GraduationCap}
               buttonClassName="min-h-[44px] bg-black/40 border-white/[0.1] hover:border-white/20"
+            />
+          </div>
+
+          {/* Sort Selector */}
+          <div className="sm:col-span-2 relative z-10 focus-within:z-40">
+            <AestheticSelect
+              value={sortBy}
+              onChange={val => {
+                setSortBy(val);
+                setPage(1);
+              }}
+              options={[
+                { value: 'name_asc', label: 'Sort: Name (A→Z)' },
+                { value: 'name_desc', label: 'Sort: Name (Z→A)' },
+                { value: 'district_asc', label: 'Sort: District' },
+                { value: 'strength_desc', label: 'Sort: Strength' }
+              ]}
+              placeholder="Sort By..."
+              icon={ArrowUpDown}
+              buttonClassName="min-h-[44px] bg-black/40 border-white/[0.1] hover:border-amber-400/40 text-amber-300"
             />
           </div>
         </div>

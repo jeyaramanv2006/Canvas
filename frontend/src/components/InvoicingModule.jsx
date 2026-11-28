@@ -1332,7 +1332,7 @@ export default function InvoicingModule({ currentUser }) {
   }, [vendors]);
 
   const filteredVendors = useMemo(() => {
-    return displayVendors.filter(v => {
+    const list = displayVendors.filter(v => {
       if (activeSubTab === 'active' && v.status !== 'Active') return false;
       if (activeSubTab === 'archived' && v.status !== 'Archived') return false;
       if (vendorStatusFilter !== 'All' && v.status !== vendorStatusFilter) return false;
@@ -1349,7 +1349,12 @@ export default function InvoicingModule({ currentUser }) {
       }
       return true;
     });
-  }, [displayVendors, activeSubTab, vendorStatusFilter, vendorSearchTerm]);
+    return [...list].sort((a, b) => {
+      if (sortField === 'school_name') return (a.name || '').localeCompare(b.name || '');
+      if (sortField === 'grand_total') return (Number(b.total_payable || b.payables || 0)) - (Number(a.total_payable || a.payables || 0));
+      return (Number(b.id) || 0) - (Number(a.id) || 0);
+    });
+  }, [displayVendors, activeSubTab, vendorStatusFilter, vendorSearchTerm, sortField]);
 
   // ── Computed Purchases Directory & Grouped Items (Batch 7 Purchases Suite) ─
   const displayPurchases = useMemo(() => {
@@ -3353,14 +3358,14 @@ export default function InvoicingModule({ currentUser }) {
                       }}
                       className={cn(
                         "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'proforma' ? "bg-purple-600/20 text-purple-300 border border-purple-500/30" : "text-white/80 hover:text-purple-300 hover:bg-purple-600/15"
+                        activeTab === 'proforma' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
                       )}
                     >
-                      <Layers className="w-4 h-4 text-purple-400 shrink-0" />
+                      <Layers className="w-4 h-4 text-amber-400 shrink-0" />
                       <div>
                         <div className="font-bold flex items-center gap-1.5">
                           <span>Proforma Invoice</span>
-                          {activeTab === 'proforma' && <span className="text-[9px] bg-purple-500/30 text-purple-200 px-1 rounded font-normal">Active</span>}
+                          {activeTab === 'proforma' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
                         </div>
                         <div className="text-[10px] text-white/40 font-normal">Preliminary bill for advance payment</div>
                       </div>
@@ -3373,14 +3378,14 @@ export default function InvoicingModule({ currentUser }) {
                       }}
                       className={cn(
                         "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'invoices' ? "bg-blue-600/20 text-blue-300 border border-blue-500/30" : "text-white/80 hover:text-blue-300 hover:bg-blue-600/15"
+                        activeTab === 'invoices' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
                       )}
                     >
-                      <Receipt className="w-4 h-4 text-blue-400 shrink-0" />
+                      <Receipt className="w-4 h-4 text-amber-400 shrink-0" />
                       <div>
                         <div className="font-bold flex items-center gap-1.5">
                           <span>Tax Invoice</span>
-                          {activeTab === 'invoices' && <span className="text-[9px] bg-blue-500/30 text-blue-200 px-1 rounded font-normal">Active</span>}
+                          {activeTab === 'invoices' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
                         </div>
                         <div className="text-[10px] text-white/40 font-normal">Official GST Tax Invoice for order</div>
                       </div>
@@ -6367,6 +6372,21 @@ export default function InvoicingModule({ currentUser }) {
                 />
               </div>
 
+              {/* Sort Vendors */}
+              <div className="w-36 relative z-40 shrink-0">
+                <AestheticSelect
+                  value={sortField}
+                  onChange={setSortField}
+                  options={[
+                    { value: 'date', label: 'Sort: Recent' },
+                    { value: 'school_name', label: 'Sort: Name' },
+                    { value: 'grand_total', label: 'Sort: Payables' }
+                  ]}
+                  size="sm"
+                  buttonClassName="bg-black/40 border-white/[0.1] hover:border-amber-400/40 font-medium py-1.5 text-xs text-amber-300"
+                />
+              </div>
+
               {/* Actions Column Toggle */}
               <button
                 type="button"
@@ -8478,7 +8498,7 @@ export default function InvoicingModule({ currentUser }) {
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-black font-extrabold">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black font-extrabold">
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <div>
@@ -8671,7 +8691,7 @@ export default function InvoicingModule({ currentUser }) {
                 <button
                   type="submit"
                   disabled={paySubmitting || (!selectedInvoiceForPay && !editingPayment)}
-                  className="px-5 py-2 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-black font-extrabold text-xs rounded-xl shadow-lg shadow-emerald-500/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs rounded-xl shadow-lg shadow-amber-400/20 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {paySubmitting ? <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                   <span>{editingPayment ? 'Save Changes' : 'Generate Receipt'}</span>

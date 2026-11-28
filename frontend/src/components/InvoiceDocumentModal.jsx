@@ -750,12 +750,7 @@ export default function InvoiceDocumentModal({
         <div className="flex items-center justify-between gap-4 pb-3 border-b border-white/10 shrink-0 overflow-x-auto">
           {/* Left Icon & Title */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className={cn(
-              "h-9 w-9 rounded-2xl flex items-center justify-center font-extrabold",
-              isQuoteType ? "bg-gradient-to-br from-amber-400 to-yellow-500 text-black" :
-              isProformaType ? "bg-gradient-to-br from-purple-500 to-indigo-600 text-white" :
-              "bg-gradient-to-br from-blue-500 to-cyan-500 text-white"
-            )}>
+            <div className="h-9 w-9 rounded-2xl flex items-center justify-center font-extrabold bg-gradient-to-br from-amber-400 to-yellow-500 text-black">
               {isQuoteType ? <FileText className="w-5 h-5" /> : isProformaType ? <Layers className="w-5 h-5" /> : <Receipt className="w-5 h-5" />}
             </div>
             <div className="flex items-center gap-2.5">
@@ -778,7 +773,7 @@ export default function InvoiceDocumentModal({
               className={cn(
                 "px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border whitespace-nowrap",
                 previewTab
-                  ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+                  ? "bg-amber-400/20 text-amber-300 border-amber-400/40"
                   : "bg-white/5 hover:bg-white/10 text-gray-300 border-white/10"
               )}
             >
@@ -790,7 +785,7 @@ export default function InvoiceDocumentModal({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
+                className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print PDF</span>
@@ -801,11 +796,7 @@ export default function InvoiceDocumentModal({
               type="button"
               onClick={handleSaveDocument}
               disabled={saving}
-              className={`px-4 py-1.5 font-black text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none ${
-                isQuoteType ? 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black' :
-                isProformaType ? 'bg-purple-600 hover:bg-purple-500 text-white' :
-                'bg-blue-600 hover:bg-blue-500 text-white'
-              }`}
+              className="px-4 py-1.5 font-black text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black"
             >
               {saving ? (
                 <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -1779,11 +1770,7 @@ export default function InvoiceDocumentModal({
                       type="button"
                       onClick={handleSaveDocument}
                       disabled={saving}
-                      className={`w-full py-3 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-none ${
-                        isQuoteType ? 'bg-amber-400 hover:bg-amber-300 text-black' :
-                        isProformaType ? 'bg-purple-500 hover:bg-purple-400 text-white' :
-                        'bg-amber-400 hover:bg-amber-300 text-black'
-                      }`}
+                      className="w-full py-3 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer shadow-none bg-amber-400 hover:bg-amber-300 text-black"
                     >
                       {saving ? (
                         <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
