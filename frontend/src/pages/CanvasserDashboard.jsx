@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useContext, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  LayoutDashboard, Plus, List, LogOut, CheckCircle2, TrendingUp, Calendar, 
+import {
+  LayoutDashboard, Plus, List, LogOut, CheckCircle2, TrendingUp, Calendar,
   MapPin, Building2, User, Phone, Users, Edit3, Trash2, Search, Filter, History,
   ChevronRight, Sparkles, Target, Award, ArrowUpRight, Trophy, Image, Camera,
   FileText, X, AlertCircle, CalendarClock, Clock, Eye, Loader2,
@@ -15,6 +15,7 @@ import EditHistoryModal from '../components/EditHistoryModal';
 import DynamicKPISection from '../components/DynamicKPISection';
 import CanvasserLeaderboard from '../components/CanvasserLeaderboard';
 import FollowUpsPipelineModule from '../components/FollowUpsPipelineModule';
+import MasterSchoolsDirectoryModule from '../components/MasterSchoolsDirectoryModule';
 import ErrorBoundary from '../components/ErrorBoundary';
 import SchoolSearchPicker from '../components/SchoolSearchPicker';
 import CompanyProductSelector from '../components/CompanyProductSelector';
@@ -57,8 +58,8 @@ export default function CanvasserDashboard() {
 
   // Form State for New Visit
   const [formData, setFormData] = useState({
-    school_name: '', district: '', institution_type: 'School', 
-    contact_person: '', phone: '', student_strength: '', 
+    school_name: '', district: '', institution_type: 'School',
+    contact_person: '', phone: '', student_strength: '',
     product_interests: [], product_specifications: '', attachments: [],
     interest_level: 'Warm', outcome_status: 'Open', follow_up_date: '', noFollowUp: false, notes: '',
     is_from_master_db: false, master_school_id: null, cluster_or_block: ''
@@ -126,10 +127,10 @@ export default function CanvasserDashboard() {
   const navTabs = [
     { id: 'dashboard', label: 'Overview', mobileLabel: 'Overview', icon: LayoutDashboard },
     { id: 'new', label: 'Log Visit', mobileLabel: 'Log Visit', icon: Plus },
-    { 
-      id: 'followups', 
-      label: 'Follow-ups', 
-      mobileLabel: 'Follow-ups', 
+    {
+      id: 'followups',
+      label: 'Follow-ups',
+      mobileLabel: 'Follow-ups',
       icon: CalendarClock,
       badge: followUpStats.attentionCount > 0 ? followUpStats.attentionCount : null
     },
@@ -443,13 +444,13 @@ export default function CanvasserDashboard() {
     if (Array.isArray(exp.other_expenses)) {
       others = exp.other_expenses;
     } else if (typeof exp.other_expenses === 'string') {
-      try { others = JSON.parse(exp.other_expenses); } catch {}
+      try { others = JSON.parse(exp.other_expenses); } catch { }
     }
     let atts = [];
     if (Array.isArray(exp.attachments)) {
       atts = exp.attachments;
     } else if (typeof exp.attachments === 'string') {
-      try { atts = JSON.parse(exp.attachments); } catch {}
+      try { atts = JSON.parse(exp.attachments); } catch { }
     }
 
     setExpenseForm({
@@ -516,7 +517,7 @@ export default function CanvasserDashboard() {
   const handleProductToggle = (product) => {
     setFormData(prev => {
       const exists = prev.product_interests.includes(product);
-      const interests = exists 
+      const interests = exists
         ? prev.product_interests.filter(p => p !== product)
         : [...prev.product_interests, product];
       return { ...prev, product_interests: interests };
@@ -606,10 +607,10 @@ export default function CanvasserDashboard() {
       };
       await mockApi.addVisit(payload, user.id, user.name);
       showToast("School visit logged successfully!", "success");
-      
+
       setFormData({
-        school_name: '', district: '', institution_type: 'School', 
-        contact_person: '', phone: '', student_strength: '', 
+        school_name: '', district: '', institution_type: 'School',
+        contact_person: '', phone: '', student_strength: '',
         product_interests: [], product_specifications: '', attachments: [],
         interest_level: 'Warm', outcome_status: 'Open', follow_up_date: '', noFollowUp: false, notes: '',
         is_from_master_db: false, master_school_id: null, cluster_or_block: ''
@@ -645,13 +646,13 @@ export default function CanvasserDashboard() {
   };
 
   const filteredVisits = visits.filter(v => {
-    const matchesSearch = 
+    const matchesSearch =
       (v.school_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (v.district || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (v.contact_person || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (v.product_specifications || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (v.notes || '').toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const matchesInterest = filterInterest === 'all' || v.interest_level === filterInterest;
     const matchesStatus = filterStatus === 'all' || v.outcome_status === filterStatus;
 
@@ -674,35 +675,55 @@ export default function CanvasserDashboard() {
 
   return (
     <div className="min-h-screen vivid-void-canvas text-white pb-24 selection:bg-amber-300 selection:text-black">
+      {/* Mobile Compact Header (matches other roles' TheOne mobile top bar) */}
+      <header className="md:hidden sticky top-0 z-40 border-b border-white/10 bg-[#09090b]/75 backdrop-blur-xl px-4 h-14 flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className="font-serif italic font-bold text-xl text-white shrink-0"
+          >
+            The<span className="text-amber-400">One</span>
+          </button>
+          <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0">
+            CS
+          </span>
+          {user?.name && (
+            <span className="text-[11px] font-medium text-white/75 truncate max-w-[140px]">
+              {user.name}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setUser(null)}
+          title="Sign Out"
+          className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white/70 hover:text-white transition-colors shrink-0"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
+      </header>
+
       {/* Top Header & Desktop Nav with Lucid Block Glass & Apple Spring Tabs */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0c0d15]/85 backdrop-blur-2xl">
+      <header className="hidden md:block sticky top-0 z-40 border-b border-white/[0.08] bg-[#0c0d15]/85 backdrop-blur-2xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16 sm:h-[70px]">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <div className="h-10 w-20 sm:h-11 sm:w-24 rounded-xl overflow-hidden border border-[#d9b763]/25 bg-[#171615] flex items-center justify-center flex-shrink-0 shadow-inner">
-                <img 
-                  src="/logo.jpg" 
-                  alt="MG The One" 
-                  className="w-full h-full object-cover scale-[1.38]"
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-sm sm:text-base font-black tracking-wider text-white uppercase leading-none">
-                    The One
-                  </h1>
-                  <span className="text-white/20 hidden sm:inline">/</span>
-                  <span className="text-[11px] font-semibold text-amber-400/90 whitespace-nowrap tracking-wide">
-                    {user?.roleTitle || 'Canvasser'}
-                  </span>
-                </div>
-                <p className="text-[11px] text-white/50 font-medium flex items-center gap-1.5 mt-1 truncate">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-                  <span className="truncate">{user?.name || 'Field Canvasser'}</span>
-                  <span className="text-white/20">·</span>
-                  <span className="text-white/40 text-[10px]">Field Operations</span>
-                </p>
-              </div>
+            <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className="font-serif italic font-bold text-xl text-white shrink-0"
+              >
+                The<span className="text-amber-400">One</span>
+              </button>
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0">
+                CS
+              </span>
+              {user?.name && (
+                <span className="text-xs font-medium text-white/75 truncate max-w-[140px]">
+                  {user.name}
+                </span>
+              )}
             </div>
 
             {/* Desktop Navigation Tabs with Apple-grade Fluid Spring Layout */}
@@ -746,8 +767,8 @@ export default function CanvasserDashboard() {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <button 
-                onClick={() => setUser(null)} 
+              <button
+                onClick={() => setUser(null)}
                 title="Sign Out"
                 className="px-3 sm:px-3.5 py-1.5 sm:py-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 hover:border-white/20 rounded-xl transition-all duration-200 text-xs font-semibold text-white/80 hover:text-white flex items-center gap-1.5 shadow-sm"
               >
@@ -817,6 +838,14 @@ export default function CanvasserDashboard() {
                         <Trophy className="w-4 h-4 text-amber-400" />
                         <span>Leaderboard</span>
                       </button>
+
+                      <button
+                        onClick={() => setActiveTab('schools')}
+                        className="h-12 px-5 sm:px-6 bg-white/[0.06] hover:bg-white/[0.12] text-white font-bold text-xs sm:text-sm rounded-2xl border border-white/[0.1] flex items-center justify-center gap-2.5 transition-all hover:scale-[1.02] cursor-pointer backdrop-blur-md min-w-[150px]"
+                      >
+                        <Building2 className="w-4 h-4 text-amber-400" />
+                        <span>Master DB</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -839,7 +868,7 @@ export default function CanvasserDashboard() {
                       </div>
                     </div>
 
-                    <button 
+                    <button
                       onClick={() => setActiveTab('followups')}
                       className="text-xs text-amber-400 font-bold hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer bg-amber-400/10 px-3 py-1.5 rounded-xl border border-amber-400/20"
                     >
@@ -914,7 +943,7 @@ export default function CanvasserDashboard() {
                         </div>
                         <h3 className="text-sm font-black text-white">Lead Pipeline Breakdown</h3>
                       </div>
-                      <button 
+                      <button
                         onClick={() => setActiveTab('list')}
                         className="text-xs text-amber-400 font-bold hover:text-amber-300 transition-colors flex items-center gap-1 cursor-pointer"
                       >
@@ -961,7 +990,7 @@ export default function CanvasserDashboard() {
                         </div>
                       ) : (
                         visits.slice(0, 3).map((visit) => (
-                          <div 
+                          <div
                             key={visit.id}
                             onClick={() => setActiveTab('list')}
                             className="p-3 bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] hover:border-amber-400/30 rounded-2xl cursor-pointer transition-all duration-200 flex items-center justify-between gap-3"
@@ -973,8 +1002,8 @@ export default function CanvasserDashboard() {
                             <span className={cn(
                               "text-[10px] px-2.5 py-1 rounded-full font-bold whitespace-nowrap shrink-0",
                               visit.interest_level === 'Hot' ? 'bg-red-500/20 text-red-300 border border-red-500/30' :
-                              visit.interest_level === 'Warm' ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30' : 
-                              'bg-white/[0.06] text-white/60 border border-white/[0.08]'
+                                visit.interest_level === 'Warm' ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30' :
+                                  'bg-white/[0.06] text-white/60 border border-white/[0.08]'
                             )}>
                               {visit.outcome_status}
                             </span>
@@ -991,567 +1020,567 @@ export default function CanvasserDashboard() {
           {/* ================= TAB 2: CLEAN NEW VISIT FORM ================= */}
           {visitedTabs.has('new') && (
             <div className={activeTab === 'new' ? "tab-pane-active block" : "hidden"}>
-              <form 
-                onSubmit={handleSubmit} 
+              <form
+                onSubmit={handleSubmit}
                 className="space-y-6 bg-[#0c0d15]/85 border border-white/[0.08] p-6 sm:p-7 rounded-3xl shadow-2xl backdrop-blur-2xl"
               >
-              <div className="flex justify-between items-center pb-4 border-b border-white/[0.08]">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">Log School Visit</h2>
-                  <p className="text-xs text-white/50 mt-0.5">Record school interaction and configure quotation requirements</p>
+                <div className="flex justify-between items-center pb-4 border-b border-white/[0.08]">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">Log School Visit</h2>
+                    <p className="text-xs text-white/50 mt-0.5">Record school interaction and configure quotation requirements</p>
+                  </div>
+                  <div className="flex items-center gap-2 text-right">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-white/40">
+                      New Entry
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-right">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-white/40">
-                    New Entry
-                  </span>
-                </div>
-              </div>
-            
-              {/* Institution Selection via Master Database Picker */}
-              <div>
-                <SchoolSearchPicker
-                  selectedSchoolName={formData.school_name}
-                  selectedDistrict={formData.district}
-                  selectedInstitutionType={formData.institution_type}
-                  isFromMasterDb={formData.is_from_master_db}
-                  masterSchoolId={formData.master_school_id}
-                  onSchoolChange={(data) => {
-                    setFormData(prev => ({
-                      ...prev,
-                      school_name: data.school_name,
-                      district: data.district,
-                      institution_type: data.institution_type || prev.institution_type,
-                      is_from_master_db: data.is_from_master_db,
-                      master_school_id: data.master_school_id,
-                      cluster_or_block: data.cluster_or_block || '',
-                      contact_person: (data.contact_person !== undefined && data.contact_person !== null && data.contact_person !== '') 
-                        ? data.contact_person 
-                        : (data.is_from_master_db ? prev.contact_person : prev.contact_person),
-                      phone: (data.phone !== undefined && data.phone !== null && data.phone !== '') 
-                        ? data.phone 
-                        : (data.is_from_master_db ? prev.phone : prev.phone),
-                      student_strength: (data.student_strength !== undefined && data.student_strength !== null && data.student_strength !== '') 
-                        ? data.student_strength 
-                        : (data.is_from_master_db ? prev.student_strength : prev.student_strength)
-                    }));
-                  }}
-                />
-              </div>
 
-              {/* Contact Details */}
-              <div className="space-y-3 pt-4 border-t border-white/[0.08]">
-                <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Contact Person &amp; Strength</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="relative">
-                    <User className="absolute left-3.5 top-3.5 w-4 h-4 text-white/40" />
-                    <input 
-                      required 
-                      placeholder="Contact Person (e.g. Principal)" 
-                      value={formData.contact_person} 
-                      onChange={e => setFormData({...formData, contact_person: e.target.value})} 
-                      className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" 
-                    />
-                  </div>
-                  <div className="relative">
-                    <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-white/40" />
-                    <input 
-                      required 
-                      type="tel" 
-                      placeholder="Phone Number" 
-                      value={formData.phone} 
-                      onChange={e => setFormData({...formData, phone: e.target.value})} 
-                      className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" 
-                    />
-                  </div>
-                </div>
-                <div className="relative">
-                  <Users className="absolute left-3.5 top-3.5 w-4 h-4 text-white/40" />
-                  <input 
-                    type="number" 
-                    placeholder="Est. Student Strength (e.g. 1500)" 
-                    value={formData.student_strength} 
-                    onChange={e => setFormData({...formData, student_strength: Number(e.target.value) || ''})} 
-                    className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner" 
+                {/* Institution Selection via Master Database Picker */}
+                <div>
+                  <SchoolSearchPicker
+                    selectedSchoolName={formData.school_name}
+                    selectedDistrict={formData.district}
+                    selectedInstitutionType={formData.institution_type}
+                    isFromMasterDb={formData.is_from_master_db}
+                    masterSchoolId={formData.master_school_id}
+                    onSchoolChange={(data) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        school_name: data.school_name,
+                        district: data.district,
+                        institution_type: data.institution_type || prev.institution_type,
+                        is_from_master_db: data.is_from_master_db,
+                        master_school_id: data.master_school_id,
+                        cluster_or_block: data.cluster_or_block || '',
+                        contact_person: (data.contact_person !== undefined && data.contact_person !== null && data.contact_person !== '')
+                          ? data.contact_person
+                          : (data.is_from_master_db ? prev.contact_person : prev.contact_person),
+                        phone: (data.phone !== undefined && data.phone !== null && data.phone !== '')
+                          ? data.phone
+                          : (data.is_from_master_db ? prev.phone : prev.phone),
+                        student_strength: (data.student_strength !== undefined && data.student_strength !== null && data.student_strength !== '')
+                          ? data.student_strength
+                          : (data.is_from_master_db ? prev.student_strength : prev.student_strength)
+                      }));
+                    }}
                   />
                 </div>
-              </div>
 
-              {/* Product Interests Multi-select Chips by Company Division */}
-              <div className="pt-4 border-t border-white/[0.08]">
-                <CompanyProductSelector 
-                  selectedProducts={formData.product_interests}
-                  onToggleProduct={handleProductToggle}
-                />
-              </div>
-
-              {/* Product Specifications & Custom Requirements */}
-              <div className="space-y-2 pt-4 border-t border-white/[0.08]">
-                <div className="flex justify-between items-center">
-                  <p className="text-xs font-bold text-white/80 uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-amber-400" />
-                    Product Specifications &amp; Custom Requirements
-                  </p>
-                  <span className="text-[10px] text-white/40">Principal's specs</span>
-                </div>
-                <textarea 
-                  rows={3}
-                  placeholder="Type specific material or design requirements (e.g. 100% combed cotton, 220 GSM uniform fabric, double-ribbed socks with school crest, customized buckle)..." 
-                  value={formData.product_specifications} 
-                  onChange={e => setFormData({...formData, product_specifications: e.target.value})} 
-                  className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl p-3.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 resize-none transition-all shadow-inner" 
-                />
-              </div>
-
-              {/* Sample Photos / Reference Image Attachment */}
-              <div className="space-y-2.5 pt-4 border-t border-white/[0.08]">
-                <div className="flex justify-between items-center">
-                  <p className="text-xs font-bold text-white/80 uppercase tracking-wider flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-amber-400" />
-                    Sample Photos &amp; Reference Images
-                  </p>
-                  <span className="text-[10px] text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20 font-bold">
-                    {formData.attachments?.length || 0} attached
-                  </span>
-                </div>
-                
-                <div className="flex items-center gap-3 flex-wrap">
-                  <label className="cursor-pointer px-4 py-2.5 bg-white/[0.04] hover:bg-white/[0.08] border border-dashed border-white/20 hover:border-amber-400/60 rounded-xl text-xs font-bold text-white/80 hover:text-white flex items-center gap-2 transition-all">
-                    <Image className="w-4 h-4 text-amber-400" />
-                    <span>+ Attach Sample Photo</span>
-                    <input 
-                      type="file" 
-                      accept="image/*" 
-                      multiple 
-                      className="hidden" 
-                      onChange={handleImageUpload} 
-                    />
-                  </label>
-                  {isUploadingPhoto && (
-                    <span className="inline-flex items-center gap-1.5 text-xs text-amber-400 font-semibold bg-amber-400/10 px-3 py-1.5 rounded-xl border border-amber-400/20 animate-pulse">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
-                      Uploading to Cloud...
-                    </span>
-                  )}
-                  <span className="text-[11px] text-white/40">Attach photos of school uniforms, socks, or design samples</span>
-                </div>
-
-                {formData.attachments && formData.attachments.length > 0 && (
-                  <div className="flex flex-wrap gap-2.5 pt-2">
-                    {formData.attachments.map(att => (
-                      <div key={att.id} className="relative group w-20 h-20 rounded-2xl overflow-hidden border border-white/20 bg-black shadow-md">
-                        <img 
-                          src={att.url} 
-                          alt={att.name} 
-                          onClick={() => setPreviewImage(att.url)}
-                          className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform" 
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAttachment(att.id)}
-                          className="absolute top-1.5 right-1.5 p-1 bg-black/80 hover:bg-red-600 text-white rounded-full transition-colors cursor-pointer"
-                          title="Remove photo"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ))}
+                {/* Contact Details */}
+                <div className="space-y-3 pt-4 border-t border-white/[0.08]">
+                  <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Contact Person &amp; Strength</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="relative">
+                      <User className="absolute left-3.5 top-3.5 w-4 h-4 text-white/40" />
+                      <input
+                        required
+                        placeholder="Contact Person (e.g. Principal)"
+                        value={formData.contact_person}
+                        onChange={e => setFormData({ ...formData, contact_person: e.target.value })}
+                        className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner"
+                      />
+                    </div>
+                    <div className="relative">
+                      <Phone className="absolute left-3.5 top-3.5 w-4 h-4 text-white/40" />
+                      <input
+                        required
+                        type="tel"
+                        placeholder="Phone Number"
+                        value={formData.phone}
+                        onChange={e => setFormData({ ...formData, phone: e.target.value })}
+                        className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner"
+                      />
+                    </div>
                   </div>
-                )}
-              </div>
-
-              {/* Interest Level Selection */}
-              <div className="space-y-2.5 pt-4 border-t border-white/[0.08]">
-                <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Interest Level</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {INTEREST_LEVELS.map(level => (
-                    <motion.button
-                      type="button"
-                      whileTap={{ scale: 0.98 }}
-                      key={level.label}
-                      onClick={() => setFormData({...formData, interest_level: level.label})}
-                      className={cn(
-                        "py-3 px-3 rounded-2xl border flex items-center justify-center gap-1.5 transition-all text-xs font-bold cursor-pointer",
-                        formData.interest_level === level.label 
-                          ? `${level.color} border-transparent text-white shadow-lg` 
-                          : `bg-black/30 ${level.border} ${level.text} hover:bg-white/[0.04]`
-                      )}
-                    >
-                      {formData.interest_level === level.label && <CheckCircle2 className="w-3.5 h-3.5" />}
-                      <span>{level.label}</span>
-                    </motion.button>
-                  ))}
+                  <div className="relative">
+                    <Users className="absolute left-3.5 top-3.5 w-4 h-4 text-white/40" />
+                    <input
+                      type="number"
+                      placeholder="Est. Student Strength (e.g. 1500)"
+                      value={formData.student_strength}
+                      onChange={e => setFormData({ ...formData, student_strength: Number(e.target.value) || '' })}
+                      className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* Outcome Status / Deal Stage Selection (Restricted for Canvassers) */}
-              <div className="space-y-2.5 pt-4 border-t border-white/[0.08]">
-                <div className="flex justify-between items-center">
-                  <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Visit Outcome</p>
-                  <span className="text-[10px] text-white/40">Quotes &amp; orders are processed by Admin</span>
+                {/* Product Interests Multi-select Chips by Company Division */}
+                <div className="pt-4 border-t border-white/[0.08]">
+                  <CompanyProductSelector
+                    selectedProducts={formData.product_interests}
+                    onToggleProduct={handleProductToggle}
+                  />
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {CANVASSER_OUTCOME_STATUSES.map(status => {
-                    const isSelected = formData.outcome_status === status;
-                    return (
+
+                {/* Product Specifications & Custom Requirements */}
+                <div className="space-y-2 pt-4 border-t border-white/[0.08]">
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold text-white/80 uppercase tracking-wider flex items-center gap-1.5">
+                      <FileText className="w-3.5 h-3.5 text-amber-400" />
+                      Product Specifications &amp; Custom Requirements
+                    </p>
+                    <span className="text-[10px] text-white/40">Principal's specs</span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    placeholder="Type specific material or design requirements (e.g. 100% combed cotton, 220 GSM uniform fabric, double-ribbed socks with school crest, customized buckle)..."
+                    value={formData.product_specifications}
+                    onChange={e => setFormData({ ...formData, product_specifications: e.target.value })}
+                    className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl p-3.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 resize-none transition-all shadow-inner"
+                  />
+                </div>
+
+                {/* Sample Photos / Reference Image Attachment */}
+                <div className="space-y-2.5 pt-4 border-t border-white/[0.08]">
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold text-white/80 uppercase tracking-wider flex items-center gap-1.5">
+                      <Camera className="w-3.5 h-3.5 text-amber-400" />
+                      Sample Photos &amp; Reference Images
+                    </p>
+                    <span className="text-[10px] text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20 font-bold">
+                      {formData.attachments?.length || 0} attached
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <label className="cursor-pointer px-4 py-2.5 bg-white/[0.04] hover:bg-white/[0.08] border border-dashed border-white/20 hover:border-amber-400/60 rounded-xl text-xs font-bold text-white/80 hover:text-white flex items-center gap-2 transition-all">
+                      <Image className="w-4 h-4 text-amber-400" />
+                      <span>+ Attach Sample Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={handleImageUpload}
+                      />
+                    </label>
+                    {isUploadingPhoto && (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-amber-400 font-semibold bg-amber-400/10 px-3 py-1.5 rounded-xl border border-amber-400/20 animate-pulse">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+                        Uploading to Cloud...
+                      </span>
+                    )}
+                    <span className="text-[11px] text-white/40">Attach photos of school uniforms, socks, or design samples</span>
+                  </div>
+
+                  {formData.attachments && formData.attachments.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 pt-2">
+                      {formData.attachments.map(att => (
+                        <div key={att.id} className="relative group w-20 h-20 rounded-2xl overflow-hidden border border-white/20 bg-black shadow-md">
+                          <img
+                            src={att.url}
+                            alt={att.name}
+                            onClick={() => setPreviewImage(att.url)}
+                            className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAttachment(att.id)}
+                            className="absolute top-1.5 right-1.5 p-1 bg-black/80 hover:bg-red-600 text-white rounded-full transition-colors cursor-pointer"
+                            title="Remove photo"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Interest Level Selection */}
+                <div className="space-y-2.5 pt-4 border-t border-white/[0.08]">
+                  <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Interest Level</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    {INTEREST_LEVELS.map(level => (
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.98 }}
-                        key={status}
-                        onClick={() => setFormData({...formData, outcome_status: status})}
+                        key={level.label}
+                        onClick={() => setFormData({ ...formData, interest_level: level.label })}
                         className={cn(
-                          "py-3 px-2 rounded-2xl border text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer shadow-sm",
-                          isSelected
-                            ? status === 'Sample Sent'
-                              ? "bg-purple-600 text-white border-purple-400 shadow-lg shadow-purple-500/20 font-black"
-                              : status === 'Not Interested'
-                              ? "bg-gray-700 text-white border-gray-500 font-bold"
-                              : "bg-gradient-to-r from-amber-400 to-amber-300 text-black border-amber-300 shadow-lg shadow-amber-400/20 font-black"
-                            : "bg-black/30 text-white/50 border-white/[0.08] hover:border-white/20 hover:text-white"
+                          "py-3 px-3 rounded-2xl border flex items-center justify-center gap-1.5 transition-all text-xs font-bold cursor-pointer",
+                          formData.interest_level === level.label
+                            ? `${level.color} border-transparent text-white shadow-lg`
+                            : `bg-black/30 ${level.border} ${level.text} hover:bg-white/[0.04]`
                         )}
                       >
-                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        <span>{status}</span>
+                        {formData.interest_level === level.label && <CheckCircle2 className="w-3.5 h-3.5" />}
+                        <span>{level.label}</span>
                       </motion.button>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Follow-up & Field Notes */}
-              <div className="space-y-3 pt-4 border-t border-white/[0.08]">
-                <div className="flex justify-between items-center">
-                  <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Next Action Follow-up</p>
-                  <label className="flex items-center gap-2 cursor-pointer text-xs text-white/50 hover:text-white transition-colors">
-                    <input 
-                      type="checkbox"
-                      checked={formData.noFollowUp}
-                      onChange={e => setFormData({
-                        ...formData, 
-                        noFollowUp: e.target.checked,
-                        follow_up_date: e.target.checked ? '' : formData.follow_up_date
-                      })}
-                      className="rounded border-white/20 bg-black text-amber-400 focus:ring-0 w-3.5 h-3.5 cursor-pointer"
+                {/* Outcome Status / Deal Stage Selection (Restricted for Canvassers) */}
+                <div className="space-y-2.5 pt-4 border-t border-white/[0.08]">
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Visit Outcome</p>
+                    <span className="text-[10px] text-white/40">Quotes &amp; orders are processed by Admin</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {CANVASSER_OUTCOME_STATUSES.map(status => {
+                      const isSelected = formData.outcome_status === status;
+                      return (
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.98 }}
+                          key={status}
+                          onClick={() => setFormData({ ...formData, outcome_status: status })}
+                          className={cn(
+                            "py-3 px-2 rounded-2xl border text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer shadow-sm",
+                            isSelected
+                              ? status === 'Sample Sent'
+                                ? "bg-purple-600 text-white border-purple-400 shadow-lg shadow-purple-500/20 font-black"
+                                : status === 'Not Interested'
+                                  ? "bg-gray-700 text-white border-gray-500 font-bold"
+                                  : "bg-gradient-to-r from-amber-400 to-amber-300 text-black border-amber-300 shadow-lg shadow-amber-400/20 font-black"
+                              : "bg-black/30 text-white/50 border-white/[0.08] hover:border-white/20 hover:text-white"
+                          )}
+                        >
+                          {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                          <span>{status}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Follow-up & Field Notes */}
+                <div className="space-y-3 pt-4 border-t border-white/[0.08]">
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs font-bold text-white/80 uppercase tracking-wider">Next Action Follow-up</p>
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-white/50 hover:text-white transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={formData.noFollowUp}
+                        onChange={e => setFormData({
+                          ...formData,
+                          noFollowUp: e.target.checked,
+                          follow_up_date: e.target.checked ? '' : formData.follow_up_date
+                        })}
+                        className="rounded border-white/20 bg-black text-amber-400 focus:ring-0 w-3.5 h-3.5 cursor-pointer"
+                      />
+                      <span>No Follow-up Needed</span>
+                    </label>
+                  </div>
+
+                  {!formData.noFollowUp && (
+                    <AestheticDatePicker
+                      value={formData.follow_up_date || ''}
+                      onChange={(val) => setFormData(prev => ({ ...prev, follow_up_date: val }))}
+                      placeholder="Select scheduled follow-up date..."
                     />
-                    <span>No Follow-up Needed</span>
-                  </label>
+                  )}
+
+                  <textarea
+                    placeholder="Additional field notes / principal discussion summary..."
+                    value={formData.notes}
+                    onChange={e => setFormData({ ...formData, notes: e.target.value })}
+                    className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl p-3.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 h-24 resize-none transition-all shadow-inner"
+                  />
                 </div>
 
-                {!formData.noFollowUp && (
-                  <AestheticDatePicker
-                    value={formData.follow_up_date || ''}
-                    onChange={(val) => setFormData(prev => ({ ...prev, follow_up_date: val }))}
-                    placeholder="Select scheduled follow-up date..."
-                  />
+                {/* In-App Inline Form Error Banner */}
+                {formError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex items-start gap-2.5 text-red-400 text-xs shadow-lg backdrop-blur-md"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+                    <div className="flex-1 font-medium leading-relaxed">{formError}</div>
+                    <button
+                      type="button"
+                      onClick={() => setFormError(null)}
+                      className="text-red-400/60 hover:text-red-400 transition-colors p-0.5 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </motion.div>
                 )}
 
-                <textarea 
-                  placeholder="Additional field notes / principal discussion summary..." 
-                  value={formData.notes} 
-                  onChange={e => setFormData({...formData, notes: e.target.value})} 
-                  className="w-full bg-black/40 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl p-3.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 h-24 resize-none transition-all shadow-inner" 
-                />
-              </div>
-
-              {/* In-App Inline Form Error Banner */}
-              {formError && (
-                <motion.div
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="p-4 bg-red-500/10 border border-red-500/30 rounded-2xl flex items-start gap-2.5 text-red-400 text-xs shadow-lg backdrop-blur-md"
+                {/* Submit Button with Lucid Gradient */}
+                <motion.button
+                  whileTap={{ scale: 0.98 }}
+                  disabled={submitting}
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-black py-4 rounded-2xl shadow-xl shadow-amber-400/20 transition-all text-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-                  <div className="flex-1 font-medium leading-relaxed">{formError}</div>
-                  <button 
-                    type="button" 
-                    onClick={() => setFormError(null)} 
-                    className="text-red-400/60 hover:text-red-400 transition-colors p-0.5 cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </motion.div>
-              )}
+                  {submitting ? 'Saving School Visit...' : 'Submit School Visit'}
+                </motion.button>
+              </form>
+            </div>
+          )}
 
-              {/* Submit Button with Lucid Gradient */}
-              <motion.button
-                whileTap={{ scale: 0.98 }}
-                disabled={submitting}
-                type="submit"
-                className="w-full bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-black py-4 rounded-2xl shadow-xl shadow-amber-400/20 transition-all text-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {submitting ? 'Saving School Visit...' : 'Submit School Visit'}
-              </motion.button>
-            </form>
-          </div>
-        )}
-
-        {/* ================= TAB 3: MY VISITS LIST & EDIT ================= */}
-        {visitedTabs.has('list') && (
-          <div className={activeTab === 'list' ? "tab-pane-active block" : "hidden"}>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="text-base sm:text-lg font-black text-white tracking-tight">My Field Visits</h2>
-                  <p className="text-xs text-white/50">{filteredVisits.length} recorded visits</p>
-                </div>
-                <button
-                  onClick={() => setActiveTab('new')}
-                  className="px-3.5 py-2 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-black font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md shadow-amber-400/20 transition-all cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  New Visit
-                </button>
-              </div>
-
-              {/* Search and Filters with Lucid Glass */}
-              <div className="space-y-2.5">
-                <div className="relative">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-                  <input
-                    type="text"
-                    placeholder="Search by school, district, contact person..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                    className="w-full bg-[#0c0d15]/80 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner backdrop-blur-xl"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <AestheticSelect
-                    value={filterInterest}
-                    onChange={setFilterInterest}
-                    size="sm"
-                    options={[
-                      { id: 'all', label: 'All Interests' },
-                      { id: 'Hot', label: 'Hot' },
-                      { id: 'Warm', label: 'Warm' },
-                      { id: 'Cold', label: 'Cold' },
-                      { id: 'Not Interested', label: 'Not Interested' }
-                    ]}
-                  />
-
-                  <AestheticSelect
-                    value={filterStatus}
-                    onChange={setFilterStatus}
-                    size="sm"
-                    options={[
-                      { id: 'all', label: 'All Statuses' },
-                      { id: 'Order Won', label: 'Order Won' },
-                      { id: 'Sample Submitted', label: 'Sample Submitted' },
-                      { id: 'Follow-up Needed', label: 'Follow-up Needed' },
-                      { id: 'Pending Decision', label: 'Pending Decision' },
-                      { id: 'Lost', label: 'Lost' }
-                    ]}
-                  />
-                </div>
-              </div>
-
-              {/* List of Visits */}
-              {loading ? (
-                <div className="text-center py-12 space-y-3">
-                  <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-white/40 text-xs">Loading field records...</p>
-                </div>
-              ) : filteredVisits.length === 0 ? (
-                <div className="text-center py-14 bg-[#0c0d15]/80 rounded-3xl border border-white/[0.08] p-6 backdrop-blur-xl space-y-2">
-                  <p className="text-sm text-white font-bold">No visits found.</p>
-                  <p className="text-xs text-white/40">Tap "New Visit" to log your school visit.</p>
+          {/* ================= TAB 3: MY VISITS LIST & EDIT ================= */}
+          {visitedTabs.has('list') && (
+            <div className={activeTab === 'list' ? "tab-pane-active block" : "hidden"}>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-black text-white tracking-tight">My Field Visits</h2>
+                    <p className="text-xs text-white/50">{filteredVisits.length} recorded visits</p>
+                  </div>
                   <button
                     onClick={() => setActiveTab('new')}
-                    className="mt-3 px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-300 text-black font-black text-xs rounded-xl shadow-md shadow-amber-400/20 cursor-pointer"
+                    className="px-3.5 py-2 bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-black font-black text-xs rounded-xl flex items-center gap-1.5 shadow-md shadow-amber-400/20 transition-all cursor-pointer"
                   >
-                    Log Visit Now
+                    <Plus className="w-3.5 h-3.5" />
+                    New Visit
                   </button>
                 </div>
-              ) : (
-                filteredVisits.map((visit, idx) => {
-                  const isOverdue = visit.follow_up_date && new Date(visit.follow_up_date) < new Date();
-                  
-                  return (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: idx * 0.03 }}
-                      key={visit.id} 
-                      className="bg-[#0f1118] hover:bg-[#131622] p-5 sm:p-6 rounded-3xl border border-white/[0.08] hover:border-amber-400/30 shadow-xl space-y-3.5 relative transition-all duration-200"
+
+                {/* Search and Filters with Lucid Glass */}
+                <div className="space-y-2.5">
+                  <div className="relative">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                    <input
+                      type="text"
+                      placeholder="Search by school, district, contact person..."
+                      value={searchQuery}
+                      onChange={e => setSearchQuery(e.target.value)}
+                      className="w-full bg-[#0c0d15]/80 border border-white/[0.08] hover:border-white/20 focus:border-amber-400/80 rounded-2xl pl-10 pr-4 py-3 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all shadow-inner backdrop-blur-xl"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <AestheticSelect
+                      value={filterInterest}
+                      onChange={setFilterInterest}
+                      size="sm"
+                      options={[
+                        { id: 'all', label: 'All Interests' },
+                        { id: 'Hot', label: 'Hot' },
+                        { id: 'Warm', label: 'Warm' },
+                        { id: 'Cold', label: 'Cold' },
+                        { id: 'Not Interested', label: 'Not Interested' }
+                      ]}
+                    />
+
+                    <AestheticSelect
+                      value={filterStatus}
+                      onChange={setFilterStatus}
+                      size="sm"
+                      options={[
+                        { id: 'all', label: 'All Statuses' },
+                        { id: 'Order Won', label: 'Order Won' },
+                        { id: 'Sample Submitted', label: 'Sample Submitted' },
+                        { id: 'Follow-up Needed', label: 'Follow-up Needed' },
+                        { id: 'Pending Decision', label: 'Pending Decision' },
+                        { id: 'Lost', label: 'Lost' }
+                      ]}
+                    />
+                  </div>
+                </div>
+
+                {/* List of Visits */}
+                {loading ? (
+                  <div className="text-center py-12 space-y-3">
+                    <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p className="text-white/40 text-xs">Loading field records...</p>
+                  </div>
+                ) : filteredVisits.length === 0 ? (
+                  <div className="text-center py-14 bg-[#0c0d15]/80 rounded-3xl border border-white/[0.08] p-6 backdrop-blur-xl space-y-2">
+                    <p className="text-sm text-white font-bold">No visits found.</p>
+                    <p className="text-xs text-white/40">Tap "New Visit" to log your school visit.</p>
+                    <button
+                      onClick={() => setActiveTab('new')}
+                      className="mt-3 px-4 py-2 bg-gradient-to-r from-amber-400 to-amber-300 text-black font-black text-xs rounded-xl shadow-md shadow-amber-400/20 cursor-pointer"
                     >
-                      {/* Header: School Name, Sub-info, and Clean Status Group */}
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="font-bold text-base text-white tracking-tight truncate">{visit.school_name}</h3>
-                            {visit.is_from_master_db ? (
-                              <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                Verified DB
-                              </span>
-                            ) : (
-                              <span className="text-[11px] text-amber-400/90 flex items-center gap-1 font-medium">
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                                New Discovery
-                              </span>
-                            )}
+                      Log Visit Now
+                    </button>
+                  </div>
+                ) : (
+                  filteredVisits.map((visit, idx) => {
+                    const isOverdue = visit.follow_up_date && new Date(visit.follow_up_date) < new Date();
+
+                    return (
+                      <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.03 }}
+                        key={visit.id}
+                        className="bg-[#0f1118] hover:bg-[#131622] p-5 sm:p-6 rounded-3xl border border-white/[0.08] hover:border-amber-400/30 shadow-xl space-y-3.5 relative transition-all duration-200"
+                      >
+                        {/* Header: School Name, Sub-info, and Clean Status Group */}
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="font-bold text-base text-white tracking-tight truncate">{visit.school_name}</h3>
+                              {visit.is_from_master_db ? (
+                                <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-medium">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                  Verified DB
+                                </span>
+                              ) : (
+                                <span className="text-[11px] text-amber-400/90 flex items-center gap-1 font-medium">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                                  New Discovery
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2 text-xs text-white/50 flex-wrap">
+                              <span>{visit.district}</span>
+                              {visit.institution_type && (
+                                <>
+                                  <span className="text-white/20">·</span>
+                                  <span>{visit.institution_type}</span>
+                                </>
+                              )}
+                              {visit.student_strength && (
+                                <>
+                                  <span className="text-white/20">·</span>
+                                  <span className="text-white/70">{visit.student_strength} students</span>
+                                </>
+                              )}
+                            </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-xs text-white/50 flex-wrap">
-                            <span>{visit.district}</span>
-                            {visit.institution_type && (
-                              <>
-                                <span className="text-white/20">·</span>
-                                <span>{visit.institution_type}</span>
-                              </>
-                            )}
-                            {visit.student_strength && (
-                              <>
-                                <span className="text-white/20">·</span>
-                                <span className="text-white/70">{visit.student_strength} students</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Elegant Status Indicators (Uncluttered) */}
-                        <div className="flex items-center gap-3 shrink-0 text-xs">
-                          {/* Interest Level */}
-                          <span className={cn(
-                            "flex items-center gap-1.5 font-bold tracking-wide",
-                            visit.interest_level === 'Hot' ? 'text-rose-400' :
-                            visit.interest_level === 'Warm' ? 'text-amber-400' :
-                            visit.interest_level === 'Cold' ? 'text-blue-400' : 'text-white/40'
-                          )}>
+                          {/* Elegant Status Indicators (Uncluttered) */}
+                          <div className="flex items-center gap-3 shrink-0 text-xs">
+                            {/* Interest Level */}
                             <span className={cn(
-                              "w-1.5 h-1.5 rounded-full",
-                              visit.interest_level === 'Hot' ? 'bg-rose-400 animate-pulse' :
-                              visit.interest_level === 'Warm' ? 'bg-amber-400' :
-                              visit.interest_level === 'Cold' ? 'bg-blue-400' : 'bg-white/40'
-                            )} />
-                            {visit.interest_level}
-                          </span>
+                              "flex items-center gap-1.5 font-bold tracking-wide",
+                              visit.interest_level === 'Hot' ? 'text-rose-400' :
+                                visit.interest_level === 'Warm' ? 'text-amber-400' :
+                                  visit.interest_level === 'Cold' ? 'text-blue-400' : 'text-white/40'
+                            )}>
+                              <span className={cn(
+                                "w-1.5 h-1.5 rounded-full",
+                                visit.interest_level === 'Hot' ? 'bg-rose-400 animate-pulse' :
+                                  visit.interest_level === 'Warm' ? 'bg-amber-400' :
+                                    visit.interest_level === 'Cold' ? 'bg-blue-400' : 'bg-white/40'
+                              )} />
+                              {visit.interest_level}
+                            </span>
 
-                          <span className="text-white/20">|</span>
+                            <span className="text-white/20">|</span>
 
-                          {/* Outcome Status */}
-                          <span className={cn(
-                            "font-bold tracking-tight",
-                            visit.outcome_status === 'Won' ? 'text-emerald-400' :
-                            visit.outcome_status === 'Lost' ? 'text-rose-400' :
-                            'text-purple-300'
-                          )}>
-                            {visit.outcome_status}
-                          </span>
+                            {/* Outcome Status */}
+                            <span className={cn(
+                              "font-bold tracking-tight",
+                              visit.outcome_status === 'Won' ? 'text-emerald-400' :
+                                visit.outcome_status === 'Lost' ? 'text-rose-400' :
+                                  'text-purple-300'
+                            )}>
+                              {visit.outcome_status}
+                            </span>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* Contact Person & Direct Phone Call */}
-                      <div className="flex items-center justify-between text-xs text-white/70 flex-wrap gap-2 pt-1 border-t border-white/[0.04]">
-                        <div className="flex items-center gap-2">
-                          <User className="w-3.5 h-3.5 text-white/40" />
-                          <span className="font-medium text-white/90">{visit.contact_person || 'Management'}</span>
-                          {visit.phone && (
-                            <>
-                              <span className="text-white/20">·</span>
-                              <a href={`tel:${visit.phone}`} className="text-amber-400/90 hover:text-amber-300 hover:underline flex items-center gap-1 font-semibold">
-                                <Phone className="w-3 h-3 text-amber-400/70" />
-                                {visit.phone}
-                              </a>
-                            </>
+                        {/* Contact Person & Direct Phone Call */}
+                        <div className="flex items-center justify-between text-xs text-white/70 flex-wrap gap-2 pt-1 border-t border-white/[0.04]">
+                          <div className="flex items-center gap-2">
+                            <User className="w-3.5 h-3.5 text-white/40" />
+                            <span className="font-medium text-white/90">{visit.contact_person || 'Management'}</span>
+                            {visit.phone && (
+                              <>
+                                <span className="text-white/20">·</span>
+                                <a href={`tel:${visit.phone}`} className="text-amber-400/90 hover:text-amber-300 hover:underline flex items-center gap-1 font-semibold">
+                                  <Phone className="w-3 h-3 text-amber-400/70" />
+                                  {visit.phone}
+                                </a>
+                              </>
+                            )}
+                          </div>
+
+                          {/* Product Badges (Inline) */}
+                          {Array.isArray(visit.product_interests) && visit.product_interests.length > 0 && (
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {visit.product_interests.map(p => (
+                                <ProductBadge key={p} product={p} size="sm" />
+                              ))}
+                            </div>
                           )}
                         </div>
 
-                        {/* Product Badges (Inline) */}
-                        {Array.isArray(visit.product_interests) && visit.product_interests.length > 0 && (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {visit.product_interests.map(p => (
-                              <ProductBadge key={p} product={p} size="sm" />
+                        {/* Product Specifications (Minimalist Left Accent - No Clunky Box) */}
+                        {visit.product_specifications && (
+                          <div className="border-l-2 border-amber-400/40 pl-3.5 py-1 text-xs text-white/80 space-y-0.5">
+                            <span className="text-[10px] uppercase tracking-wider text-amber-400/90 block font-bold">
+                              Requirements &amp; Specifications
+                            </span>
+                            <p className="leading-relaxed text-white/75">{visit.product_specifications}</p>
+                          </div>
+                        )}
+
+                        {/* Meeting Notes (Clean Left Border Quote) */}
+                        {visit.notes && (
+                          <div className="border-l-2 border-white/20 pl-3.5 py-0.5 text-xs text-white/60 italic leading-relaxed">
+                            "{visit.notes}"
+                          </div>
+                        )}
+
+                        {/* Photo Attachments - Click to Load on-demand to preserve bandwidth */}
+                        {Array.isArray(visit.attachments) && visit.attachments.length > 0 && (
+                          <div className="flex items-center gap-2 flex-wrap pt-1">
+                            <span className="text-[10px] uppercase text-white/40 flex items-center gap-1 mr-1 font-semibold">
+                              <Camera className="w-3 h-3 text-amber-400" />
+                              Photos ({visit.attachments.length}):
+                            </span>
+                            {visit.attachments.map((att, i) => (
+                              <button
+                                key={att.id || i}
+                                type="button"
+                                onClick={() => setPreviewImage(att.url)}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-amber-400/15 text-white/80 hover:text-amber-300 border border-white/10 hover:border-amber-400/30 transition-all cursor-pointer shadow-sm group active:scale-95"
+                                title={`Click to load from cloud: ${att.name || 'Photo'}`}
+                              >
+                                <Camera className="w-3 h-3 text-amber-400/80 group-hover:text-amber-400" />
+                                <span className="truncate max-w-[120px]">{att.name || `Photo ${i + 1}`}</span>
+                                {att.size && (
+                                  <span className="text-[10px] text-white/40 group-hover:text-amber-300/60 font-mono">
+                                    ({Math.round(att.size / 1024)} KB)
+                                  </span>
+                                )}
+                                <Eye className="w-3 h-3 text-white/40 group-hover:text-amber-300 ml-0.5" />
+                              </button>
                             ))}
                           </div>
                         )}
-                      </div>
 
-                      {/* Product Specifications (Minimalist Left Accent - No Clunky Box) */}
-                      {visit.product_specifications && (
-                        <div className="border-l-2 border-amber-400/40 pl-3.5 py-1 text-xs text-white/80 space-y-0.5">
-                          <span className="text-[10px] uppercase tracking-wider text-amber-400/90 block font-bold">
-                            Requirements &amp; Specifications
-                          </span>
-                          <p className="leading-relaxed text-white/75">{visit.product_specifications}</p>
+                        {/* Card Footer: Follow-up & Audit & Actions */}
+                        <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs flex-wrap gap-2">
+                          <div className="flex items-center gap-3 text-[11px] text-white/50">
+                            <span className="flex items-center gap-1.5 font-medium">
+                              <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                              Follow-up: <strong className={cn(isOverdue ? "text-rose-400 font-bold" : "text-white/80")}>
+                                {visit.follow_up_date || 'None'}
+                                {isOverdue && ' (Overdue)'}
+                              </strong>
+                            </span>
+
+                            {visit.last_edited_by_name && (
+                              <>
+                                <span className="text-white/20 hidden sm:inline">·</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setInspectHistoryVisit(visit)}
+                                  className="text-white/40 hover:text-amber-400 transition-colors flex items-center gap-1 cursor-pointer text-[10px] font-medium"
+                                  title="Inspect audit history"
+                                >
+                                  <History className="w-3 h-3 text-white/30" />
+                                  <span>Edited by {visit.last_edited_by_name} ({visit.edit_history?.length || 0})</span>
+                                </button>
+                              </>
+                            )}
+                          </div>
+
+                          <button
+                            onClick={() => setEditingVisit(visit)}
+                            className="px-3.5 py-1.5 bg-white/[0.05] hover:bg-amber-400/15 text-white/80 hover:text-amber-300 border border-white/10 hover:border-amber-400/40 rounded-xl font-bold flex items-center gap-1.5 transition-all text-xs cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Edit Visit</span>
+                          </button>
                         </div>
-                      )}
-
-                      {/* Meeting Notes (Clean Left Border Quote) */}
-                      {visit.notes && (
-                        <div className="border-l-2 border-white/20 pl-3.5 py-0.5 text-xs text-white/60 italic leading-relaxed">
-                          "{visit.notes}"
-                        </div>
-                      )}
-
-                      {/* Photo Attachments - Click to Load on-demand to preserve bandwidth */}
-                      {Array.isArray(visit.attachments) && visit.attachments.length > 0 && (
-                        <div className="flex items-center gap-2 flex-wrap pt-1">
-                          <span className="text-[10px] uppercase text-white/40 flex items-center gap-1 mr-1 font-semibold">
-                            <Camera className="w-3 h-3 text-amber-400" />
-                            Photos ({visit.attachments.length}):
-                          </span>
-                          {visit.attachments.map((att, i) => (
-                            <button 
-                              key={att.id || i} 
-                              type="button"
-                              onClick={() => setPreviewImage(att.url)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/[0.04] hover:bg-amber-400/15 text-white/80 hover:text-amber-300 border border-white/10 hover:border-amber-400/30 transition-all cursor-pointer shadow-sm group active:scale-95"
-                              title={`Click to load from cloud: ${att.name || 'Photo'}`}
-                            >
-                              <Camera className="w-3 h-3 text-amber-400/80 group-hover:text-amber-400" />
-                              <span className="truncate max-w-[120px]">{att.name || `Photo ${i + 1}`}</span>
-                              {att.size && (
-                                <span className="text-[10px] text-white/40 group-hover:text-amber-300/60 font-mono">
-                                  ({Math.round(att.size / 1024)} KB)
-                                </span>
-                              )}
-                              <Eye className="w-3 h-3 text-white/40 group-hover:text-amber-300 ml-0.5" />
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Card Footer: Follow-up & Audit & Actions */}
-                      <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs flex-wrap gap-2">
-                        <div className="flex items-center gap-3 text-[11px] text-white/50">
-                          <span className="flex items-center gap-1.5 font-medium">
-                            <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                            Follow-up: <strong className={cn(isOverdue ? "text-rose-400 font-bold" : "text-white/80")}>
-                              {visit.follow_up_date || 'None'}
-                              {isOverdue && ' (Overdue)'}
-                            </strong>
-                          </span>
-
-                          {visit.last_edited_by_name && (
-                            <>
-                              <span className="text-white/20 hidden sm:inline">·</span>
-                              <button
-                                type="button"
-                                onClick={() => setInspectHistoryVisit(visit)}
-                                className="text-white/40 hover:text-amber-400 transition-colors flex items-center gap-1 cursor-pointer text-[10px] font-medium"
-                                title="Inspect audit history"
-                              >
-                                <History className="w-3 h-3 text-white/30" />
-                                <span>Edited by {visit.last_edited_by_name} ({visit.edit_history?.length || 0})</span>
-                              </button>
-                            </>
-                          )}
-                        </div>
-
-                        <button
-                          onClick={() => setEditingVisit(visit)}
-                          className="px-3.5 py-1.5 bg-white/[0.05] hover:bg-amber-400/15 text-white/80 hover:text-amber-300 border border-white/10 hover:border-amber-400/40 rounded-xl font-bold flex items-center gap-1.5 transition-all text-xs cursor-pointer"
-                        >
-                          <Edit3 className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Edit Visit</span>
-                        </button>
-                      </div>
-                    </motion.div>
-                  );
-                })
-              )}
+                      </motion.div>
+                    );
+                  })
+                )}
               </div>
             </div>
           )}
@@ -1734,12 +1763,12 @@ export default function CanvasserDashboard() {
                       let others = [];
                       if (Array.isArray(exp.other_expenses)) others = exp.other_expenses;
                       else if (typeof exp.other_expenses === 'string') {
-                        try { others = JSON.parse(exp.other_expenses); } catch {}
+                        try { others = JSON.parse(exp.other_expenses); } catch { }
                       }
                       let atts = [];
                       if (Array.isArray(exp.attachments)) atts = exp.attachments;
                       else if (typeof exp.attachments === 'string') {
-                        try { atts = JSON.parse(exp.attachments); } catch {}
+                        try { atts = JSON.parse(exp.attachments); } catch { }
                       }
 
                       return (
@@ -2030,7 +2059,7 @@ export default function CanvasserDashboard() {
 
               {/* Dialog Container */}
               <div className="relative w-full max-w-lg md:max-w-4xl lg:max-w-5xl md:h-[680px] md:max-h-[86vh] bg-[#0c0d16] border border-white/15 rounded-3xl p-5 sm:p-7 shadow-2xl z-10 flex flex-col space-y-5 overflow-hidden">
-                
+
                 {/* Sticky Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08] shrink-0">
                   <div>
@@ -2181,12 +2210,12 @@ export default function CanvasserDashboard() {
                               let others = [];
                               if (Array.isArray(exp.other_expenses)) others = exp.other_expenses;
                               else if (typeof exp.other_expenses === 'string') {
-                                try { others = JSON.parse(exp.other_expenses); } catch {}
+                                try { others = JSON.parse(exp.other_expenses); } catch { }
                               }
                               let atts = [];
                               if (Array.isArray(exp.attachments)) atts = exp.attachments;
                               else if (typeof exp.attachments === 'string') {
-                                try { atts = JSON.parse(exp.attachments); } catch {}
+                                try { atts = JSON.parse(exp.attachments); } catch { }
                               }
 
                               return (
@@ -2690,23 +2719,40 @@ export default function CanvasserDashboard() {
               </ErrorBoundary>
             </div>
           )}
+
+          {/* ================= TAB 6: MASTER SCHOOL DB (View-Only + Request Access) ================= */}
+          {visitedTabs.has('schools') && (
+            <div className={activeTab === 'schools' ? "tab-pane-active block space-y-4" : "hidden"}>
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-white/80 hover:text-white transition-colors"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Back to Overview</span>
+              </button>
+              <ErrorBoundary>
+                <MasterSchoolsDirectoryModule currentUser={user} />
+              </ErrorBoundary>
+            </div>
+          )}
         </div>
       </main>
 
       {/* Mobile-Only Fixed Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#0c0d15]/90 backdrop-blur-2xl border-t border-white/[0.08] pb-safe z-50 px-2 py-2 shadow-2xl">
-        <div className="grid grid-cols-6 gap-1 max-w-md mx-auto p-1 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#09090b]/75 backdrop-blur-xl border-t border-white/10 pb-safe z-50 px-2 py-2 shadow-2xl">
+        <div className="grid grid-cols-6 gap-1 max-w-md mx-auto p-1 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
           {navTabs.map(tab => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
-              <button 
+              <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "relative py-2 flex flex-col items-center gap-1 rounded-xl transition-colors text-center z-10", 
-                  isActive 
-                    ? "text-amber-300 font-black" 
+                  "relative py-2 flex flex-col items-center gap-1 rounded-xl transition-colors text-center z-10",
+                  isActive
+                    ? "text-amber-300 font-black"
                     : "text-white/45 hover:text-white/80"
                 )}
               >
@@ -2751,7 +2797,7 @@ export default function CanvasserDashboard() {
 
       {/* Image Lightbox Modal */}
       {previewImage && createPortal(
-        <div 
+        <div
           className="fixed inset-0 z-[99999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setPreviewImage(null)}
         >

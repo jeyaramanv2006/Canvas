@@ -176,6 +176,7 @@ export default function CEODashboard() {
   // Start in clean resting state: nothing selected, only bright contour bg + floating navbar
   const [activeSection, setActiveSection] = useState(null);
   const [activeSub, setActiveSub] = useState(null);
+  const [mobileSubOpen, setMobileSubOpen] = useState(false);
 
   // Deferred content state so navbar animations stay 60fps while page chunks fade in cleanly
   const [contentSection, setContentSection] = useState(null);
@@ -216,7 +217,7 @@ export default function CEODashboard() {
       if (cancelled) return;
       loaders.forEach((fn, idx) => {
         setTimeout(() => {
-          if (!cancelled) fn().catch(() => {});
+          if (!cancelled) fn().catch(() => { });
         }, idx * 75);
       });
     };
@@ -345,7 +346,7 @@ export default function CEODashboard() {
         if (Array.isArray(res)) {
           backendList = res.filter(a => a.status === 'PENDING').map(formatBackendApproval);
         }
-      } catch {}
+      } catch { }
 
       const stored = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
       const localPending = Array.isArray(stored)
@@ -421,9 +422,9 @@ export default function CEODashboard() {
   // Routes handled directly by InvoicingModule (without its Refrens Suite left sidebar)
   const invoicingTab =
     contentSection === 'sales' ? contentSub :
-    contentSection === 'purchases' ? contentSub :
-    (contentSection === 'field' && contentSub === 'expenses') ? 'regular_expenses' :
-    null;
+      contentSection === 'purchases' ? contentSub :
+        (contentSection === 'field' && contentSub === 'expenses') ? 'regular_expenses' :
+          null;
 
   const isInvoicingActive = Boolean(invoicingTab);
   const hasVisitedInvoicing =
@@ -433,25 +434,25 @@ export default function CEODashboard() {
     <div className="flex items-center gap-2 relative" ref={bellRef}>
       {/* Bell Icon Alone + Pending Badge (CEO only) */}
       {isCEO && (
-      <button
-        type="button"
-        onClick={() => {
-          setApprovalsOpen(prev => {
-            if (!prev) loadApprovals();
-            return !prev;
-          });
-        }}
-        className="nav-icon-btn"
-        title={pendingCount > 0 ? `${pendingCount} approvals pending` : 'Approvals'}
-        aria-label="Approvals"
-      >
-        <Bell className="w-4 h-4" />
-        {pendingCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#14151a] shadow-md">
-            {pendingCount > 99 ? '99+' : pendingCount}
-          </span>
-        )}
-      </button>
+        <button
+          type="button"
+          onClick={() => {
+            setApprovalsOpen(prev => {
+              if (!prev) loadApprovals();
+              return !prev;
+            });
+          }}
+          className="nav-icon-btn"
+          title={pendingCount > 0 ? `${pendingCount} approvals pending` : 'Approvals'}
+          aria-label="Approvals"
+        >
+          <Bell className="w-4 h-4" />
+          {pendingCount > 0 && (
+            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#14151a] shadow-md">
+              {pendingCount > 99 ? '99+' : pendingCount}
+            </span>
+          )}
+        </button>
       )}
 
       {/* Sign Out Symbol */}
@@ -562,20 +563,32 @@ export default function CEODashboard() {
       </div>
 
       {/* Mobile Compact Header */}
-      <header className="md:hidden sticky top-0 z-40 border-b border-white/[0.08] bg-[#0c0d15]/96 px-4 h-14 flex items-center justify-between">
+      <header className="md:hidden sticky top-0 z-40 border-b border-white/10 bg-[#09090b]/75 backdrop-blur-xl px-4 h-14 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="font-serif italic font-bold text-xl text-white">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileSubOpen(false);
+              handleSelectNav(null, null);
+            }}
+            className="font-serif italic font-bold text-xl text-white"
+          >
             The<span className="text-amber-400">One</span>
-          </span>
-          <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+          </button>
+          <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0">
             {(user?.role || 'CEO').toUpperCase()}
           </span>
+          {user?.name && (
+            <span className="text-[11px] font-medium text-slate-300 truncate max-w-[120px]">
+              {user.name}
+            </span>
+          )}
         </div>
         {rightActions}
       </header>
 
       {/* Isolated Below-Navbar Content Stage (never unmounts outer shell so navbar stays rock-steady) */}
-      <main className="flex-1 w-full max-w-none px-3 sm:px-5 lg:px-7 py-5 sm:py-6 pb-28 md:pb-10 [overflow-anchor:none]">
+      <main className="flex-1 w-full max-w-none px-3 sm:px-5 lg:px-7 py-5 sm:py-6 pb-32 md:pb-10 [overflow-anchor:none]">
         {contentSection && (
           <div
             className={cn(
@@ -592,134 +605,192 @@ export default function CEODashboard() {
                 </div>
               }
             >
-            {/* PULSE: DASHBOARD */}
-            {visitedViews.has('pulse:dashboard') && (
-              <div className={contentSection === 'pulse' && contentSub === 'dashboard' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  {isCEO ? (
-                    <CEODashboardOverview
-                      currentUser={user}
-                      onOpenApprovals={() => setApprovalsOpen(true)}
-                      onNavigateTab={handleLegacyNavigate}
-                    />
-                  ) : (
-                    <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl py-24 text-center text-sm font-medium text-white/60">
-                      Under Construction
-                    </div>
-                  )}
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* PULSE: DASHBOARD */}
+              {visitedViews.has('pulse:dashboard') && (
+                <div className={contentSection === 'pulse' && contentSub === 'dashboard' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    {isCEO ? (
+                      <CEODashboardOverview
+                        currentUser={user}
+                        onOpenApprovals={() => setApprovalsOpen(true)}
+                        onNavigateTab={handleLegacyNavigate}
+                      />
+                    ) : (
+                      <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl py-24 text-center text-sm font-medium text-white/60">
+                        Under Construction
+                      </div>
+                    )}
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* PULSE: CALENDAR */}
-            {visitedViews.has('pulse:calendar') && (
-              <div className={contentSection === 'pulse' && contentSub === 'calendar' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <ActivityCalendarModule />
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* PULSE: CALENDAR */}
+              {visitedViews.has('pulse:calendar') && (
+                <div className={contentSection === 'pulse' && contentSub === 'calendar' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <ActivityCalendarModule />
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* PULSE: LETTERHEAD */}
-            {visitedViews.has('pulse:letterhead') && (
-              <div className={contentSection === 'pulse' && contentSub === 'letterhead' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <LetterheadModule currentUser={user} />
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* PULSE: LETTERHEAD */}
+              {visitedViews.has('pulse:letterhead') && (
+                <div className={contentSection === 'pulse' && contentSub === 'letterhead' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <LetterheadModule currentUser={user} />
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* FIELD: LOGS */}
-            {visitedViews.has('field:logs') && (
-              <div className={contentSection === 'field' && contentSub === 'logs' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <FieldVisitRegistry currentUser={user} />
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* FIELD: LOGS */}
+              {visitedViews.has('field:logs') && (
+                <div className={contentSection === 'field' && contentSub === 'logs' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <FieldVisitRegistry currentUser={user} />
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* FIELD: FOLLOW-UPS */}
-            {visitedViews.has('field:followups') && (
-              <div className={contentSection === 'field' && contentSub === 'followups' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <FollowUpsPipelineModule currentUser={user} />
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* FIELD: FOLLOW-UPS */}
+              {visitedViews.has('field:followups') && (
+                <div className={contentSection === 'field' && contentSub === 'followups' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <FollowUpsPipelineModule currentUser={user} />
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* FIELD: MASTER DB */}
-            {visitedViews.has('field:schools') && (
-              <div className={contentSection === 'field' && contentSub === 'schools' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <MasterSchoolsDirectoryModule currentUser={user} />
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* FIELD: MASTER DB */}
+              {visitedViews.has('field:schools') && (
+                <div className={contentSection === 'field' && contentSub === 'schools' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <MasterSchoolsDirectoryModule currentUser={user} />
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* SALES, PURCHASES, STOCK & REGULAR EXPENSES (Unified InvoicingModule without Refrens Suite sidebar) */}
-            {hasVisitedInvoicing && (
-              <div className={isInvoicingActive ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <InvoicingModule currentUser={user} externalTab={invoicingTab} hideSidebar={true} />
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* SALES, PURCHASES, STOCK & REGULAR EXPENSES (Unified InvoicingModule without Refrens Suite sidebar) */}
+              {hasVisitedInvoicing && (
+                <div className={isInvoicingActive ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <InvoicingModule currentUser={user} externalTab={invoicingTab} hideSidebar={true} />
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* TEAM: USER DIRECTORY (Admin & CEO only) */}
-            {canAccessUserDirectory && visitedViews.has('team:users') && (
-              <div className={contentSection === 'team' && contentSub === 'users' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <UserManagementModule currentUser={user} />
-                </ErrorBoundary>
-              </div>
-            )}
+              {/* TEAM: USER DIRECTORY (Admin & CEO only) */}
+              {canAccessUserDirectory && visitedViews.has('team:users') && (
+                <div className={contentSection === 'team' && contentSub === 'users' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <UserManagementModule currentUser={user} />
+                  </ErrorBoundary>
+                </div>
+              )}
 
-            {/* TEAM: LEADERBOARD */}
-            {visitedViews.has('team:leaderboard') && (
-              <div className={contentSection === 'team' && contentSub === 'leaderboard' ? 'block' : 'hidden'}>
-                <ErrorBoundary>
-                  <CanvasserLeaderboard currentUser={user} />
-                </ErrorBoundary>
-              </div>
-            )}
-            <ContentReadyNotifier
-              viewKey={`${contentSection}:${contentSub}`}
-              onReady={handleContentReady}
-            />
+              {/* TEAM: LEADERBOARD */}
+              {visitedViews.has('team:leaderboard') && (
+                <div className={contentSection === 'team' && contentSub === 'leaderboard' ? 'block' : 'hidden'}>
+                  <ErrorBoundary>
+                    <CanvasserLeaderboard currentUser={user} />
+                  </ErrorBoundary>
+                </div>
+              )}
+              <ContentReadyNotifier
+                viewKey={`${contentSection}:${contentSub}`}
+                onReady={handleContentReady}
+              />
             </Suspense>
           </div>
         )}
       </main>
 
       {/* Mobile-Only Fixed Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#0c0d15]/96 border-t border-white/[0.08] pb-safe z-50 px-1.5 py-2 shadow-2xl">
-        <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto p-1 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
-          {navSections.map(sec => {
-            const Icon = sec.icon;
-            const isActive = activeSection === sec.id;
-            return (
-              <button
-                key={sec.id}
-                onClick={() => isActive ? handleSelectNav(null, null) : handleSelectNav(sec.id, sec.subs[0]?.id)}
-                className={cn(
-                  "relative py-1.5 px-1 flex flex-col items-center gap-1 rounded-xl transition-colors text-center z-10",
-                  isActive ? "text-amber-300 font-black" : "text-white/45 hover:text-white/80"
-                )}
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="ceoActiveBottomTab"
-                    className="absolute inset-0 bg-amber-400/15 border border-amber-400/35 rounded-xl -z-10"
-                    transition={{ type: "spring", stiffness: 450, damping: 35, mass: 0.5 }}
-                  />
-                )}
-                <Icon className={cn("w-4 h-4 shrink-0 relative z-10", isActive && "scale-110")} />
-                <span className="text-[10px] font-bold tracking-tight truncate max-w-full relative z-10">
-                  {sec.label}
-                </span>
-              </button>
-            );
-          })}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#09090b]/75 backdrop-blur-xl border-t border-white/10 pb-safe z-50 px-2 py-2 shadow-2xl">
+        <div className="max-w-lg mx-auto flex flex-col gap-2.5">
+          {/* Spawned Sub-Navbar Tab above Bottom Navbar with pointer to active section */}
+          <AnimatePresence mode="wait">
+            {mobileSubOpen && activeSection && (() => {
+              const activeIdx = navSections.findIndex(s => s.id === activeSection);
+              const activeSecObj = activeIdx >= 0 ? navSections[activeIdx] : null;
+              if (!activeSecObj || !activeSecObj.subs?.length) return null;
+              const pointerLeft = `${((activeIdx + 0.5) / navSections.length) * 100}%`;
+              return (
+                <motion.div
+                  key={activeSecObj.id}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ duration: 0.18, ease: 'easeInOut' }}
+                  className="w-full z-50"
+                >
+                  <div className="relative bg-[#09090b]/85 backdrop-blur-xl border border-white/15 rounded-2xl p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.75)]">
+                    <div className="flex items-center justify-around gap-1 overflow-x-auto no-scrollbar">
+                      {activeSecObj.subs.map(sub => {
+                        const isSubActive = activeSub === sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => handleSelectNav(activeSecObj.id, sub.id)}
+                            className={cn(
+                              "px-3 py-1.5 rounded-xl text-[11px] whitespace-nowrap shrink-0 transition-colors",
+                              isSubActive
+                                ? "bg-amber-400/20 text-amber-300 border border-amber-400/40 font-bold"
+                                : "text-white/65 hover:text-white font-medium"
+                            )}
+                          >
+                            {sub.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {/* Pointer triangle aligned to the clicked bottom section */}
+                    <span
+                      style={{ left: pointerLeft }}
+                      className="absolute -bottom-[7px] -translate-x-1/2 w-3 h-3 rotate-45 bg-[#09090b]/90 border-r border-b border-white/15 pointer-events-none"
+                    />
+                  </div>
+                </motion.div>
+              );
+            })()}
+          </AnimatePresence>
+
+          <div className="grid grid-cols-5 gap-1 p-1 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
+            {navSections.map(sec => {
+              const Icon = sec.icon;
+              const isActive = activeSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => {
+                    if (isActive) {
+                      setMobileSubOpen(prev => !prev);
+                    } else {
+                      handleSelectNav(sec.id, sec.subs[0]?.id);
+                      setMobileSubOpen(true);
+                    }
+                  }}
+                  className={cn(
+                    "relative py-1.5 px-1 flex flex-col items-center gap-1 rounded-xl transition-colors text-center z-10",
+                    isActive ? "text-amber-300 font-black" : "text-white/45 hover:text-white/80"
+                  )}
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="ceoActiveBottomTab"
+                      className="absolute inset-0 bg-amber-400/15 border border-amber-400/35 rounded-xl -z-10"
+                      transition={{ type: "spring", stiffness: 450, damping: 35, mass: 0.5 }}
+                    />
+                  )}
+                  <Icon className={cn("w-4 h-4 shrink-0 relative z-10", isActive && "scale-110")} />
+                  <span className="text-[10px] font-bold tracking-tight truncate max-w-full relative z-10">
+                    {sec.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </div>
