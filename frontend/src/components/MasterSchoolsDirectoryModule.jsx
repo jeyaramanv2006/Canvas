@@ -272,7 +272,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
           id: `APP-${Date.now().toString().slice(-4)}`,
           type: editingSchool ? "SCHOOL_EDIT" : "SCHOOL_CREATE",
           title: editingSchool ? `School Update: ${formData.school_name}` : `New School Addition: ${formData.school_name}`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (${currentUser.roleTitle || 'Admin'})` : "Admin Executive",
+          requestedBy: currentUser?.name ? `${currentUser.name} (${currentUser.roleTitle || (currentUser.role || 'Executive').toUpperCase()})` : (currentUser?.role || 'Executive').toUpperCase(),
           requestedAt: new Date().toISOString(),
           details: {
             ...formData,
@@ -316,7 +316,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
           id: `APP-${Date.now().toString().slice(-4)}`,
           type: "SCHOOL_DELETE",
           title: `School Deletion Request: ${targetSchool.school_name}`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (${currentUser.roleTitle || 'Admin'})` : "Admin Executive",
+          requestedBy: currentUser?.name ? `${currentUser.name} (${currentUser.roleTitle || (currentUser.role || 'Executive').toUpperCase()})` : (currentUser?.role || 'Executive').toUpperCase(),
           requestedAt: new Date().toISOString(),
           details: {
             id: targetSchool.id,
@@ -364,7 +364,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                   "text-[11px] uppercase font-bold tracking-wide font-mono",
                   isCEO ? "text-amber-400/90" : "text-blue-300"
                 )}>
-                  {isCEO ? "CEO Master Control" : "Admin Executive"}
+                  {isCEO ? "CEO Master Control" : `${currentUser?.roleTitle || (currentUser?.role || 'Executive').toUpperCase()} · View & Request`}
                 </span>
               </div>
               <p className="text-xs text-white/50 mt-0.5 leading-relaxed">

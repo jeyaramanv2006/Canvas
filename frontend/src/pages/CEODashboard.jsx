@@ -1,4 +1,4 @@
-import React, { useState, useContext, useRef, useEffect, useCallback, Suspense, lazy, useTransition } from 'react';
+import React, { useState, useContext, useRef, useEffect, useCallback, useMemo, Suspense, lazy, useTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LogOut,
@@ -160,6 +160,18 @@ function ContentReadyNotifier({ viewKey, onReady }) {
 
 export default function CEODashboard() {
   const { user, setUser, setNavDimmed } = useContext(AuthContext);
+  const userRole = String(user?.role || '').toLowerCase();
+  const isCEO = userRole === 'ceo';
+  const canAccessUserDirectory = ['ceo', 'admin', 'manager', 'admin_exec'].includes(userRole);
+
+  const navSections = useMemo(() => {
+    if (canAccessUserDirectory) return CEO_NAV_SECTIONS;
+    return CEO_NAV_SECTIONS.map(sec =>
+      sec.id === 'team'
+        ? { ...sec, subs: sec.subs.filter(sub => sub.id !== 'users') }
+        : sec
+    );
+  }, [canAccessUserDirectory]);
 
   // Start in clean resting state: nothing selected, only bright contour bg + floating navbar
   const [activeSection, setActiveSection] = useState(null);
@@ -261,7 +273,7 @@ export default function CEODashboard() {
       return;
     }
 
-    const sec = CEO_NAV_SECTIONS.find(s => s.id === sectionId);
+    const sec = navSections.find(s => s.id === sectionId);
     const resolvedSub = subId || sec?.subs?.[0]?.id || '';
     const isSectionChange = sectionId !== activeSectionRef.current;
 
@@ -294,7 +306,7 @@ export default function CEODashboard() {
         });
       });
     }, fadeOutMs);
-  }, []);
+  }, [navSections]);
 
   // Bridge legacy tab IDs from CEODashboardOverview buttons
   const handleLegacyNavigate = (tabId) => {
@@ -349,6 +361,7 @@ export default function CEODashboard() {
   }, []);
 
   useEffect(() => {
+    if (!isCEO) return;
     loadApprovals();
     window.addEventListener('storage', loadApprovals);
     const interval = setInterval(loadApprovals, 8000);
@@ -356,7 +369,7 @@ export default function CEODashboard() {
       window.removeEventListener('storage', loadApprovals);
       clearInterval(interval);
     };
-  }, [loadApprovals]);
+  }, [isCEO, loadApprovals]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -418,7 +431,8 @@ export default function CEODashboard() {
 
   const rightActions = (
     <div className="flex items-center gap-2 relative" ref={bellRef}>
-      {/* Bell Icon Alone + Pending Badge */}
+      {/* Bell Icon Alone + Pending Badge (CEO only) */}
+      {isCEO && (
       <button
         type="button"
         onClick={() => {
@@ -438,6 +452,7 @@ export default function CEODashboard() {
           </span>
         )}
       </button>
+      )}
 
       {/* Sign Out Symbol */}
       <button
@@ -537,7 +552,7 @@ export default function CEODashboard() {
       {/* Desktop Kinetic Symbiote Navbar */}
       <div className="hidden md:block">
         <TheOneNavbar
-          sections={CEO_NAV_SECTIONS}
+          sections={navSections}
           activeSectionId={activeSection}
           activeSubId={activeSub}
           onSelect={handleSelectNav}
@@ -553,7 +568,7 @@ export default function CEODashboard() {
             The<span className="text-amber-400">One</span>
           </span>
           <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
-            CEO
+            {(user?.role || 'CEO').toUpperCase()}
           </span>
         </div>
         {rightActions}
@@ -581,11 +596,17 @@ export default function CEODashboard() {
             {visitedViews.has('pulse:dashboard') && (
               <div className={contentSection === 'pulse' && contentSub === 'dashboard' ? 'block' : 'hidden'}>
                 <ErrorBoundary>
-                  <CEODashboardOverview
-                    currentUser={user}
-                    onOpenApprovals={() => setApprovalsOpen(true)}
-                    onNavigateTab={handleLegacyNavigate}
-                  />
+                  {isCEO ? (
+                    <CEODashboardOverview
+                      currentUser={user}
+                      onOpenApprovals={() => setApprovalsOpen(true)}
+                      onNavigateTab={handleLegacyNavigate}
+                    />
+                  ) : (
+                    <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl py-24 text-center text-sm font-medium text-white/60">
+                      Under Construction
+                    </div>
+                  )}
                 </ErrorBoundary>
               </div>
             )}
@@ -644,8 +665,8 @@ export default function CEODashboard() {
               </div>
             )}
 
-            {/* TEAM: USER DIRECTORY */}
-            {visitedViews.has('team:users') && (
+            {/* TEAM: USER DIRECTORY (Admin & CEO only) */}
+            {canAccessUserDirectory && visitedViews.has('team:users') && (
               <div className={contentSection === 'team' && contentSub === 'users' ? 'block' : 'hidden'}>
                 <ErrorBoundary>
                   <UserManagementModule currentUser={user} />
@@ -673,7 +694,7 @@ export default function CEODashboard() {
       {/* Mobile-Only Fixed Bottom Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#0c0d15]/96 border-t border-white/[0.08] pb-safe z-50 px-1.5 py-2 shadow-2xl">
         <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto p-1 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
-          {CEO_NAV_SECTIONS.map(sec => {
+          {navSections.map(sec => {
             const Icon = sec.icon;
             const isActive = activeSection === sec.id;
             return (
