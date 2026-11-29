@@ -1,4 +1,4 @@
-import React, { useState, useContext, useRef, useEffect } from 'react';
+import React, { useState, useContext, useRef, useEffect, useCallback, Suspense, lazy, startTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LogOut,
@@ -18,17 +18,29 @@ import {
 import { AuthContext } from '../App';
 import { mockApi } from '../mockApi';
 import TheOneNavbar from '../components/TheOneNavbar';
-import ActivityCalendarModule from '../components/ActivityCalendarModule';
-import InvoicingModule from '../components/InvoicingModule';
-import FieldVisitRegistry from '../components/FieldVisitRegistry';
-import CanvasserLeaderboard from '../components/CanvasserLeaderboard';
 import ErrorBoundary from '../components/ErrorBoundary';
-import MasterSchoolsDirectoryModule from '../components/MasterSchoolsDirectoryModule';
-import UserManagementModule from '../components/UserManagementModule';
-import FollowUpsPipelineModule from '../components/FollowUpsPipelineModule';
-import CEODashboardOverview from '../components/CEODashboardOverview';
-import LetterheadModule from '../components/LetterheadModule';
 import { cn } from '../lib/utils';
+
+// Lazy module loaders (code-split + structure-only idle prefetch, zero extra API bandwidth)
+const loadActivityCalendar = () => import('../components/ActivityCalendarModule');
+const loadInvoicing = () => import('../components/InvoicingModule');
+const loadFieldVisits = () => import('../components/FieldVisitRegistry');
+const loadLeaderboard = () => import('../components/CanvasserLeaderboard');
+const loadSchoolsDirectory = () => import('../components/MasterSchoolsDirectoryModule');
+const loadUserManagement = () => import('../components/UserManagementModule');
+const loadFollowUps = () => import('../components/FollowUpsPipelineModule');
+const loadDashboardOverview = () => import('../components/CEODashboardOverview');
+const loadLetterhead = () => import('../components/LetterheadModule');
+
+const ActivityCalendarModule = lazy(loadActivityCalendar);
+const InvoicingModule = lazy(loadInvoicing);
+const FieldVisitRegistry = lazy(loadFieldVisits);
+const CanvasserLeaderboard = lazy(loadLeaderboard);
+const MasterSchoolsDirectoryModule = lazy(loadSchoolsDirectory);
+const UserManagementModule = lazy(loadUserManagement);
+const FollowUpsPipelineModule = lazy(loadFollowUps);
+const CEODashboardOverview = lazy(loadDashboardOverview);
+const LetterheadModule = lazy(loadLetterhead);
 
 const CEO_NAV_SECTIONS = [
   {
@@ -130,12 +142,68 @@ function formatBackendApproval(r) {
 }
 
 export default function CEODashboard() {
-  const { user, setUser } = useContext(AuthContext);
+  const { user, setUser, setNavDimmed } = useContext(AuthContext);
 
-  // Start in clean resting state: nothing selected, only dimmed blurred bg + floating navbar
+  // Start in clean resting state: nothing selected, only bright contour bg + floating navbar
   const [activeSection, setActiveSection] = useState(null);
   const [activeSub, setActiveSub] = useState(null);
+
+  // Deferred content state so navbar animations stay 60fps while page chunks fade in cleanly
+  const [contentSection, setContentSection] = useState(null);
+  const [contentSub, setContentSub] = useState(null);
+  const [isContentVisible, setIsContentVisible] = useState(false);
   const [visitedViews, setVisitedViews] = useState(() => new Set());
+  const navSwitchTimerRef = useRef(null);
+  const activeSectionRef = useRef(activeSection);
+  activeSectionRef.current = activeSection;
+
+  useEffect(() => {
+    if (setNavDimmed) setNavDimmed(Boolean(activeSection));
+    return () => { if (setNavDimmed) setNavDimmed(false); };
+  }, [activeSection, setNavDimmed]);
+
+  // Structure-only idle prefetch: warms section JS chunks in background with zero API calls
+  useEffect(() => {
+    const loaders = [
+      loadDashboardOverview,
+      loadActivityCalendar,
+      loadFieldVisits,
+      loadFollowUps,
+      loadSchoolsDirectory,
+      loadInvoicing,
+      loadUserManagement,
+      loadLeaderboard,
+      loadLetterhead
+    ];
+    let cancelled = false;
+    const warmChunks = () => {
+      if (cancelled) return;
+      loaders.forEach((fn, idx) => {
+        setTimeout(() => {
+          if (!cancelled) fn().catch(() => {});
+        }, idx * 75);
+      });
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(warmChunks, { timeout: 1200 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(idleId);
+      };
+    }
+    const tid = setTimeout(warmChunks, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(tid);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (navSwitchTimerRef.current) clearTimeout(navSwitchTimerRef.current);
+    };
+  }, []);
 
   // Approvals Bell Dropdown State
   const [approvalsOpen, setApprovalsOpen] = useState(false);
@@ -145,24 +213,55 @@ export default function CEODashboard() {
   const [approvalError, setApprovalError] = useState(null);
   const bellRef = useRef(null);
 
-  const handleSelectNav = (sectionId, subId) => {
+  const handleSelectNav = useCallback((sectionId, subId) => {
+    if (navSwitchTimerRef.current) {
+      clearTimeout(navSwitchTimerRef.current);
+      navSwitchTimerRef.current = null;
+    }
+
     if (!sectionId) {
       setActiveSection(null);
       setActiveSub(null);
+      setIsContentVisible(false);
+      navSwitchTimerRef.current = setTimeout(() => {
+        setContentSection(null);
+        setContentSub(null);
+      }, 280);
       return;
     }
+
     const sec = CEO_NAV_SECTIONS.find(s => s.id === sectionId);
     const resolvedSub = subId || sec?.subs?.[0]?.id || '';
+    const isSectionChange = sectionId !== activeSectionRef.current;
+
+    // 1. Update navbar state immediately so symbiote + sub-pill animate uninterrupted
     setActiveSection(sectionId);
     setActiveSub(resolvedSub);
-    setVisitedViews(prev => {
-      const key = `${sectionId}:${resolvedSub}`;
-      if (prev.has(key)) return prev;
-      const next = new Set(prev);
-      next.add(key);
-      return next;
-    });
-  };
+
+    // 2. Smoothly fade out old section below navbar, wait for navbar to settle (~300ms), then fade new section in
+    setIsContentVisible(false);
+    const delayMs = isSectionChange ? 300 : 140;
+
+    navSwitchTimerRef.current = setTimeout(() => {
+      if (window.scrollY > 0 && isSectionChange) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      startTransition(() => {
+        setContentSection(sectionId);
+        setContentSub(resolvedSub);
+        setVisitedViews(prev => {
+          const key = `${sectionId}:${resolvedSub}`;
+          if (prev.has(key)) return prev;
+          const next = new Set(prev);
+          next.add(key);
+          return next;
+        });
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setIsContentVisible(true));
+      });
+    }, delayMs);
+  }, []);
 
   // Bridge legacy tab IDs from CEODashboardOverview buttons
   const handleLegacyNavigate = (tabId) => {
@@ -275,9 +374,9 @@ export default function CEODashboard() {
 
   // Routes handled directly by InvoicingModule (without its Refrens Suite left sidebar)
   const invoicingTab =
-    activeSection === 'sales' ? activeSub :
-    activeSection === 'purchases' ? activeSub :
-    (activeSection === 'field' && activeSub === 'expenses') ? 'regular_expenses' :
+    contentSection === 'sales' ? contentSub :
+    contentSection === 'purchases' ? contentSub :
+    (contentSection === 'field' && contentSub === 'expenses') ? 'regular_expenses' :
     null;
 
   const isInvoicingActive = Boolean(invoicingTab);
@@ -427,95 +526,112 @@ export default function CEODashboard() {
         {rightActions}
       </header>
 
-      {/* Main Content (hidden completely when no section is selected so only bg + navbar show) */}
-      {activeSection && (
-        <main className="flex-1 w-full max-w-none px-3 sm:px-5 lg:px-7 py-5 sm:py-6 space-y-5 pb-28 md:pb-10">
-          {/* PULSE: DASHBOARD */}
-          {visitedViews.has('pulse:dashboard') && (
-            <div className={activeSection === 'pulse' && activeSub === 'dashboard' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <CEODashboardOverview
-                  currentUser={user}
-                  onOpenApprovals={() => setApprovalsOpen(true)}
-                  onNavigateTab={handleLegacyNavigate}
-                />
-              </ErrorBoundary>
-            </div>
-          )}
+      {/* Isolated Below-Navbar Content Stage (never unmounts outer shell so navbar stays rock-steady) */}
+      <main className="flex-1 w-full max-w-none px-3 sm:px-5 lg:px-7 py-5 sm:py-6 pb-28 md:pb-10 [overflow-anchor:none]">
+        {contentSection && (
+          <div
+            className={cn(
+              "space-y-5 transition-all duration-300 ease-out will-change-[opacity,transform]",
+              isContentVisible
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-1 pointer-events-none"
+            )}
+          >
+            <Suspense
+              fallback={
+                <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-2xl p-12 text-center text-xs text-white/50">
+                  Loading workspace section...
+                </div>
+              }
+            >
+            {/* PULSE: DASHBOARD */}
+            {visitedViews.has('pulse:dashboard') && (
+              <div className={contentSection === 'pulse' && contentSub === 'dashboard' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <CEODashboardOverview
+                    currentUser={user}
+                    onOpenApprovals={() => setApprovalsOpen(true)}
+                    onNavigateTab={handleLegacyNavigate}
+                  />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* PULSE: CALENDAR */}
-          {visitedViews.has('pulse:calendar') && (
-            <div className={activeSection === 'pulse' && activeSub === 'calendar' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <ActivityCalendarModule />
-              </ErrorBoundary>
-            </div>
-          )}
+            {/* PULSE: CALENDAR */}
+            {visitedViews.has('pulse:calendar') && (
+              <div className={contentSection === 'pulse' && contentSub === 'calendar' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <ActivityCalendarModule />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* PULSE: LETTERHEAD */}
-          {visitedViews.has('pulse:letterhead') && (
-            <div className={activeSection === 'pulse' && activeSub === 'letterhead' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <LetterheadModule currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
+            {/* PULSE: LETTERHEAD */}
+            {visitedViews.has('pulse:letterhead') && (
+              <div className={contentSection === 'pulse' && contentSub === 'letterhead' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <LetterheadModule currentUser={user} />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* FIELD: LOGS */}
-          {visitedViews.has('field:logs') && (
-            <div className={activeSection === 'field' && activeSub === 'logs' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <FieldVisitRegistry currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
+            {/* FIELD: LOGS */}
+            {visitedViews.has('field:logs') && (
+              <div className={contentSection === 'field' && contentSub === 'logs' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <FieldVisitRegistry currentUser={user} />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* FIELD: FOLLOW-UPS */}
-          {visitedViews.has('field:followups') && (
-            <div className={activeSection === 'field' && activeSub === 'followups' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <FollowUpsPipelineModule currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
+            {/* FIELD: FOLLOW-UPS */}
+            {visitedViews.has('field:followups') && (
+              <div className={contentSection === 'field' && contentSub === 'followups' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <FollowUpsPipelineModule currentUser={user} />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* FIELD: MASTER DB */}
-          {visitedViews.has('field:schools') && (
-            <div className={activeSection === 'field' && activeSub === 'schools' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <MasterSchoolsDirectoryModule currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
+            {/* FIELD: MASTER DB */}
+            {visitedViews.has('field:schools') && (
+              <div className={contentSection === 'field' && contentSub === 'schools' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <MasterSchoolsDirectoryModule currentUser={user} />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* SALES, PURCHASES, STOCK & REGULAR EXPENSES (Unified InvoicingModule without Refrens Suite sidebar) */}
-          {hasVisitedInvoicing && (
-            <div className={isInvoicingActive ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <InvoicingModule currentUser={user} externalTab={invoicingTab} hideSidebar={true} />
-              </ErrorBoundary>
-            </div>
-          )}
+            {/* SALES, PURCHASES, STOCK & REGULAR EXPENSES (Unified InvoicingModule without Refrens Suite sidebar) */}
+            {hasVisitedInvoicing && (
+              <div className={isInvoicingActive ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <InvoicingModule currentUser={user} externalTab={invoicingTab} hideSidebar={true} />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* TEAM: USER DIRECTORY */}
-          {visitedViews.has('team:users') && (
-            <div className={activeSection === 'team' && activeSub === 'users' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <UserManagementModule currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
+            {/* TEAM: USER DIRECTORY */}
+            {visitedViews.has('team:users') && (
+              <div className={contentSection === 'team' && contentSub === 'users' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <UserManagementModule currentUser={user} />
+                </ErrorBoundary>
+              </div>
+            )}
 
-          {/* TEAM: LEADERBOARD */}
-          {visitedViews.has('team:leaderboard') && (
-            <div className={activeSection === 'team' && activeSub === 'leaderboard' ? 'tab-pane-active block' : 'hidden'}>
-              <ErrorBoundary>
-                <CanvasserLeaderboard currentUser={user} />
-              </ErrorBoundary>
-            </div>
-          )}
-        </main>
-      )}
+            {/* TEAM: LEADERBOARD */}
+            {visitedViews.has('team:leaderboard') && (
+              <div className={contentSection === 'team' && contentSub === 'leaderboard' ? 'block' : 'hidden'}>
+                <ErrorBoundary>
+                  <CanvasserLeaderboard currentUser={user} />
+                </ErrorBoundary>
+              </div>
+            )}
+            </Suspense>
+          </div>
+        )}
+      </main>
 
       {/* Mobile-Only Fixed Bottom Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 w-full bg-[#0c0d15]/96 border-t border-white/[0.08] pb-safe z-50 px-1.5 py-2 shadow-2xl">

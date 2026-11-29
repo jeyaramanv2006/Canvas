@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import './theone-navbar.css';
 
-export default function TheOneNavbar({
+export default React.memo(function TheOneNavbar({
   sections = [],
   activeSectionId,
   activeSubId,
@@ -70,13 +70,18 @@ export default function TheOneNavbar({
       positionSubPill(sec.id, targetSub);
       if (prevSec !== activeSectionId) {
         const rafId = requestAnimationFrame(() => positionSubPill(sec.id, targetSub));
-        const tId = setTimeout(() => {
+        const t1 = setTimeout(() => {
           measureAllBoxes();
           positionSubPill(sec.id, targetSub);
-        }, 160);
+        }, 250);
+        const t2 = setTimeout(() => {
+          measureAllBoxes();
+          positionSubPill(sec.id, targetSub);
+        }, 430);
         return () => {
           cancelAnimationFrame(rafId);
-          clearTimeout(tId);
+          clearTimeout(t1);
+          clearTimeout(t2);
         };
       }
     }
@@ -612,4 +617,4 @@ export default function TheOneNavbar({
       </nav>
     </div>
   );
-}
+});

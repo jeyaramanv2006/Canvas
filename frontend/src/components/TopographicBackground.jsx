@@ -6,7 +6,7 @@ import React, { useEffect, useRef } from 'react';
  * - Applies hardware-accelerated CSS blur + dim brightness so golden contours sit subtly in the background
  * - Renders at 1x DPR & ~30fps cap for minimal CPU/GPU usage across the entire app
  */
-export default function TopographicBackground() {
+export default function TopographicBackground({ dimmed = true }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -269,13 +269,16 @@ export default function TopographicBackground() {
         ref={canvasRef}
         className="fixed inset-0 w-screen h-screen pointer-events-none -z-20"
         style={{
-          opacity: 0.36
+          opacity: dimmed ? 0.36 : 0.88,
+          transition: 'opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1)'
         }}
         aria-hidden="true"
       />
       <div
         className="fixed inset-0 pointer-events-none -z-10"
         style={{
+          opacity: dimmed ? 1 : 0.18,
+          transition: 'opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
           background: 'radial-gradient(ellipse 85% 78% at 50% 48%, rgba(5, 6, 8, 0.28) 0%, rgba(5, 6, 8, 0.56) 70%, rgba(3, 4, 6, 0.84) 100%)'
         }}
         aria-hidden="true"

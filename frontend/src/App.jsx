@@ -27,6 +27,7 @@ function App() {
     }
   });
   const [initializing, setInitializing] = React.useState(true);
+  const [navDimmed, setNavDimmed] = React.useState(false);
 
   const setUser = React.useCallback((newUser) => {
     if (newUser) {
@@ -71,10 +72,10 @@ function App() {
   }
 
   return (
-    <AuthContext.Provider value={{ user, setUser }}>
+    <AuthContext.Provider value={{ user, setUser, setNavDimmed }}>
       <Router>
         <div className="min-h-screen bg-transparent text-white font-sans selection:bg-amber-400 selection:text-black relative isolate">
-          {!user ? <LoginTopographicBackground /> : <TopographicBackground />}
+          {!user ? <LoginTopographicBackground /> : <TopographicBackground dimmed={navDimmed} />}
           <ForcePasswordResetModal />
           <Routes>
             {/* Root — redirect based on role */}
