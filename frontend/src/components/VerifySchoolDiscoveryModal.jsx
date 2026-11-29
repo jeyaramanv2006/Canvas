@@ -7,7 +7,7 @@ import {
   Phone, User, Users, FileText, ExternalLink, HelpCircle
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
-import { cn } from '../lib/utils';
+import { cn, formatAppDate } from '../lib/utils';
 import AestheticSelect from './AestheticSelect';
 
 export default function VerifySchoolDiscoveryModal({ isOpen, onClose, visit, onVerified }) {
@@ -180,7 +180,7 @@ export default function VerifySchoolDiscoveryModal({ isOpen, onClose, visit, onV
                 </span>
               </div>
               <p className="text-xs text-gray-400 mt-0.5">
-                Logged by <strong className="text-white">{visit.canvasser_name}</strong> on {visit.created_at ? new Date(visit.created_at).toLocaleDateString('en-IN') : 'Recent Visit'}
+                Logged by <strong className="text-white">{visit.canvasser_name}</strong> on {visit.created_at ? formatAppDate(visit.created_at) : 'Recent Visit'}
               </p>
             </div>
           </div>

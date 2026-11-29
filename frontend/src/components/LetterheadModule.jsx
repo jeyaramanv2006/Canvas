@@ -43,7 +43,7 @@ export default function LetterheadModule({ currentUser }) {
     salutation: 'Respected Sir / Madam,',
     body: '',
     closing: 'Yours faithfully,',
-    signatory_name: currentUser?.name || 'Jeyaraman',
+    signatory_name: 'Sudhan M',
     signatory_title: 'For MURUGAN ENTERPRISES'
   });
 
@@ -122,7 +122,7 @@ export default function LetterheadModule({ currentUser }) {
       salutation: lh.salutation || 'Respected Sir / Madam,',
       body: lh.body || '',
       closing: lh.closing || 'Yours faithfully,',
-      signatory_name: lh.signatory_name || currentUser?.name || 'Jeyaraman',
+      signatory_name: lh.signatory_name || 'Sudhan M',
       signatory_title: lh.signatory_title || 'For MURUGAN ENTERPRISES'
     });
     showToast(`Loaded ${lh.ref_no || 'Letterhead'} for editing`);
@@ -145,7 +145,7 @@ export default function LetterheadModule({ currentUser }) {
       salutation: lh.salutation || 'Respected Sir / Madam,',
       body: lh.body || '',
       closing: lh.closing || 'Yours faithfully,',
-      signatory_name: lh.signatory_name || currentUser?.name || 'Jeyaraman',
+      signatory_name: lh.signatory_name || 'Sudhan M',
       signatory_title: lh.signatory_title || 'For MURUGAN ENTERPRISES'
     });
     showToast('Duplicated into new letterhead draft');
@@ -598,13 +598,18 @@ export default function LetterheadModule({ currentUser }) {
 
             {/* ── SIGNATURE FOOTER ── */}
             <div className="pt-12 flex justify-end text-[14.5px] text-[#111827]" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-              <div className="text-right space-y-10 min-w-[200px]">
-                <p>{form.closing || 'Yours faithfully,'}</p>
+              <div className="text-right space-y-10 min-w-[220px]">
                 <div>
-                  <p className="font-bold text-black">{form.signatory_name || 'Jeyaraman'}</p>
-                  <p className="text-[12.5px] font-semibold text-[#374151] uppercase tracking-wide">
+                  <p className="text-[13px] font-bold text-[#111827] uppercase tracking-wide">
                     {form.signatory_title || 'For MURUGAN ENTERPRISES'}
                   </p>
+                  <p className="text-[12.5px] font-semibold text-[#374151] mt-0.5">
+                    Proprietor
+                  </p>
+                </div>
+                <div className="space-y-1">
+                  <p>{form.closing || 'Yours faithfully,'}</p>
+                  <p className="font-bold text-black">{form.signatory_name || 'Sudhan M'}</p>
                 </div>
               </div>
             </div>

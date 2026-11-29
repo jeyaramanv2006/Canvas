@@ -2402,6 +2402,9 @@ export async function getRegularExpenses(req, res) {
       ...r,
       petrol_amount: Number(r.petrol_amount || 0),
       food_amount: Number(r.food_amount || 0),
+      delivery_charges: Number(r.delivery_charges || 0),
+      sampling_charges: Number(r.sampling_charges || 0),
+      linked_invoice_id: r.linked_invoice_id || '',
       other_expenses: typeof r.other_expenses === 'string' ? (() => { try { return JSON.parse(r.other_expenses || '[]'); } catch { return []; } })() : (r.other_expenses || []),
       attachments: typeof r.attachments === 'string' ? (() => { try { return JSON.parse(r.attachments || '[]'); } catch { return []; } })() : (r.attachments || [])
     }));
@@ -2414,12 +2417,16 @@ export async function getRegularExpenses(req, res) {
 export async function createRegularExpense(req, res) {
   try {
     const user = req.user;
+    const isAdminOrCeo = ['admin', 'ceo'].includes(String(user?.role || '').toLowerCase());
     let {
       expense_date,
       category = 'Daily Log',
       amount,
       petrol_amount = 0,
       food_amount = 0,
+      delivery_charges = 0,
+      sampling_charges = 0,
+      linked_invoice_id = '',
       other_expenses = [],
       attachments = [],
       notes = '',
@@ -2438,9 +2445,12 @@ export async function createRegularExpense(req, res) {
 
     let numPetrol = Number(petrol_amount || 0);
     let numFood = Number(food_amount || 0);
+    const numDelivery = isAdminOrCeo ? Math.max(0, Number(delivery_charges || 0)) : 0;
+    const numSampling = isAdminOrCeo ? Math.max(0, Number(sampling_charges || 0)) : 0;
+    const cleanLinkedInvoiceId = isAdminOrCeo && linked_invoice_id ? String(linked_invoice_id).trim() : '';
 
     // Legacy single category fallback
-    if (numPetrol === 0 && numFood === 0 && othersSum === 0 && amount) {
+    if (numPetrol === 0 && numFood === 0 && numDelivery === 0 && numSampling === 0 && othersSum === 0 && amount) {
       const numAmt = Number(amount);
       if (category === 'Petrol') numPetrol = numAmt;
       else if (category === 'Food') numFood = numAmt;
@@ -2449,9 +2459,9 @@ export async function createRegularExpense(req, res) {
       }
     }
 
-    const totalAmount = numPetrol + numFood + othersSum;
+    const totalAmount = numPetrol + numFood + numDelivery + numSampling + othersSum;
     if (totalAmount <= 0) {
-      return res.status(400).json({ error: 'Please enter at least one expense amount (Petrol, Food, or Other).' });
+      return res.status(400).json({ error: 'Please enter at least one expense amount.' });
     }
 
     const id = `REG-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
@@ -2464,18 +2474,23 @@ export async function createRegularExpense(req, res) {
     await db.prepare(`
       INSERT INTO regular_expenses (
         id, canvasser_id, canvasser_name, expense_date, category, amount,
-        petrol_amount, food_amount, other_expenses, attachments, notes, district
+        petrol_amount, food_amount, delivery_charges, sampling_charges, linked_invoice_id,
+        other_expenses, attachments, notes, district
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id, canvasserId, canvasserName, expense_date, category, totalAmount,
-      numPetrol, numFood, othersStr, attachmentsStr, notes, district
+      numPetrol, numFood, numDelivery, numSampling, cleanLinkedInvoiceId,
+      othersStr, attachmentsStr, notes, district
     );
 
     const created = await db.prepare('SELECT * FROM regular_expenses WHERE id = ?').get(id);
     if (created) {
       created.petrol_amount = Number(created.petrol_amount || 0);
       created.food_amount = Number(created.food_amount || 0);
+      created.delivery_charges = Number(created.delivery_charges || 0);
+      created.sampling_charges = Number(created.sampling_charges || 0);
+      created.linked_invoice_id = created.linked_invoice_id || '';
       try { created.other_expenses = JSON.parse(created.other_expenses || '[]'); } catch { created.other_expenses = []; }
       try { created.attachments = JSON.parse(created.attachments || '[]'); } catch { created.attachments = []; }
     }
@@ -2493,6 +2508,7 @@ export async function updateRegularExpense(req, res) {
     if (!existing) return res.status(404).json({ error: 'Expense record not found.' });
 
     const isCanvasserOnly = ['canvasser', 'cvs'].includes(String(req.user?.role || '').toLowerCase());
+    const isAdminOrCeo = ['admin', 'ceo'].includes(String(req.user?.role || '').toLowerCase());
     if (isCanvasserOnly && Number(existing.canvasser_id) !== Number(req.user?.id)) {
       return res.status(403).json({ error: 'Access denied: You can only edit your own expense logs.' });
     }
@@ -2503,6 +2519,9 @@ export async function updateRegularExpense(req, res) {
       amount,
       petrol_amount,
       food_amount,
+      delivery_charges,
+      sampling_charges,
+      linked_invoice_id,
       other_expenses,
       attachments,
       notes,
@@ -2515,9 +2534,18 @@ export async function updateRegularExpense(req, res) {
 
     const numPetrol = petrol_amount !== undefined ? Number(petrol_amount || 0) : Number(existing.petrol_amount || 0);
     const numFood = food_amount !== undefined ? Number(food_amount || 0) : Number(existing.food_amount || 0);
+    const numDelivery = isAdminOrCeo && delivery_charges !== undefined
+      ? Math.max(0, Number(delivery_charges || 0))
+      : Number(existing.delivery_charges || 0);
+    const numSampling = isAdminOrCeo && sampling_charges !== undefined
+      ? Math.max(0, Number(sampling_charges || 0))
+      : Number(existing.sampling_charges || 0);
+    const cleanLinkedInvoiceId = isAdminOrCeo && linked_invoice_id !== undefined
+      ? String(linked_invoice_id || '').trim()
+      : (existing.linked_invoice_id || '');
     const othersSum = parsedOthers.reduce((s, itm) => s + (Number(itm?.amount) || 0), 0);
-    const totalAmount = (numPetrol + numFood + othersSum) > 0
-      ? (numPetrol + numFood + othersSum)
+    const totalAmount = (numPetrol + numFood + numDelivery + numSampling + othersSum) > 0
+      ? (numPetrol + numFood + numDelivery + numSampling + othersSum)
       : (amount !== undefined ? Number(amount) : existing.amount);
 
     const attachmentsStr = attachments !== undefined
@@ -2528,6 +2556,7 @@ export async function updateRegularExpense(req, res) {
     await db.prepare(`
       UPDATE regular_expenses
       SET expense_date = ?, category = ?, amount = ?, petrol_amount = ?, food_amount = ?,
+          delivery_charges = ?, sampling_charges = ?, linked_invoice_id = ?,
           other_expenses = ?, attachments = ?, notes = ?, district = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(
@@ -2536,6 +2565,9 @@ export async function updateRegularExpense(req, res) {
       totalAmount,
       numPetrol,
       numFood,
+      numDelivery,
+      numSampling,
+      cleanLinkedInvoiceId,
       othersStr,
       attachmentsStr,
       notes !== undefined ? notes : existing.notes,
@@ -2547,6 +2579,9 @@ export async function updateRegularExpense(req, res) {
     if (updated) {
       updated.petrol_amount = Number(updated.petrol_amount || 0);
       updated.food_amount = Number(updated.food_amount || 0);
+      updated.delivery_charges = Number(updated.delivery_charges || 0);
+      updated.sampling_charges = Number(updated.sampling_charges || 0);
+      updated.linked_invoice_id = updated.linked_invoice_id || '';
       try { updated.other_expenses = JSON.parse(updated.other_expenses || '[]'); } catch { updated.other_expenses = []; }
       try { updated.attachments = JSON.parse(updated.attachments || '[]'); } catch { updated.attachments = []; }
     }

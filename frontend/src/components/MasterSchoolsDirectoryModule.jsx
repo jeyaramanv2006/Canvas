@@ -553,7 +553,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                 <th className="py-3.5 px-5">School Institution</th>
                 <th className="py-3.5 px-5">District &amp; Cluster</th>
                 <th className="py-3.5 px-5">Board / Syllabus</th>
-                <th className="py-3.5 px-5 text-right">Strength</th>
+                <th className="py-3.5 px-5 text-left">Strength</th>
                 <th className="py-3.5 px-5">Key Contact &amp; Phone</th>
                 <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
@@ -638,7 +638,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                       </td>
 
                       {/* Clean Tabular Student Strength */}
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap font-mono">
+                      <td className="py-3.5 px-5 text-left whitespace-nowrap font-mono">
                         {s.student_strength && Number(s.student_strength) > 0 ? (
                           <span className="font-bold text-xs text-white/90">
                             {Number(s.student_strength).toLocaleString('en-IN')}

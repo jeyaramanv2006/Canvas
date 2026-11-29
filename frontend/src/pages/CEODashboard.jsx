@@ -1,4 +1,4 @@
-import React, { useState, useContext, useRef, useEffect, useCallback, Suspense, lazy, startTransition } from 'react';
+import React, { useState, useContext, useRef, useEffect, useCallback, Suspense, lazy, useTransition } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LogOut,
@@ -19,7 +19,7 @@ import { AuthContext } from '../App';
 import { mockApi } from '../mockApi';
 import TheOneNavbar from '../components/TheOneNavbar';
 import ErrorBoundary from '../components/ErrorBoundary';
-import { cn } from '../lib/utils';
+import { cn, formatAppDate } from '../lib/utils';
 
 // Lazy module loaders (code-split + structure-only idle prefetch, zero extra API bandwidth)
 const loadActivityCalendar = () => import('../components/ActivityCalendarModule');
@@ -141,6 +141,23 @@ function formatBackendApproval(r) {
   };
 }
 
+function ContentReadyNotifier({ viewKey, onReady }) {
+  useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        onReady(viewKey);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [viewKey, onReady]);
+  return null;
+}
+
 export default function CEODashboard() {
   const { user, setUser, setNavDimmed } = useContext(AuthContext);
 
@@ -153,9 +170,16 @@ export default function CEODashboard() {
   const [contentSub, setContentSub] = useState(null);
   const [isContentVisible, setIsContentVisible] = useState(false);
   const [visitedViews, setVisitedViews] = useState(() => new Set());
+  const [isPending, startNavTransition] = useTransition();
   const navSwitchTimerRef = useRef(null);
   const activeSectionRef = useRef(activeSection);
+  const activeSubRef = useRef(activeSub);
+  const contentSectionRef = useRef(contentSection);
+  const contentSubRef = useRef(contentSub);
   activeSectionRef.current = activeSection;
+  activeSubRef.current = activeSub;
+  contentSectionRef.current = contentSection;
+  contentSubRef.current = contentSub;
 
   useEffect(() => {
     if (setNavDimmed) setNavDimmed(Boolean(activeSection));
@@ -213,6 +237,13 @@ export default function CEODashboard() {
   const [approvalError, setApprovalError] = useState(null);
   const bellRef = useRef(null);
 
+  const handleContentReady = useCallback((viewKey) => {
+    const targetKey = activeSectionRef.current ? `${activeSectionRef.current}:${activeSubRef.current}` : '';
+    if (viewKey === targetKey && !isPending) {
+      setIsContentVisible(true);
+    }
+  }, [isPending]);
+
   const handleSelectNav = useCallback((sectionId, subId) => {
     if (navSwitchTimerRef.current) {
       clearTimeout(navSwitchTimerRef.current);
@@ -226,7 +257,7 @@ export default function CEODashboard() {
       navSwitchTimerRef.current = setTimeout(() => {
         setContentSection(null);
         setContentSub(null);
-      }, 280);
+      }, 300);
       return;
     }
 
@@ -234,19 +265,24 @@ export default function CEODashboard() {
     const resolvedSub = subId || sec?.subs?.[0]?.id || '';
     const isSectionChange = sectionId !== activeSectionRef.current;
 
+    // If clicking the exact same section + sub, do nothing
+    if (!isSectionChange && resolvedSub === activeSubRef.current && contentSectionRef.current === sectionId && contentSubRef.current === resolvedSub) {
+      return;
+    }
+
     // 1. Update navbar state immediately so symbiote + sub-pill animate uninterrupted
     setActiveSection(sectionId);
     setActiveSub(resolvedSub);
 
-    // 2. Smoothly fade out old section below navbar, wait for navbar to settle (~300ms), then fade new section in
+    // 2. Smoothly fade out old section (300ms), then swap & load new section, then ContentReadyNotifier fades it in (300ms)
     setIsContentVisible(false);
-    const delayMs = isSectionChange ? 300 : 140;
+    const fadeOutMs = 300;
 
     navSwitchTimerRef.current = setTimeout(() => {
       if (window.scrollY > 0 && isSectionChange) {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
-      startTransition(() => {
+      startNavTransition(() => {
         setContentSection(sectionId);
         setContentSub(resolvedSub);
         setVisitedViews(prev => {
@@ -257,10 +293,7 @@ export default function CEODashboard() {
           return next;
         });
       });
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setIsContentVisible(true));
-      });
-    }, delayMs);
+    }, fadeOutMs);
   }, []);
 
   // Bridge legacy tab IDs from CEODashboardOverview buttons
@@ -467,7 +500,7 @@ export default function CEODashboard() {
                     </div>
                     <div className="text-[10px] text-gray-400 flex items-center justify-between">
                       <span>By {item.requestedBy}</span>
-                      <span className="font-mono">{new Date(item.requestedAt).toLocaleDateString()}</span>
+                      <span className="font-mono">{formatAppDate(item.requestedAt)}</span>
                     </div>
                     <div className="flex gap-2 pt-1">
                       <button
@@ -531,7 +564,7 @@ export default function CEODashboard() {
         {contentSection && (
           <div
             className={cn(
-              "space-y-5 transition-all duration-300 ease-out will-change-[opacity,transform]",
+              "space-y-5 transition-[opacity,transform] duration-300 ease-in-out will-change-[opacity,transform]",
               isContentVisible
                 ? "opacity-100 translate-y-0"
                 : "opacity-0 translate-y-1 pointer-events-none"
@@ -628,6 +661,10 @@ export default function CEODashboard() {
                 </ErrorBoundary>
               </div>
             )}
+            <ContentReadyNotifier
+              viewKey={`${contentSection}:${contentSub}`}
+              onReady={handleContentReady}
+            />
             </Suspense>
           </div>
         )}

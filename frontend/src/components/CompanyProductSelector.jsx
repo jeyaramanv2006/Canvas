@@ -18,7 +18,9 @@ export default function CompanyProductSelector({ selectedProducts = [], onToggle
     }
   };
 
-  const totalSelected = selectedProducts.length;
+  const allDivisionProducts = new Set(COMPANY_DIVISIONS.flatMap(d => d.products));
+  const totalSelected = (Array.isArray(selectedProducts) ? selectedProducts : [])
+    .filter(p => typeof p === 'string' && p.trim().length > 0 && allDivisionProducts.has(p)).length;
 
   return (
     <div className="space-y-3.5">

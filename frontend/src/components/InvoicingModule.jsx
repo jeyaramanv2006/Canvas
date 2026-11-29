@@ -15,6 +15,7 @@ import {
   Tooltip as RechartsTooltip
 } from 'recharts';
 import { mockApi } from '../mockApi';
+import { formatAppDate } from '../lib/utils';
 import { QuotationModal, ProformaModal, TaxInvoiceModal } from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
 import VendorPortfolioModal from './VendorPortfolioModal';
@@ -1100,6 +1101,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const [expandedPurchaseIds, setExpandedPurchaseIds] = useState(new Set());
   const [activeActionMenuPurchaseId, setActiveActionMenuPurchaseId] = useState(null);
   const [quickPreviewPurchase, setQuickPreviewPurchase] = useState(null);
+  const [billDocumentModal, setBillDocumentModal] = useState(null);
   const [showPurchaseSummary, setShowPurchaseSummary] = useState(false);
   const [showPurchaseGraph, setShowPurchaseGraph] = useState(false);
   const [purchaseModalOpen, setPurchaseModalOpen] = useState(false);
@@ -1271,7 +1273,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           currency: 'INR',
           status: 'Active',
           trust_score: 96,
-          lastComm: inv.created_at ? new Date(inv.created_at).toLocaleDateString('en-IN', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Recent',
+          lastComm: inv.created_at ? formatAppDate(inv.created_at) : 'Recent',
           totalInvoiced: 0,
           totalPaid: 0,
           invoicesCount: 0
@@ -1298,7 +1300,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           currency: 'INR',
           status: 'Active',
           trust_score: 94,
-          lastComm: q.created_at ? new Date(q.created_at).toLocaleDateString('en-IN', { month: 'short', day: '2-digit', year: 'numeric' }) : 'Recent',
+          lastComm: q.created_at ? formatAppDate(q.created_at) : 'Recent',
           totalInvoiced: 0,
           totalPaid: 0,
           invoicesCount: 0
@@ -1582,7 +1584,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     setEditingPayout(null);
     setPayoutFormData({
       receipt_no: '',
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      date: formatAppDate(new Date()),
       vendor_name: displayVendors[0]?.name || 'ACTIVE FOOT MART',
       vendor_id: displayVendors[0]?.id || 'VND-0002',
       amount: '',
@@ -2180,15 +2182,116 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-    } catch {
-      return dateStr;
-    }
+  const formatDate = (dateStr) => formatAppDate(dateStr, '-');
+
+  const handlePrintPurchaseBill = (bill) => {
+    if (!bill) return;
+    const groups = Array.isArray(bill.groups) ? bill.groups : [];
+    const rowsHtml = groups.length > 0
+      ? groups.map((group) => {
+          const groupItems = Array.isArray(group.items) ? group.items : [];
+          const groupHeader = `<tr style="background:#f3f4f6;"><td colspan="6" style="padding:7px 10px;font-weight:700;font-size:12px;color:#111827;border-bottom:1px solid #e5e7eb;">${group.name || 'Items'}</td></tr>`;
+          const itemRows = groupItems.map((item, idx) => `
+            <tr>
+              <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;text-align:center;">${idx + 1}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;font-weight:600;">${item.name || item.description || 'Item'}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;text-align:center;">${item.hsn || '-'}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;text-align:right;">${item.qty || 1} ${item.unit || 'pcs'}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;text-align:right;">${formatINR(item.rate || 0)}</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;">${formatINR(item.total || (Number(item.qty || 1) * Number(item.rate || 0)))}</td>
+            </tr>
+          `).join('');
+          return groupHeader + itemRows;
+        }).join('')
+      : `<tr><td colspan="6" style="padding:14px;text-align:center;color:#6b7280;">No itemized breakdown recorded</td></tr>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '210mm';
+    iframe.style.height = '297mm';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    document.body.appendChild(iframe);
+
+    const pri = iframe.contentWindow;
+    pri.document.open();
+    pri.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Purchase Bill - ${bill.invoiceNumber || bill.id}</title>
+          <style>
+            @page { size: A4 portrait; margin: 12mm; }
+            body { font-family: Inter, system-ui, -apple-system, sans-serif; color: #111827; margin: 0; padding: 24px; font-size: 13px; }
+            .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #f59e0b; padding-bottom: 14px; margin-bottom: 18px; }
+            .title { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; margin: 0; }
+            .meta { text-align: right; font-size: 12px; line-height: 1.6; }
+            .box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; margin-bottom: 18px; display: flex; justify-content: space-between; gap: 16px; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 12px; }
+            th { background: #111827; color: #ffffff; padding: 8px 10px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+            .totals { width: 280px; margin-left: auto; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; background: #f9fafb; font-size: 12px; }
+            .tot-row { display: flex; justify-content: space-between; padding: 4px 0; }
+            .tot-grand { border-top: 1px solid #d1d5db; margin-top: 6px; padding-top: 8px; font-size: 15px; font-weight: 900; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <h1 class="title">MURUGAN ENTERPRISES</h1>
+              <div style="color:#4b5563;font-size:12px;margin-top:4px;">Purchase &amp; Expense Bill Statement</div>
+            </div>
+            <div class="meta">
+              <div><strong>Bill ID:</strong> #${bill.id}</div>
+              <div><strong>Vendor Invoice #:</strong> ${bill.invoiceNumber || '-'}</div>
+              <div><strong>Bill Date:</strong> ${formatDate(bill.expenseDate)}</div>
+              <div><strong>Due Date:</strong> ${formatDate(bill.dueDate)}</div>
+            </div>
+          </div>
+          <div class="box">
+            <div>
+              <div style="font-size:10px;text-transform:uppercase;color:#6b7280;font-weight:700;">Vendor / Supplier</div>
+              <div style="font-size:15px;font-weight:800;margin-top:4px;">${bill.vendorName || '-'}</div>
+              <div style="font-size:11px;color:#4b5563;margin-top:2px;">Vendor ID: ${bill.vendorId || '-'}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:10px;text-transform:uppercase;color:#6b7280;font-weight:700;">Payment Status</div>
+              <div style="font-size:14px;font-weight:800;margin-top:4px;color:${bill.status === 'Paid' ? '#059669' : '#d97706'};">${bill.status || 'Pending'}</div>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px;text-align:center;">#</th>
+                <th>Item Description</th>
+                <th style="text-align:center;">HSN</th>
+                <th style="text-align:right;">Qty</th>
+                <th style="text-align:right;">Rate</th>
+                <th style="text-align:right;">Total</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="totals">
+            <div class="tot-row"><span>Subtotal:</span><strong>${formatINR(bill.subtotal || bill.amount)}</strong></div>
+            <div class="tot-row"><span>GST / Tax:</span><strong>${formatINR(bill.taxTotal || 0)}</strong></div>
+            <div class="tot-row tot-grand"><span>Total (INR):</span><span>${formatINR(bill.amount)}</span></div>
+            <div class="tot-row"><span>Amount Paid:</span><strong style="color:#059669;">${formatINR(bill.amountPaid || 0)}</strong></div>
+            <div class="tot-row"><span>Due Amount:</span><strong style="color:#d97706;">${formatINR(bill.dueAmount || 0)}</strong></div>
+          </div>
+        </body>
+      </html>
+    `);
+    pri.document.close();
+    setTimeout(() => {
+      pri.focus();
+      pri.print();
+      setTimeout(() => {
+        if (document.body.contains(iframe)) document.body.removeChild(iframe);
+      }, 1500);
+    }, 200);
   };
 
   // Document Modal Triggers
@@ -3281,214 +3384,47 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               <span>{loading ? "Syncing..." : "Sync"}</span>
             </button>
 
-            {/* Create new button with multi-document dropdown */}
-            <div className={cn("relative", createMenuOpen ? "z-[70]" : "z-10")} ref={createMenuRef}>
-              <div className="inline-flex rounded-xl bg-white/[0.06] border border-white/15 hover:border-amber-400/40 shadow-none transition-all">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeTab === 'payouts') {
-                      handleOpenAddPayout();
-                    } else if (activeTab === 'payments') {
-                      handleOpenPayModal(null);
-                    } else if (activeTab === 'clients') {
-                      handleOpenAddClient();
-                    } else if (activeTab === 'vendors') {
-                      handleOpenAddVendor();
-                    } else if (activeTab === 'purchases') {
-                      handleOpenAddPurchase();
-                    } else if (activeTab === 'quotes') {
-                      handleCreateDocument('quote');
-                    } else if (activeTab === 'proforma') {
-                      handleCreateDocument('proforma');
-                    } else if (activeTab === 'invoices') {
-                      handleCreateDocument('invoice');
-                    } else {
-                      handleCreateDocument('quote');
-                    }
-                  }}
-                  className="px-3.5 py-2 text-xs font-bold text-white hover:text-amber-300 transition-colors flex items-center gap-2 cursor-pointer active:scale-95"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5] text-amber-400" />
-                  <span>
-                    {activeTab === 'payments' ? 'Record Receipt' :
-                     activeTab === 'invoices' ? 'Create Tax Invoice' :
-                     activeTab === 'proforma' ? 'Create Proforma' :
-                     activeTab === 'vendors' ? 'Add Vendor' :
-                     activeTab === 'purchases' ? 'Add Expense' :
-                     activeTab === 'payouts' ? 'Create Payout' :
-                     activeTab === 'clients' ? 'Add Client' : 'Create Quotation'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreateMenuOpen(prev => !prev)}
-                  className="px-2 py-2 border-l border-white/10 text-white/60 hover:text-white hover:bg-white/[0.06] rounded-r-xl transition-colors cursor-pointer"
-                  title="Select document type to create"
-                >
-                  <ChevronDown className={cn("w-3.5 h-3.5 transition-transform duration-200", createMenuOpen && "rotate-180 text-amber-400")} />
-                </button>
-              </div>
-
-              {/* Dropdown Options */}
-              <AnimatePresence>
-                {createMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute right-0 top-full mt-2 w-64 bg-[#0c0d15] border border-white/20 rounded-2xl shadow-2xl shadow-black/90 p-1.5 z-[100] text-left ring-1 ring-white/10"
-                  >
-                    <div className="text-[10px] font-bold text-white/40 px-3 py-1.5 uppercase tracking-wider">
-                      Create Document / Action
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        handleCreateDocument('quote');
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'quotes' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
-                      )}
-                    >
-                      <FileText className="w-4 h-4 text-amber-400 shrink-0" />
-                      <div>
-                        <div className="font-bold flex items-center gap-1.5">
-                          <span>Quotation</span>
-                          {activeTab === 'quotes' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
-                        </div>
-                        <div className="text-[10px] text-white/40 font-normal">Price estimate &amp; institutional proposal</div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        handleCreateDocument('proforma');
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'proforma' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
-                      )}
-                    >
-                      <Layers className="w-4 h-4 text-amber-400 shrink-0" />
-                      <div>
-                        <div className="font-bold flex items-center gap-1.5">
-                          <span>Proforma Invoice</span>
-                          {activeTab === 'proforma' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
-                        </div>
-                        <div className="text-[10px] text-white/40 font-normal">Preliminary bill for advance payment</div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        handleCreateDocument('invoice');
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'invoices' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/10"
-                      )}
-                    >
-                      <Receipt className="w-4 h-4 text-amber-400 shrink-0" />
-                      <div>
-                        <div className="font-bold flex items-center gap-1.5">
-                          <span>Tax Invoice</span>
-                          {activeTab === 'invoices' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
-                        </div>
-                        <div className="text-[10px] text-white/40 font-normal">Official GST Tax Invoice for order</div>
-                      </div>
-                    </button>
-                    <div className="my-1 border-t border-white/10" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        handleOpenPayModal(null);
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'payments' ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "text-white/80 hover:text-emerald-300 hover:bg-emerald-500/15"
-                      )}
-                    >
-                      <CreditCard className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <div>
-                        <div className="text-emerald-300 font-black flex items-center gap-1.5">
-                          <span>Payment Receipt</span>
-                          {activeTab === 'payments' && <span className="text-[9px] bg-emerald-500/30 text-emerald-200 px-1 rounded font-normal">Active</span>}
-                        </div>
-                        <div className="text-[10px] text-white/40 font-normal">Record receipt against an invoice</div>
-                      </div>
-                    </button>
-                    <div className="my-1 border-t border-white/10" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        handleOpenAddVendor();
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'vendors' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/15"
-                      )}
-                    >
-                      <Building2 className="w-4 h-4 text-amber-400 shrink-0" />
-                      <div>
-                        <div className="text-amber-300 font-black flex items-center gap-1.5">
-                          <span>Vendor / Supplier</span>
-                          {activeTab === 'vendors' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
-                        </div>
-                        <div className="text-[10px] text-white/40 font-normal">Add raw material or goods supplier</div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        handleOpenAddPurchase();
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'purchases' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/15"
-                      )}
-                    >
-                      <ShoppingBag className="w-4 h-4 text-amber-400 shrink-0" />
-                      <div>
-                        <div className="text-amber-300 font-black flex items-center gap-1.5">
-                          <span>Purchase / Expense Bill</span>
-                          {activeTab === 'purchases' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
-                        </div>
-                        <div className="text-[10px] text-white/40 font-normal">Record bill with Men/Women grouped items</div>
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateMenuOpen(false);
-                        handleOpenAddPayout();
-                      }}
-                      className={cn(
-                        "w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer",
-                        activeTab === 'payouts' ? "bg-amber-400/20 text-amber-300 border border-amber-400/30" : "text-white/80 hover:text-amber-300 hover:bg-amber-400/15"
-                      )}
-                    >
-                      <Receipt className="w-4 h-4 text-amber-400 shrink-0" />
-                      <div>
-                        <div className="text-amber-300 font-black flex items-center gap-1.5">
-                          <span>Payout Receipt</span>
-                          {activeTab === 'payouts' && <span className="text-[9px] bg-amber-400/30 text-amber-200 px-1 rounded font-normal">Active</span>}
-                        </div>
-                        <div className="text-[10px] text-white/40 font-normal">Disburse payment voucher to vendor</div>
-                      </div>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            {/* Direct Create button for the active section (hidden on Regular Expenses & Stock which have their own buttons) */}
+            {activeTab !== 'regular_expenses' && activeTab !== 'inventory' && (
+            <div className="relative z-10">
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeTab === 'payouts') {
+                    handleOpenAddPayout();
+                  } else if (activeTab === 'payments') {
+                    handleOpenPayModal(null);
+                  } else if (activeTab === 'clients') {
+                    handleOpenAddClient();
+                  } else if (activeTab === 'vendors') {
+                    handleOpenAddVendor();
+                  } else if (activeTab === 'purchases') {
+                    handleOpenAddPurchase();
+                  } else if (activeTab === 'quotes') {
+                    handleCreateDocument('quote');
+                  } else if (activeTab === 'proforma') {
+                    handleCreateDocument('proforma');
+                  } else if (activeTab === 'invoices') {
+                    handleCreateDocument('invoice');
+                  } else {
+                    handleCreateDocument('quote');
+                  }
+                }}
+                className="px-3.5 py-2 rounded-xl bg-white/[0.06] border border-white/15 hover:border-amber-400/40 text-xs font-bold text-white hover:text-amber-300 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5] text-amber-400" />
+                <span>
+                  {activeTab === 'payments' ? 'Record Receipt' :
+                   activeTab === 'invoices' ? 'Create Tax Invoice' :
+                   activeTab === 'proforma' ? 'Create Proforma' :
+                   activeTab === 'vendors' ? 'Add Vendor' :
+                   activeTab === 'purchases' ? 'Add Expense' :
+                   activeTab === 'payouts' ? 'Create Payout' :
+                   activeTab === 'clients' ? 'Add Client' : 'Create Quotation'}
+                </span>
+              </button>
             </div>
+            )}
           </div>
         </div>
 
@@ -7311,14 +7247,24 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
 
-                                {/* Open Full View shortcut */}
+                                {/* Exact A4 Document Preview */}
                                 <button
                                   type="button"
-                                  onClick={() => setQuickPreviewPurchase(pb)}
-                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
-                                  title="Open Full Statement"
+                                  onClick={() => setBillDocumentModal(pb)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-blue-400 transition-colors cursor-pointer"
+                                  title="Exact Bill Preview"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
+                                </button>
+
+                                {/* Export / Print Bill PDF */}
+                                <button
+                                  type="button"
+                                  onClick={() => handlePrintPurchaseBill(pb)}
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                                  title="Export / Print Bill PDF"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
                                 </button>
 
                                 {/* Edit shortcut */}
@@ -8478,6 +8424,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
       {activeTab === 'regular_expenses' && (
         <RegularExpensesPanel
           expenses={regularExpenses}
+          invoices={invoices}
           onRefresh={() => loadAllFinancialData(true)}
           currentUser={currentUser}
           showToast={showToast}
@@ -10383,10 +10330,12 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <button
                   type="button"
                   onClick={() => {
-                    showToast(`Opening document view for #${quickPreviewPurchase.id}`);
+                    const p = quickPreviewPurchase;
+                    setQuickPreviewPurchase(null);
+                    setBillDocumentModal(p);
                   }}
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Open full view"
+                  title="Open exact A4 document preview"
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
                   <span>Open</span>
@@ -10407,14 +10356,12 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
                 <button
                   type="button"
-                  onClick={() => {
-                    handleExportPurchasesCSV();
-                  }}
+                  onClick={() => handlePrintPurchaseBill(quickPreviewPurchase)}
                   className="px-2.5 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-1.5 transition-colors cursor-pointer text-gray-300 hover:text-white"
-                  title="Download CSV"
+                  title="Export / Print Bill PDF"
                 >
                   <Download className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Download</span>
+                  <span>Export</span>
                 </button>
 
                 <button
@@ -10664,7 +10611,132 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         document.body
       )}
 
-      {/* ── 9.4b Add Item Group Popup ── */}
+      {/* ── 9.3b Exact A4 Purchase Bill Document Preview & Export Modal ── */}
+      {billDocumentModal && createPortal(
+        <div
+          className="fixed inset-0 z-[100000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setBillDocumentModal(null)}
+        >
+          <div
+            className="w-full max-w-4xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-[#141522] border-b border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Receipt className="w-4 h-4 text-amber-400" />
+                <span className="font-mono font-bold text-sm text-white">
+                  Purchase Bill #{billDocumentModal.id}
+                </span>
+                <span className="text-xs text-gray-400">· {billDocumentModal.invoiceNumber}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handlePrintPurchaseBill(billDocumentModal)}
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export / Print PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillDocumentModal(null)}
+                  className="p-1.5 rounded-xl bg-white/[0.06] hover:bg-white/15 text-gray-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 bg-[#0a0b10]">
+              <div className="bg-white text-[#111827] rounded-2xl p-8 max-w-[780px] mx-auto shadow-2xl space-y-6">
+                <div className="flex items-start justify-between border-b-2 border-amber-400 pb-4">
+                  <div>
+                    <h2 className="text-2xl font-black tracking-tight text-black">MURUGAN ENTERPRISES</h2>
+                    <p className="text-xs text-gray-500 mt-1">Purchase &amp; Expense Bill Statement</p>
+                  </div>
+                  <div className="text-right text-xs space-y-1">
+                    <div><span className="text-gray-500">Bill ID:</span> <strong className="font-mono">#{billDocumentModal.id}</strong></div>
+                    <div><span className="text-gray-500">Vendor Inv #:</span> <strong className="font-mono">{billDocumentModal.invoiceNumber || '-'}</strong></div>
+                    <div><span className="text-gray-500">Bill Date:</span> <strong>{formatDate(billDocumentModal.expenseDate)}</strong></div>
+                    <div><span className="text-gray-500">Due Date:</span> <strong>{formatDate(billDocumentModal.dueDate)}</strong></div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Vendor / Supplier</span>
+                    <p className="text-base font-extrabold text-gray-900 mt-0.5">{billDocumentModal.vendorName}</p>
+                    <p className="text-xs text-gray-500 font-mono">Vendor ID: {billDocumentModal.vendorId || '-'}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Status</span>
+                    <span className={cn(
+                      "inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold",
+                      billDocumentModal.status === 'Paid' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"
+                    )}>
+                      {billDocumentModal.status}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto border border-gray-200 rounded-xl">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-gray-900 text-white uppercase text-[10px] tracking-wider">
+                      <tr>
+                        <th className="py-2.5 px-3 text-center w-10">#</th>
+                        <th className="py-2.5 px-3">Item Description</th>
+                        <th className="py-2.5 px-3 text-center">HSN</th>
+                        <th className="py-2.5 px-3 text-right">Qty</th>
+                        <th className="py-2.5 px-3 text-right">Rate</th>
+                        <th className="py-2.5 px-3 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {Array.isArray(billDocumentModal.groups) && billDocumentModal.groups.length > 0 ? (
+                        billDocumentModal.groups.map((group, gIdx) => (
+                          <React.Fragment key={gIdx}>
+                            <tr className="bg-gray-100">
+                              <td colSpan={6} className="py-2 px-3 font-bold text-gray-800">{group.name || 'Items'}</td>
+                            </tr>
+                            {(group.items || []).map((item, idx) => (
+                              <tr key={idx}>
+                                <td className="py-2 px-3 text-center text-gray-500 font-mono">{idx + 1}</td>
+                                <td className="py-2 px-3 font-medium text-gray-900">{item.name || item.description || 'Item'}</td>
+                                <td className="py-2 px-3 text-center font-mono text-gray-600">{item.hsn || '-'}</td>
+                                <td className="py-2 px-3 text-right font-mono">{item.qty || 1} {item.unit || 'pcs'}</td>
+                                <td className="py-2 px-3 text-right font-mono">{formatINR(item.rate || 0)}</td>
+                                <td className="py-2 px-3 text-right font-mono font-bold">{formatINR(item.total || (Number(item.qty || 1) * Number(item.rate || 0)))}</td>
+                              </tr>
+                            ))}
+                          </React.Fragment>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={6} className="py-6 text-center text-gray-400">No itemized breakdown recorded</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex justify-end">
+                  <div className="w-72 bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2 text-xs font-mono">
+                    <div className="flex justify-between"><span className="text-gray-600">Subtotal:</span><strong>{formatINR(billDocumentModal.subtotal || billDocumentModal.amount)}</strong></div>
+                    <div className="flex justify-between"><span className="text-gray-600">GST / Tax:</span><strong>{formatINR(billDocumentModal.taxTotal || 0)}</strong></div>
+                    <div className="flex justify-between pt-2 border-t border-gray-300 text-sm font-black">
+                      <span>Total (INR):</span><span>{formatINR(billDocumentModal.amount)}</span>
+                    </div>
+                    <div className="flex justify-between text-emerald-700"><span>Paid:</span><strong>{formatINR(billDocumentModal.amountPaid || 0)}</strong></div>
+                    <div className="flex justify-between text-amber-700"><span>Due:</span><strong>{formatINR(billDocumentModal.dueAmount || 0)}</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
       {addGroupModalOpen && createPortal(
         <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4">
           <div

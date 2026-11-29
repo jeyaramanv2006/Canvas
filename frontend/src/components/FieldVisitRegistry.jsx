@@ -13,7 +13,7 @@ import InvoiceDocumentModal from './InvoiceDocumentModal';
 import ProductBadge from './ProductBadge';
 import VerifySchoolDiscoveryModal from './VerifySchoolDiscoveryModal';
 import AestheticSelect from './AestheticSelect';
-import { cn } from '../lib/utils';
+import { cn, formatAppDate } from '../lib/utils';
 
 export default function FieldVisitRegistry({ currentUser }) {
   const [visits, setVisits] = useState([]);
@@ -613,7 +613,7 @@ export default function FieldVisitRegistry({ currentUser }) {
                     <span className="flex items-center gap-1 font-medium">
                       <Calendar className="w-3 h-3 text-amber-400 shrink-0" />
                       <span><strong className={cn(isOverdue ? "text-rose-400 font-bold" : "text-white/80")}>
-                        {visit.follow_up_date || 'No follow-up'}
+                        {visit.follow_up_date ? formatAppDate(visit.follow_up_date) : 'No follow-up'}
                         {isOverdue && ' (!)'}
                       </strong></span>
                     </span>
@@ -637,19 +637,11 @@ export default function FieldVisitRegistry({ currentUser }) {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingVisit(visit);
-                      }}
-                      className="px-3 py-1 bg-white/[0.05] hover:bg-amber-400/15 text-white/80 hover:text-amber-300 border border-white/10 hover:border-amber-400/40 rounded-xl font-bold inline-flex items-center gap-1.5 transition text-[11px] cursor-pointer"
-                    >
-                      <Edit3 className="w-3 h-3 text-amber-400" />
-                      <span>Edit</span>
-                    </button>
-                  </div>
+                  {(visit.visit_date || visit.created_at) && (
+                    <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] text-white/60">
+                      <span>{formatAppDate(visit.visit_date || visit.created_at)}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -730,6 +722,7 @@ export default function FieldVisitRegistry({ currentUser }) {
                   {selectedDetailVisit.board ? ` · ${selectedDetailVisit.board}` : selectedDetailVisit.institution_type ? ` · ${selectedDetailVisit.institution_type}` : ''}
                   {selectedDetailVisit.student_strength && Number(selectedDetailVisit.student_strength) > 0 ? ` · ${Number(selectedDetailVisit.student_strength).toLocaleString('en-IN')} students` : ''}
                   {selectedDetailVisit.canvasser_name ? ` · Canvasser: ${selectedDetailVisit.canvasser_name}` : ''}
+                  {(selectedDetailVisit.visit_date || selectedDetailVisit.created_at) ? ` · ${formatAppDate(selectedDetailVisit.visit_date || selectedDetailVisit.created_at)}` : ''}
                 </p>
               </div>
               <button
@@ -762,7 +755,7 @@ export default function FieldVisitRegistry({ currentUser }) {
                   <span className="text-purple-300">{selectedDetailVisit.outcome_status || 'Open'}</span>
                 </p>
                 <p className="text-white/55 mt-1">
-                  Follow-up: <strong className="text-amber-300">{selectedDetailVisit.follow_up_date || 'None'}</strong>
+                  Follow-up: <strong className="text-amber-300">{selectedDetailVisit.follow_up_date ? formatAppDate(selectedDetailVisit.follow_up_date) : 'None'}</strong>
                 </p>
               </div>
             </div>

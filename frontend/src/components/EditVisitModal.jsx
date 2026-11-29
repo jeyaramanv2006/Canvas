@@ -54,7 +54,9 @@ export default function EditVisitModal({ isOpen, onClose, visit, onSave, onDelet
     if (visit) {
       setFormData({
         ...visit,
-        product_interests: Array.isArray(visit.product_interests) ? [...visit.product_interests] : [],
+        product_interests: Array.isArray(visit.product_interests)
+          ? visit.product_interests.filter(p => typeof p === 'string' && p.trim().length > 0)
+          : [],
         product_specifications: visit.product_specifications || '',
         attachments: Array.isArray(visit.attachments) ? [...visit.attachments] : [],
         follow_up_date: visit.follow_up_date || ''
@@ -186,24 +188,10 @@ export default function EditVisitModal({ isOpen, onClose, visit, onSave, onDelet
           {/* Header */}
           <div className="flex items-center justify-between p-5 sm:p-6 border-b border-white/[0.08] bg-black/40">
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400/10 text-amber-300 border border-amber-400/30">
-                  {isManager ? 'Executive Control' : 'Field Record Edit'}
-                </span>
-                {formData.is_from_master_db ? (
-                  <span className="text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm">
-                    🏛️ Master DB School
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 shadow-sm">
-                    🆕 Unlisted / Custom
-                  </span>
-                )}
-                {formData.canvasser_name && (
-                  <span className="text-xs text-white/50">by {formData.canvasser_name}</span>
-                )}
-              </div>
-              <h2 className="text-lg sm:text-xl font-black text-white mt-1.5 tracking-tight">{formData.school_name || 'Edit School Visit'}</h2>
+              <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">{formData.school_name || 'Edit School Visit'}</h2>
+              {formData.canvasser_name && (
+                <p className="text-xs text-white/50 mt-0.5">Logged by {formData.canvasser_name}</p>
+              )}
             </div>
             <button
               onClick={onClose}

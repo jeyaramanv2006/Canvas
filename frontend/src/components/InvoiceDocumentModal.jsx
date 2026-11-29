@@ -30,7 +30,7 @@ import {
   ArrowUpDown
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
-import { cn } from '../lib/utils';
+import { cn, formatAppDate } from '../lib/utils';
 import { searchMasterSchoolsLocal } from '../data/masterSchools';
 import AestheticSelect from './AestheticSelect';
 import AestheticDatePicker from './AestheticDatePicker';
@@ -228,16 +228,7 @@ export default function InvoiceDocumentModal({
   };
 
   // Helper date formatter for display / print
-  const formatDisplayDate = (d) => {
-    if (!d) return '';
-    try {
-      const parsed = new Date(d);
-      if (isNaN(parsed.getTime())) return d;
-      return parsed.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-    } catch {
-      return d;
-    }
-  };
+  const formatDisplayDate = (d) => formatAppDate(d, '');
 
   // Initialize Modal Values
   const dataId = data?.id;

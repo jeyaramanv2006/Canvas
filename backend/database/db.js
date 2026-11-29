@@ -427,6 +427,9 @@ export async function initDB() {
       amount REAL NOT NULL,
       petrol_amount REAL DEFAULT 0,
       food_amount REAL DEFAULT 0,
+      delivery_charges REAL DEFAULT 0,
+      sampling_charges REAL DEFAULT 0,
+      linked_invoice_id TEXT DEFAULT '',
       other_expenses TEXT DEFAULT '[]',
       attachments TEXT DEFAULT '[]',
       notes TEXT,
@@ -518,6 +521,9 @@ export async function initDB() {
     const regExpInfo = db.prepare("PRAGMA table_info(regular_expenses)").all().map(c => c.name);
     if (!regExpInfo.includes('petrol_amount')) db.exec("ALTER TABLE regular_expenses ADD COLUMN petrol_amount REAL DEFAULT 0;");
     if (!regExpInfo.includes('food_amount')) db.exec("ALTER TABLE regular_expenses ADD COLUMN food_amount REAL DEFAULT 0;");
+    if (!regExpInfo.includes('delivery_charges')) db.exec("ALTER TABLE regular_expenses ADD COLUMN delivery_charges REAL DEFAULT 0;");
+    if (!regExpInfo.includes('sampling_charges')) db.exec("ALTER TABLE regular_expenses ADD COLUMN sampling_charges REAL DEFAULT 0;");
+    if (!regExpInfo.includes('linked_invoice_id')) db.exec("ALTER TABLE regular_expenses ADD COLUMN linked_invoice_id TEXT DEFAULT '';");
     if (!regExpInfo.includes('other_expenses')) db.exec("ALTER TABLE regular_expenses ADD COLUMN other_expenses TEXT DEFAULT '[]';");
     if (!regExpInfo.includes('attachments')) db.exec("ALTER TABLE regular_expenses ADD COLUMN attachments TEXT DEFAULT '[]';");
   } catch (e) {

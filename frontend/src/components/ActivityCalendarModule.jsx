@@ -4,7 +4,7 @@ import {
   CreditCard, ShoppingBag, Package, Wallet, MapPin, Mail, Clock, ArrowDownLeft, ArrowUpRight
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
-import { cn } from '../lib/utils';
+import { cn, formatAppDate } from '../lib/utils';
 
 const CATEGORIES = [
   { id: 'all', label: 'All Activity' },
@@ -542,12 +542,7 @@ export default function ActivityCalendarModule() {
                 Day Activity Log
               </span>
               <h3 className="text-sm sm:text-base font-black text-white mt-0.5">
-                {new Date(selectedDate + 'T00:00:00').toLocaleDateString('en-IN', {
-                  weekday: 'short',
-                  day: '2-digit',
-                  month: 'short',
-                  year: 'numeric'
-                })}
+                {formatAppDate(selectedDate)}
               </h3>
             </div>
 

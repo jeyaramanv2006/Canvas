@@ -8,7 +8,7 @@ import {
   ChevronDown, CheckCircle
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
-import { cn } from '../lib/utils';
+import { cn, formatAppDate } from '../lib/utils';
 import ProductBadge from './ProductBadge';
 
 export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, schoolName, onOpenVisitDetails }) {
@@ -69,27 +69,7 @@ export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, school
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-[11px] font-bold text-amber-400 bg-amber-400/10 border border-amber-400/25 px-2 py-0.5 rounded-md">
-                  {school.id || schoolId}
-                </span>
-                {school.board && (
-                  <span className="text-[11px] font-bold text-blue-300 bg-blue-500/15 border border-blue-500/30 px-2.5 py-0.5 rounded-full">
-                    {school.board}
-                  </span>
-                )}
-                {school.priority && (
-                  <span className={cn(
-                    "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase",
-                    school.priority === 'High' ? "bg-rose-500/15 text-rose-300 border border-rose-500/30" :
-                    school.priority === 'Medium' ? "bg-amber-500/15 text-amber-300 border border-amber-500/30" :
-                    "bg-gray-500/15 text-gray-300 border border-gray-500/30"
-                  )}>
-                    {school.priority} Priority
-                  </span>
-                )}
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white mt-1">
+              <h2 className="text-xl sm:text-2xl font-black text-white">
                 {school.school_name || schoolName || 'Institutional School Portfolio'}
               </h2>
               <div className="flex items-center gap-4 text-xs text-gray-400 mt-1 flex-wrap">
@@ -264,13 +244,7 @@ export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, school
                             </span>
                             <span className="text-xs text-gray-400 flex items-center gap-1 font-mono">
                               <Clock className="w-3 h-3 text-gray-500" />
-                              {new Date(v.created_at || Date.now()).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
+                              {formatAppDate(v.created_at || new Date())}
                             </span>
                           </div>
 
@@ -420,7 +394,7 @@ export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, school
                               </span>
                             </div>
                             <p className="text-[11px] text-gray-400">
-                              Issued by <strong className="text-gray-300">{q.canvasser_name}</strong> on {new Date(q.created_at).toLocaleDateString('en-IN')}
+                              Issued by <strong className="text-gray-300">{q.canvasser_name}</strong> on {formatAppDate(q.created_at)}
                             </p>
                           </div>
 
@@ -484,7 +458,7 @@ export default function SchoolPortfolioModal({ isOpen, onClose, schoolId, school
                               </span>
                             </div>
                             <p className="text-[11px] text-gray-400">
-                              Issued by <strong className="text-gray-300">{inv.canvasser_name}</strong> on {new Date(inv.created_at).toLocaleDateString('en-IN')}
+                              Issued by <strong className="text-gray-300">{inv.canvasser_name}</strong> on {formatAppDate(inv.created_at)}
                             </p>
                           </div>
 

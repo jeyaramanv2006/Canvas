@@ -5,7 +5,8 @@ import {
   TrendingUp, Users, Calendar, X, BarChart3, Camera, Eye, Loader2,
   LayoutGrid, Table as TableIcon, ChevronLeft, ChevronRight, ChevronDown, ChevronUp,
   Building2, MapPin, Phone, User, Clock, CheckCircle2, CalendarDays,
-  Target, Award, Zap, Layers, Sparkles, ArrowUpDown, PieChart as PieChartIcon
+  Target, Award, Zap, Layers, Sparkles, ArrowUpDown, PieChart as PieChartIcon,
+  Truck, Package, FileText
 } from 'lucide-react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
@@ -52,6 +53,7 @@ function getWeekLabel(dateStr) {
 
 export default function RegularExpensesPanel({
   expenses = [],
+  invoices = [],
   visits: propVisits = null,
   onRefresh,
   currentUser,
@@ -59,6 +61,17 @@ export default function RegularExpensesPanel({
   formatINR,
   initialViewMode = 'cards'
 }) {
+  const isAdminOrCeo = ['admin', 'ceo'].includes(String(currentUser?.role || '').toLowerCase());
+  const invoiceOptions = useMemo(() => {
+    const list = Array.isArray(invoices) ? invoices : [];
+    return [
+      { value: '', label: 'None (Not linked to invoice)' },
+      ...list.map(inv => ({
+        value: inv.id,
+        label: `${inv.id} · ${inv.school_name || 'School'}`
+      }))
+    ];
+  }, [invoices]);
   const [searchTerm, setSearchTerm] = useState('');
   const [canvasserFilter, setCanvasserFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
@@ -107,6 +120,9 @@ export default function RegularExpensesPanel({
     district: '',
     petrol_amount: '',
     food_amount: '',
+    delivery_charges: '',
+    sampling_charges: '',
+    linked_invoice_id: '',
     other_expenses: [], // [{ id, name, amount }]
     attachments: [],    // [{ url, name, fileId }]
     notes: '',
@@ -125,6 +141,7 @@ export default function RegularExpensesPanel({
         (e.canvasser_name || '').toLowerCase().includes(q) ||
         (e.notes || '').toLowerCase().includes(q) ||
         (e.district || '').toLowerCase().includes(q) ||
+        (e.linked_invoice_id || '').toLowerCase().includes(q) ||
         (Array.isArray(e.other_expenses) && e.other_expenses.some(o => (o.name || '').toLowerCase().includes(q)));
       const matchCanvasser = canvasserFilter === 'All' || e.canvasser_name === canvasserFilter;
       const matchFrom = !dateFrom || (e.expense_date && e.expense_date >= dateFrom);
@@ -134,8 +151,8 @@ export default function RegularExpensesPanel({
     return [...list].sort((a, b) => {
       const dateA = new Date(a.expense_date || a.created_at || 0).getTime() || 0;
       const dateB = new Date(b.expense_date || b.created_at || 0).getTime() || 0;
-      const totalA = (Number(a.petrol_amount) || 0) + (Number(a.food_amount) || 0) + (Array.isArray(a.other_expenses) ? a.other_expenses.reduce((s, o) => s + (Number(o.amount) || 0), 0) : 0);
-      const totalB = (Number(b.petrol_amount) || 0) + (Number(b.food_amount) || 0) + (Array.isArray(b.other_expenses) ? b.other_expenses.reduce((s, o) => s + (Number(o.amount) || 0), 0) : 0);
+      const totalA = (Number(a.petrol_amount) || 0) + (Number(a.food_amount) || 0) + (Number(a.delivery_charges) || 0) + (Number(a.sampling_charges) || 0) + (Array.isArray(a.other_expenses) ? a.other_expenses.reduce((s, o) => s + (Number(o.amount) || 0), 0) : 0);
+      const totalB = (Number(b.petrol_amount) || 0) + (Number(b.food_amount) || 0) + (Number(b.delivery_charges) || 0) + (Number(b.sampling_charges) || 0) + (Array.isArray(b.other_expenses) ? b.other_expenses.reduce((s, o) => s + (Number(o.amount) || 0), 0) : 0);
       if (sortBy === 'oldest') return dateA - dateB;
       if (sortBy === 'amount_desc') return totalB - totalA;
       if (sortBy === 'amount_asc') return totalA - totalB;
@@ -169,7 +186,11 @@ export default function RegularExpensesPanel({
     const total = filteredExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const petrol = filteredExpenses.reduce((s, e) => s + (Number(e.petrol_amount) || (e.category === 'Petrol' ? Number(e.amount) : 0)), 0);
     const food = filteredExpenses.reduce((s, e) => s + (Number(e.food_amount) || (e.category === 'Food' ? Number(e.amount) : 0)), 0);
-    const other = Math.max(0, total - petrol - food);
+    const delivery = filteredExpenses.reduce((s, e) => s + (Number(e.delivery_charges) || 0), 0);
+    const sampling = filteredExpenses.reduce((s, e) => s + (Number(e.sampling_charges) || 0), 0);
+    const deliverySamplingTotal = delivery + sampling;
+    const linkedInvoiceCount = filteredExpenses.filter(e => Boolean(e.linked_invoice_id)).length;
+    const other = Math.max(0, total - petrol - food - deliverySamplingTotal);
 
     // Map visits in active date range by canvasser name (lowercase)
     const visitsMap = {};
@@ -297,6 +318,10 @@ export default function RegularExpensesPanel({
       total,
       petrol,
       food,
+      delivery,
+      sampling,
+      deliverySamplingTotal,
+      linkedInvoiceCount,
       other,
       topSpender,
       canvassersList,
@@ -508,11 +533,17 @@ export default function RegularExpensesPanel({
 
   const handleOpenAdd = (defaultDate = null) => {
     setEditingId(null);
+    const validDate = typeof defaultDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(defaultDate)
+      ? defaultDate
+      : (selectedCalendarDate || new Date().toISOString().split('T')[0]);
     setFormData({
-      expense_date: defaultDate || selectedCalendarDate || new Date().toISOString().split('T')[0],
+      expense_date: validDate,
       district: '',
       petrol_amount: '',
       food_amount: '',
+      delivery_charges: '',
+      sampling_charges: '',
+      linked_invoice_id: '',
       other_expenses: [],
       attachments: [],
       notes: '',
@@ -539,6 +570,9 @@ export default function RegularExpensesPanel({
       district: exp.district || '',
       petrol_amount: exp.petrol_amount ? String(exp.petrol_amount) : (exp.category === 'Petrol' ? String(exp.amount) : ''),
       food_amount: exp.food_amount ? String(exp.food_amount) : (exp.category === 'Food' ? String(exp.amount) : ''),
+      delivery_charges: exp.delivery_charges ? String(exp.delivery_charges) : '',
+      sampling_charges: exp.sampling_charges ? String(exp.sampling_charges) : '',
+      linked_invoice_id: exp.linked_invoice_id || '',
       other_expenses: others.map((o, idx) => ({ id: o.id || `oth_${idx}`, name: o.name || '', amount: String(o.amount || '') })),
       attachments: atts,
       notes: exp.notes || '',
@@ -610,11 +644,13 @@ export default function RegularExpensesPanel({
     e.preventDefault();
     const pAmt = Number(formData.petrol_amount) || 0;
     const fAmt = Number(formData.food_amount) || 0;
+    const dAmt = isAdminOrCeo ? (Number(formData.delivery_charges) || 0) : 0;
+    const sAmt = isAdminOrCeo ? (Number(formData.sampling_charges) || 0) : 0;
     const validOthers = (formData.other_expenses || [])
       .filter(o => o.name && Number(o.amount) > 0)
       .map(o => ({ ...o, amount: Number(o.amount) }));
     const othersSum = validOthers.reduce((s, itm) => s + (Number(itm.amount) || 0), 0);
-    const totalDaily = pAmt + fAmt + othersSum;
+    const totalDaily = pAmt + fAmt + dAmt + sAmt + othersSum;
 
     if (!formData.expense_date) {
       showToast('Please select a valid date.');
@@ -632,6 +668,11 @@ export default function RegularExpensesPanel({
         district: formData.district || '',
         petrol_amount: pAmt,
         food_amount: fAmt,
+        ...(isAdminOrCeo ? {
+          delivery_charges: dAmt,
+          sampling_charges: sAmt,
+          linked_invoice_id: formData.linked_invoice_id || ''
+        } : {}),
         other_expenses: validOthers,
         attachments: formData.attachments || [],
         notes: formData.notes || '',
@@ -673,17 +714,22 @@ export default function RegularExpensesPanel({
   };
 
   const handleExportCSV = () => {
-    const headers = ['ID', 'Date', 'Canvasser', 'Petrol (INR)', 'Food (INR)', 'Others (INR)', 'Total Amount (INR)', 'District', 'Notes'];
+    const headers = ['ID', 'Date', 'Canvasser', 'Petrol (INR)', 'Food (INR)', 'Delivery (INR)', 'Sampling (INR)', 'Linked Invoice', 'Others (INR)', 'Total Amount (INR)', 'District', 'Notes'];
     const rows = filteredExpenses.map(e => {
       const p = Number(e.petrol_amount) || (e.category === 'Petrol' ? Number(e.amount) : 0);
       const f = Number(e.food_amount) || (e.category === 'Food' ? Number(e.amount) : 0);
-      const o = Math.max(0, (Number(e.amount) || 0) - p - f);
+      const d = Number(e.delivery_charges) || 0;
+      const s = Number(e.sampling_charges) || 0;
+      const o = Math.max(0, (Number(e.amount) || 0) - p - f - d - s);
       return [
         e.id,
         e.expense_date,
         `"${e.canvasser_name || ''}"`,
         p,
         f,
+        d,
+        s,
+        `"${e.linked_invoice_id || ''}"`,
         o,
         e.amount,
         `"${e.district || ''}"`,
@@ -703,7 +749,7 @@ export default function RegularExpensesPanel({
   return (
     <div className="space-y-4">
       {/* KPI Summary Cards (Central Visit Logs Card Pattern) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
           <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 flex items-center justify-between">
             <span>Total Regular Spend</span>
@@ -732,6 +778,17 @@ export default function RegularExpensesPanel({
           <div className="text-xl font-black font-mono text-sky-300 mt-1.5">{formatINR(metrics.food)}</div>
           <div className="text-[11px] text-gray-400 mt-0.5">
             {metrics.total > 0 ? Math.round((metrics.food / metrics.total) * 100) : 0}% of total spend
+          </div>
+        </div>
+
+        <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 flex items-center justify-between">
+            <span>Delivery + Sampling</span>
+            <Truck className="w-3.5 h-3.5 text-emerald-400" />
+          </div>
+          <div className="text-xl font-black font-mono text-emerald-300 mt-1.5">{formatINR(metrics.deliverySamplingTotal)}</div>
+          <div className="text-[11px] text-gray-400 mt-0.5 font-mono">
+            {metrics.linkedInvoiceCount} linked to invoice{metrics.linkedInvoiceCount === 1 ? '' : 's'}
           </div>
         </div>
 
@@ -1376,7 +1433,7 @@ export default function RegularExpensesPanel({
 
             <button
               type="button"
-              onClick={handleOpenAdd}
+              onClick={() => handleOpenAdd()}
               className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-400/20 cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -1399,6 +1456,9 @@ export default function RegularExpensesPanel({
                 {filteredExpenses.map((exp) => {
                   const pAmt = Number(exp.petrol_amount) || (exp.category === 'Petrol' ? Number(exp.amount) : 0);
                   const fAmt = Number(exp.food_amount) || (exp.category === 'Food' ? Number(exp.amount) : 0);
+                  const dAmt = Number(exp.delivery_charges) || 0;
+                  const sAmt = Number(exp.sampling_charges) || 0;
+                  const linkedInvId = exp.linked_invoice_id || '';
                   let others = [];
                   if (Array.isArray(exp.other_expenses)) others = exp.other_expenses;
                   else if (typeof exp.other_expenses === 'string') {
@@ -1459,6 +1519,39 @@ export default function RegularExpensesPanel({
                                 <span>Food &amp; Refreshments</span>
                               </span>
                               <span className="font-mono font-bold text-white">{formatINR(fAmt)}</span>
+                            </div>
+                          )}
+                          {dAmt > 0 && (
+                            <div className={cn(
+                              "flex items-center justify-between text-xs font-medium",
+                              (pAmt > 0 || fAmt > 0) && "pt-1.5 border-t border-white/[0.04]"
+                            )}>
+                              <span className="text-gray-300 flex items-center gap-2">
+                                <Truck className="w-3.5 h-3.5 text-emerald-400/90" />
+                                <span>Delivery Charges</span>
+                              </span>
+                              <span className="font-mono font-bold text-emerald-300">{formatINR(dAmt)}</span>
+                            </div>
+                          )}
+                          {sAmt > 0 && (
+                            <div className={cn(
+                              "flex items-center justify-between text-xs font-medium",
+                              (pAmt > 0 || fAmt > 0 || dAmt > 0) && "pt-1.5 border-t border-white/[0.04]"
+                            )}>
+                              <span className="text-gray-300 flex items-center gap-2">
+                                <Package className="w-3.5 h-3.5 text-teal-400/90" />
+                                <span>Sampling Charges</span>
+                              </span>
+                              <span className="font-mono font-bold text-teal-300">{formatINR(sAmt)}</span>
+                            </div>
+                          )}
+                          {linkedInvId && (
+                            <div className="flex items-center justify-between text-[11px] font-medium pt-1.5 border-t border-white/[0.04]">
+                              <span className="text-gray-400 flex items-center gap-1.5">
+                                <FileText className="w-3 h-3 text-amber-400" />
+                                <span>Linked Invoice</span>
+                              </span>
+                              <span className="font-mono font-bold text-amber-300">{linkedInvId}</span>
                             </div>
                           )}
                           {others.map((oth, oIdx) => (
@@ -1553,6 +1646,8 @@ export default function RegularExpensesPanel({
                   <th className="py-3 px-3 text-center align-middle">District / Route</th>
                   <th className="py-3 px-3 text-center align-middle">Petrol</th>
                   <th className="py-3 px-3 text-center align-middle">Food</th>
+                  <th className="py-3 px-3 text-center align-middle">Delivery + Sampling</th>
+                  <th className="py-3 px-3 text-center align-middle">Linked Invoice</th>
                   <th className="py-3 px-3 text-center align-middle">Others</th>
                   <th className="py-3 px-3 text-center align-middle">Bill Proof</th>
                   <th className="py-3 px-3 text-center align-middle">Day Total</th>
@@ -1563,7 +1658,7 @@ export default function RegularExpensesPanel({
               <tbody className="divide-y divide-white/[0.04]">
                 {filteredExpenses.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="py-12 text-center text-gray-400">
+                    <td colSpan={13} className="py-12 text-center text-gray-400">
                       <Wallet className="w-9 h-9 mx-auto mb-2 text-white/20" />
                       <p className="text-sm font-semibold text-white/60">No regular expenses logged</p>
                       <p className="text-xs text-white/40 mt-1">Expenses logged by canvassers will appear here.</p>
@@ -1573,6 +1668,9 @@ export default function RegularExpensesPanel({
                   filteredExpenses.map((exp, idx) => {
                     const pAmt = Number(exp.petrol_amount) || (exp.category === 'Petrol' ? Number(exp.amount) : 0);
                     const fAmt = Number(exp.food_amount) || (exp.category === 'Food' ? Number(exp.amount) : 0);
+                    const dAmt = Number(exp.delivery_charges) || 0;
+                    const sAmt = Number(exp.sampling_charges) || 0;
+                    const dsAmt = dAmt + sAmt;
                     let others = [];
                     if (Array.isArray(exp.other_expenses)) others = exp.other_expenses;
                     else if (typeof exp.other_expenses === 'string') {
@@ -1597,6 +1695,12 @@ export default function RegularExpensesPanel({
                         </td>
                         <td className="py-6 px-3 text-center align-middle font-mono text-xs text-sky-300 font-bold whitespace-nowrap">
                           {fAmt > 0 ? formatINR(fAmt) : '-'}
+                        </td>
+                        <td className="py-6 px-3 text-center align-middle font-mono text-xs text-emerald-300 font-bold whitespace-nowrap" title={`Delivery: ${formatINR(dAmt)} | Sampling: ${formatINR(sAmt)}`}>
+                          {dsAmt > 0 ? formatINR(dsAmt) : '-'}
+                        </td>
+                        <td className="py-6 px-3 text-center align-middle font-mono text-xs text-amber-300 whitespace-nowrap">
+                          {exp.linked_invoice_id || '-'}
                         </td>
                         <td className="py-6 px-3 text-center align-middle text-xs text-purple-300 whitespace-nowrap">
                           {others.length > 0 ? (
@@ -1744,6 +1848,60 @@ export default function RegularExpensesPanel({
                   </div>
                 </div>
 
+                {/* Admin & CEO Only: Delivery & Sampling Charges + Invoice Linking */}
+                {isAdminOrCeo && (
+                  <div className="bg-emerald-500/[0.04] border border-emerald-500/20 rounded-2xl p-3.5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                        Delivery &amp; Sampling Charges
+                      </span>
+                      <span className="text-[10px] font-bold text-emerald-400/80 uppercase">Admin / CEO Only</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center gap-1">
+                          <Truck className="w-3 h-3 text-emerald-400" /> Delivery (₹)
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          placeholder="0"
+                          value={formData.delivery_charges}
+                          onChange={(e) => setFormData(p => ({ ...p, delivery_charges: e.target.value }))}
+                          className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-emerald-300 placeholder-gray-600 focus:outline-none focus:border-emerald-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center gap-1">
+                          <Package className="w-3 h-3 text-teal-400" /> Sampling (₹)
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          placeholder="0"
+                          value={formData.sampling_charges}
+                          onChange={(e) => setFormData(p => ({ ...p, sampling_charges: e.target.value }))}
+                          className="w-full bg-[#0c0d15] border border-white/10 rounded-xl px-3 py-2 text-sm font-mono font-bold text-teal-300 placeholder-gray-600 focus:outline-none focus:border-teal-400"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1 flex items-center gap-1">
+                        <FileText className="w-3 h-3 text-amber-400" /> Link to Invoice
+                      </label>
+                      <AestheticSelect
+                        value={formData.linked_invoice_id}
+                        onChange={(val) => setFormData(p => ({ ...p, linked_invoice_id: val }))}
+                        options={invoiceOptions}
+                        size="sm"
+                        buttonClassName="bg-[#0c0d15] border-white/10 hover:border-emerald-400/50 py-2 text-xs text-gray-200"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Notes / Remarks</label>
                   <input
@@ -1759,8 +1917,10 @@ export default function RegularExpensesPanel({
                 {(() => {
                   const p = Number(formData.petrol_amount) || 0;
                   const f = Number(formData.food_amount) || 0;
+                  const d = isAdminOrCeo ? (Number(formData.delivery_charges) || 0) : 0;
+                  const s = isAdminOrCeo ? (Number(formData.sampling_charges) || 0) : 0;
                   const o = (formData.other_expenses || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-                  const grandTotal = p + f + o;
+                  const grandTotal = p + f + d + s + o;
                   return (
                     <div className="bg-amber-400/10 border border-amber-400/30 rounded-2xl p-3 flex items-center justify-between">
                       <div className="text-[11px] font-bold uppercase text-amber-300">Grand Total:</div>

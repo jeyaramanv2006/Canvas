@@ -68,28 +68,29 @@ export default function AestheticDatePicker({
 
   // Format readable label for display
   const displayLabel = useMemo(() => {
-    if (!value) return null;
+    if (!value || typeof value !== 'string') return null;
     try {
       const [y, m, d] = value.split('-').map(Number);
       const dateObj = new Date(y, m - 1, d);
       const monthShort = dateObj.toLocaleDateString('en-US', { month: 'short' });
-      const dayNum = dateObj.getDate();
+      const dayPad = String(dateObj.getDate()).padStart(2, '0');
       const yearNum = dateObj.getFullYear();
-      
+      const formatted = `${dayPad} ${monthShort} ${yearNum}`;
+
       if (value === todayStr) {
-        return `Today (${monthShort} ${dayNum})`;
+        return `Today (${formatted})`;
       }
-      
+
       const tmrw = new Date();
       tmrw.setDate(tmrw.getDate() + 1);
       const tmrwStr = formatYMD(tmrw.getFullYear(), tmrw.getMonth(), tmrw.getDate());
       if (value === tmrwStr) {
-        return `Tomorrow (${monthShort} ${dayNum})`;
+        return `Tomorrow (${formatted})`;
       }
 
-      return `${monthShort} ${dayNum}, ${yearNum}`;
+      return formatted;
     } catch {
-      return value;
+      return typeof value === 'string' ? value : '';
     }
   }, [value, todayStr]);
 
