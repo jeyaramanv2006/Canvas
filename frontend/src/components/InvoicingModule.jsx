@@ -29,6 +29,7 @@ import ConfirmationModal from './ConfirmationModal';
 import { cn } from '../lib/utils';
 import {
   FileText,
+  BookOpen,
   Receipt,
   CreditCard,
   TrendingUp,
