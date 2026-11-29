@@ -99,6 +99,7 @@ export async function generateNextSequentialId(tableName, customPrefix = null, d
       else if (tableName === 'proforma_invoices') systemPrefix = `ME-PR-INV-${fy}`;
       else if (tableName === 'invoices') systemPrefix = `ME-TX-INV-${fy}`;
       else if (tableName === 'payments') systemPrefix = `ME-RCPT-${fy}`;
+      else if (tableName === 'purchase_bills') systemPrefix = `ME-BLL-${fy}`;
       else systemPrefix = `ME-DOC-${fy}`;
     }
 
@@ -1770,16 +1771,8 @@ export async function createPurchase(req, res) {
       return res.status(400).json({ error: 'Vendor name and total amount are required.' });
     }
 
-    // Generate sequential ID #A00001
-    const maxBill = await db.prepare("SELECT id FROM purchase_bills WHERE id LIKE 'A%' ORDER BY id DESC LIMIT 1").get();
-    let nextNum = 1;
-    if (maxBill && maxBill.id) {
-      const match = maxBill.id.match(/A(\d+)/);
-      if (match) {
-        nextNum = parseInt(match[1], 10) + 1;
-      }
-    }
-    const newId = req.body.id || `A${String(nextNum).padStart(5, '0')}`;
+    // Generate sequential ID matching Quotes pattern: ME-BLL-26-27/0001
+    const newId = req.body.id || await generateNextSequentialId('purchase_bills', null, expense_date);
 
     const numAmount = Number(amount) || 0;
     const numPaid = Number(amount_paid) || 0;

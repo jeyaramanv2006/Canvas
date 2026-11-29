@@ -31,6 +31,8 @@ import {
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import { cn, formatAppDate } from '../lib/utils';
+import { downloadA4HtmlAsPdf, printA4Html } from '../lib/pdfExport';
+import { buildSalesDocumentA4Html } from '../lib/documentTemplates';
 import { searchMasterSchoolsLocal } from '../data/masterSchools';
 import AestheticSelect from './AestheticSelect';
 import AestheticDatePicker from './AestheticDatePicker';
@@ -630,105 +632,44 @@ export default function InvoiceDocumentModal({
     }
   };
 
+  const buildPreviewSnapshot = () => ({
+    id: docNumber || 'DRAFT',
+    doc_number: docNumber || 'DRAFT',
+    school_name: schoolName,
+    address,
+    district,
+    contact_person: contactPerson,
+    phone,
+    doc_date: docDate,
+    due_date: dueDate,
+    items: calculatedItems,
+    subtotal,
+    discount_amount: parsedDiscount,
+    extra_charges: parsedExtra,
+    delivery_charges: parsedDelivery,
+    cgst_amount: totalCgst,
+    sgst_amount: totalSgst,
+    igst_amount: totalIgst,
+    is_inter_state: isInterState,
+    grand_total: grandTotal,
+    terms_and_conditions: termsAndConditions,
+    status: docStatus,
+    use_groups: useGroups,
+    place_of_supply: district || 'Tamil Nadu (33)'
+  });
+
+  const handleDownloadPdf = async () => {
+    const typeKey = isQuoteType ? 'quote' : isProformaType ? 'proforma' : 'invoice';
+    const prefix = isQuoteType ? 'Quotation' : isProformaType ? 'Proforma' : 'Invoice';
+    const html = buildSalesDocumentA4Html(buildPreviewSnapshot(), typeKey);
+    await downloadA4HtmlAsPdf(html, `${prefix}_${docNumber || 'Draft'}.pdf`);
+  };
+
   // High-Fidelity Isolated Print
   const handlePrint = () => {
-    const printableEl = document.getElementById('printable-invoice');
-    if (!printableEl) return;
-
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-
-    const pri = iframe.contentWindow;
-    pri.document.open();
-
-    let styleElements = '';
-    document.querySelectorAll('link[rel="stylesheet"], style').forEach(node => {
-      styleElements += node.outerHTML + '\n';
-    });
-
-    pri.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>${docTypeTitle} - ${docNumber || 'Commercial Document'}</title>
-          <meta charset="utf-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <link rel="preconnect" href="https://fonts.googleapis.com">
-          <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-          ${styleElements}
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 0 !important;
-            }
-            *, *::before, *::after {
-              box-sizing: border-box !important;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-              color-adjust: exact !important;
-            }
-            html, body {
-              width: 210mm !important;
-              height: 297mm !important;
-              min-height: 297mm !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #ffffff !important;
-              color: #1e293b !important;
-              font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
-              font-size: 11px !important;
-              line-height: 1.4 !important;
-            }
-            #printable-invoice {
-              width: 210mm !important;
-              min-height: 297mm !important;
-              padding: 16mm 18mm 14mm 18mm !important;
-              box-sizing: border-box !important;
-              background: #ffffff !important;
-              position: relative !important;
-              display: flex !important;
-              flex-direction: column !important;
-              justify-content: space-between !important;
-            }
-            table {
-              width: 100% !important;
-              border-collapse: collapse !important;
-            }
-          </style>
-        </head>
-        <body>
-          ${printableEl.outerHTML}
-        </body>
-      </html>
-    `);
-    pri.document.close();
-
-    const images = pri.document.images;
-    const imagePromises = Array.from(images).map(img => {
-      if (img.complete) return Promise.resolve();
-      return new Promise(resolve => {
-        img.onload = resolve;
-        img.onerror = resolve;
-      });
-    });
-
-    Promise.all(imagePromises).then(() => {
-      setTimeout(() => {
-        pri.focus();
-        pri.print();
-        setTimeout(() => {
-          if (document.body.contains(iframe)) {
-            document.body.removeChild(iframe);
-          }
-        }, 1500);
-      }, 300);
-    });
+    const typeKey = isQuoteType ? 'quote' : isProformaType ? 'proforma' : 'invoice';
+    const html = buildSalesDocumentA4Html(buildPreviewSnapshot(), typeKey);
+    printA4Html(html, `${docTypeTitle} - ${docNumber || 'Commercial Document'}`);
   };
 
   const modalContent = (
@@ -772,14 +713,33 @@ export default function InvoiceDocumentModal({
               <span>{previewTab ? "Back to Editor" : "Exact Print Preview"}</span>
             </button>
 
-            {previewTab && (
+            {previewTab ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print</span>
+                </button>
+              </>
+            ) : (
               <button
                 type="button"
-                onClick={handlePrint}
-                className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
+                onClick={handleDownloadPdf}
+                className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Print PDF</span>
+                <span>Download PDF</span>
               </button>
             )}
 
@@ -1782,198 +1742,19 @@ export default function InvoiceDocumentModal({
               MODE 2: EXACT PRINTABLE A4 COMMERCIAL OUTPUT
              ════════════════════════════════════════════════════════════════════ */}
           {previewTab && (
-            <div
-              ref={printRef}
-              id="printable-invoice"
-              className="w-full max-w-[850px] bg-white text-[#1e293b] shadow-2xl p-8 sm:p-12 relative text-[11px] leading-relaxed font-sans border border-slate-200 min-h-[1100px] flex flex-col justify-between"
-              style={{ color: '#1e293b', backgroundColor: '#ffffff', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
-            >
-              {/* Background Watermark */}
+            <div className="w-full overflow-x-auto py-2">
               <div
-                className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.09] overflow-hidden z-0 select-none"
-                style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
-              >
-                <img
-                  src="/assets/murugan_logo.png"
-                  alt="Murugan Enterprises Watermark"
-                  className="w-[520px] h-[520px] object-contain select-none"
-                />
-              </div>
-
-              {/* Document Content */}
-              <div className="relative z-10 space-y-7">
-
-                {/* 1. Header: Logo Left, Title Right */}
-                <div className="flex justify-between items-start">
-                  <div>
-                    <img
-                      src="/assets/murugan_logo.png"
-                      alt="Murugan Enterprises"
-                      className="w-14 h-14 object-contain rounded-full border border-slate-300 shadow-xs"
-                    />
-                  </div>
-                  <div className="text-right">
-                    <h1 className="text-3xl font-light tracking-tight text-[#1e293b] uppercase">
-                      {docTypeTitle}
-                    </h1>
-                  </div>
-                </div>
-
-                {/* 2. Details Grid */}
-                <div className="grid grid-cols-12 gap-6 text-[11px] leading-snug">
-                  <div className="col-span-4 space-y-0.5">
-                    <p className="text-[10px] text-slate-500 mb-1">{isQuoteType ? "Quotation From" : "Billed By"}</p>
-                    <p className="font-bold text-[#0f172a] text-xs">MURUGAN ENTERPRISES</p>
-                    <p className="text-slate-600">36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI,</p>
-                    <p className="text-slate-600">Tamil Nadu, India - 627412</p>
-                    <p className="text-slate-600 pt-1">GSTIN: <span className="text-[#0f172a]">33KRQPS8169P1ZE</span></p>
-                    <p className="text-slate-600">PAN: <span className="text-[#0f172a]">KRQPS8169P</span></p>
-                    <p className="text-slate-600 pt-1">Phone: +91 90252 68869</p>
-                  </div>
-
-                  <div className="col-span-4 space-y-0.5">
-                    <p className="text-[10px] text-slate-500 mb-1">{isQuoteType ? "Quotation For" : "Billed To"}</p>
-                    <p className="font-bold text-[#0f172a] text-xs uppercase leading-tight">{schoolName || '—'}</p>
-                    <div className="text-slate-600 uppercase whitespace-pre-line text-[10.5px]">{address || '—'}</div>
-                    <p className="text-slate-600 text-[10.5px]">{district || 'Tamil Nadu, India'}</p>
-                    <p className="text-slate-600 pt-1">Contact: {contactPerson || '—'} {phone ? `(${phone})` : ''}</p>
-                  </div>
-
-                  <div className="col-span-4 space-y-1 text-right">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">{isQuoteType ? "Quotation No:" : "Invoice No:"}</span>
-                      <span className="text-[#0f172a] font-medium">{docNumber || 'NEW'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Date:</span>
-                      <span className="text-[#0f172a] font-medium">{docDate}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">{isQuoteType ? "Valid Till:" : "Due Date:"}</span>
-                      <span className="text-[#0f172a] font-medium">{dueDate}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Items Table */}
-                <table className="w-full text-left border-collapse border border-slate-300 text-[10.5px]">
-                  <thead>
-                    <tr className="bg-slate-100 text-[#0f172a] font-semibold border-b border-slate-300">
-                      <th className="py-2 px-2 text-center w-8 border-r border-slate-300">#</th>
-                      <th className="py-2 px-3 border-r border-slate-300">Item Name</th>
-                      {showSizeColumn && <th className="py-2 px-2 text-center w-16 border-r border-slate-300">Size</th>}
-                      <th className="py-2 px-2 text-center w-16 border-r border-slate-300">HSN</th>
-                      <th className="py-2 px-2 text-center w-14 border-r border-slate-300">GST %</th>
-                      <th className="py-2 px-2 text-center w-14 border-r border-slate-300">Qty</th>
-                      <th className="py-2 px-2 text-right w-18 border-r border-slate-300">Rate</th>
-                      <th className="py-2 px-2 text-right w-20 border-r border-slate-300">Amount</th>
-                      <th className="py-2 px-3 text-right w-24">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {calculatedItems.map((item, idx) => {
-                      const currentGroup = useGroups ? (item.group_name || 'GENERAL') : '';
-                      const prevGroup = idx > 0 && useGroups ? (calculatedItems[idx - 1].group_name || 'GENERAL') : '';
-                      const showGroupHeader = useGroups && (idx === 0 || currentGroup !== prevGroup);
-                      return (
-                        <React.Fragment key={idx}>
-                          {showGroupHeader && (
-                            <tr className="bg-slate-50 border-y border-slate-300">
-                              <td colSpan={showSizeColumn ? 9 : 8} className="py-1.5 px-3 font-bold uppercase tracking-wider text-[10px] text-[#0f172a]">
-                                {currentGroup}
-                              </td>
-                            </tr>
-                          )}
-                          <tr>
-                            <td className="py-2 px-2 text-center border-r border-slate-300 text-slate-500 font-mono">{idx + 1}</td>
-                            <td className="py-2 px-3 border-r border-slate-300 font-medium text-[#0f172a]">{item.name || 'Custom Item'}</td>
-                            {showSizeColumn && <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.size || '-'}</td>}
-                            <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.hsn || '-'}</td>
-                            <td className="py-2 px-2 text-center border-r border-slate-300 font-mono">{item.gst_rate}%</td>
-                            <td className="py-2 px-2 text-center border-r border-slate-300 font-mono font-medium">{item.quantity} {item.unit}</td>
-                            <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.unit_rate)}</td>
-                            <td className="py-2 px-2 text-right border-r border-slate-300 font-mono tabular-nums">{formatINR(item.amount)}</td>
-                            <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#0f172a]">{formatINR(item.total)}</td>
-                          </tr>
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-
-                {/* 4. Bottom Calculations Grid */}
-                <div className="grid grid-cols-12 gap-6 pt-2">
-                  <div className="col-span-7 space-y-2 text-[10px] text-slate-600">
-                    <p className="font-bold text-[#0f172a]">Bank Details:</p>
-                    <p>State Bank of India • Acc: 44909857955 • IFSC: SBIN0002189 • Alwarkurichi Branch</p>
-                    <p className="pt-2 font-bold text-[#0f172a]">Terms & Conditions:</p>
-                    <div className="whitespace-pre-line leading-relaxed">
-                      {termsAndConditions}
-                    </div>
-                  </div>
-
-                  <div className="col-span-5 space-y-1.5 text-right font-mono tabular-nums text-[10.5px]">
-                    <div className="flex justify-between text-slate-600">
-                      <span>Items Subtotal:</span>
-                      <span>{formatINR(subtotal)}</span>
-                    </div>
-                    {parsedDiscount > 0 && (
-                      <div className="flex justify-between text-emerald-600">
-                        <span>Discounts:</span>
-                        <span>-{formatINR(parsedDiscount)}</span>
-                      </div>
-                    )}
-                    {parsedExtra > 0 && (
-                      <div className="flex justify-between text-slate-600">
-                        <span>Extra Charges:</span>
-                        <span>+{formatINR(parsedExtra)}</span>
-                      </div>
-                    )}
-                    {parsedDelivery > 0 && (
-                      <div className="flex justify-between text-slate-600">
-                        <span>Delivery Charges:</span>
-                        <span>+{formatINR(parsedDelivery)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-[#0f172a] font-bold pt-1 border-t border-slate-300">
-                      <span>Taxable Amount:</span>
-                      <span>{formatINR(taxableAmount)}</span>
-                    </div>
-                    {isInterState ? (
-                      <div className="flex justify-between text-slate-600">
-                        <span>IGST:</span>
-                        <span>{formatINR(totalIgst)}</span>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex justify-between text-slate-600">
-                          <span>CGST:</span>
-                          <span>{formatINR(totalCgst)}</span>
-                        </div>
-                        <div className="flex justify-between text-slate-600">
-                          <span>SGST:</span>
-                          <span>{formatINR(totalSgst)}</span>
-                        </div>
-                      </>
-                    )}
-                    <div className="flex justify-between text-slate-600">
-                      <span>Round Off:</span>
-                      <span>{roundUpVal < 0 ? `- ₹${roundUpFormatted}` : `+ ₹${roundUpFormatted}`}</span>
-                    </div>
-                    <div className="flex justify-between items-center px-3 py-2 bg-slate-900 text-white font-bold text-xs rounded-lg mt-2">
-                      <span>Grand Total:</span>
-                      <span>{formatINR(grandTotal)}</span>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-              {/* Bottom Footer */}
-              <div className="pt-8 text-center text-[9px] text-slate-400 relative z-10 border-t border-slate-200">
-                <p>This is an electronically generated document issued by Murugan Enterprises.</p>
-              </div>
-
+                ref={printRef}
+                id="printable-invoice"
+                className="bg-white shadow-2xl rounded-lg overflow-hidden mx-auto"
+                style={{ width: '710px', maxWidth: '100%' }}
+                dangerouslySetInnerHTML={{
+                  __html: buildSalesDocumentA4Html(
+                    buildPreviewSnapshot(),
+                    isQuoteType ? 'quote' : isProformaType ? 'proforma' : 'invoice'
+                  )
+                }}
+              />
             </div>
           )}
 
