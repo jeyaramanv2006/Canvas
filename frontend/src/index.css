@@ -149,3 +149,20 @@
     page-break-after: avoid !important;
   }
 }
+
+/* Unified Neutral Dim Glass UI for all dark-blue cards & panels */
+[class*="bg-[#0c0d15]"],
+[class*="bg-[#0d0f17]"],
+[class*="bg-[#0d0e14]"],
+[class*="bg-[#0d0e15]"],
+[class*="bg-[#0e1017]"],
+[class*="bg-[#0a0b10]"],
+[class*="bg-[#0f111a]"],
+[class*="bg-[#101119]"],
+[class*="bg-[#10121d]"],
+[class*="bg-[#11131e]"],
+[class*="bg-[#12141e]"] {
+  background-color: rgba(14, 16, 19, 0.72) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
+  backdrop-filter: blur(18px) saturate(120%);
+}

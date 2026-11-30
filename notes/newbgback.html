@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e1013">
+  <title>Particle Wave Background</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0e1013;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <script>
+    (() => {
+      const c = document.querySelector('#wave');
+      const x = c.getContext('2d', { alpha: false });
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+      let w, h, dpr, raf, bgGrad;
+
+      function resize() {
+        dpr = Math.min(devicePixelRatio || 1, 2);
+        w = innerWidth;
+        h = innerHeight;
+        c.width = w * dpr;
+        c.height = h * dpr;
+        x.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        bgGrad = x.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+        bgGrad.addColorStop(0, '#16191e');
+        bgGrad.addColorStop(0.55, '#111316');
+        bgGrad.addColorStop(1, '#0b0c0f');
+      }
+
+      function draw(ms = 0) {
+        const t = reduce.matches ? 0 : ms * 0.00022;
+        x.fillStyle = bgGrad;
+        x.fillRect(0, 0, w, h);
+
+        const spacing = Math.max(12, Math.min(17, w / 85));
+        const cols = Math.ceil(w / spacing);
+        const rows = Math.ceil(h / spacing);
+
+        for (let j = -2; j <= rows + 2; j++) {
+          for (let i = -2; i <= cols + 2; i++) {
+            const px = i * spacing;
+            const py = j * spacing;
+
+            const a = Math.sin(px * 0.0058 + t + py * 0.0022);
+            const b = Math.cos(px * 0.0032 - py * 0.0078 - t * 0.85);
+            const ridge = Math.exp(-Math.pow((py - h * (0.44 + 0.13 * Math.sin(px * 0.0038 + t))) / Math.max(38, h * 0.125), 2));
+
+            const wave = Math.sin(py * 0.0135 + px * 0.0058 + 3 * a + 2 * b + t * 2);
+            const lift = Math.pow(Math.max(0, wave), 4.5) * 0.68 + ridge * 0.46;
+
+            const alpha = Math.min(0.48, 0.03 + lift * 0.34);
+            const r = 1.0 + lift * 1.15;
+
+            // Smoothly blend cool silver-slate into warm champagne-gold on wave crests
+            const goldMix = Math.max(0, Math.min(1, (Math.sin(px * 0.0022 + py * 0.0012 + t) - 0.35) / 0.55));
+            const cr = Math.round(156 + (228 - 156) * goldMix);
+            const cg = Math.round(165 + (176 - 165) * goldMix);
+            const cb = Math.round(168 + (76 - 168) * goldMix);
+
+            const dx = px + a * 3.5;
+            const dy = py + wave * 8;
+
+            if (lift > 0.55 && goldMix > 0.45) {
+              x.beginPath();
+              x.arc(dx, dy, r * 2.2, 0, Math.PI * 2);
+              x.fillStyle = `rgba(228, 176, 76, ${(alpha * 0.16).toFixed(3)})`;
+              x.fill();
+            }
+
+            x.beginPath();
+            x.arc(dx, dy, r, 0, Math.PI * 2);
+            x.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha.toFixed(3)})`;
+            x.fill();
+          }
+        }
+
+        if (!reduce.matches) raf = requestAnimationFrame(draw);
+      }
+
+      addEventListener('resize', resize);
+      reduce.addEventListener?.('change', () => {
+        cancelAnimationFrame(raf);
+        draw();
+      });
+      resize();
+      draw();
+    })();
+  </script>
+</body>
+</html>
