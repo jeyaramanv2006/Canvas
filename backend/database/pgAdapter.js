@@ -403,6 +403,21 @@ export async function initPgDB() {
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS inventory_movements (
+      id VARCHAR(100) PRIMARY KEY,
+      inventory_id VARCHAR(100) NOT NULL,
+      item_name TEXT NOT NULL,
+      direction VARCHAR(20) NOT NULL,
+      quantity NUMERIC(15, 2) NOT NULL,
+      balance_after NUMERIC(15, 2) DEFAULT 0,
+      source_type VARCHAR(50) NOT NULL,
+      reference_id TEXT,
+      party_name TEXT,
+      notes TEXT,
+      movement_date VARCHAR(50),
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   try {

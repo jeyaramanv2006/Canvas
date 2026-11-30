@@ -604,7 +604,7 @@ export async function createInvoice(req, res) {
 
     const created = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
     await syncInventoryFromLineItems(body.items || [], 1, 'sale', {
-      referenceId: newId,
+      referenceId: id,
       partyName: body.school_name || 'Client',
       movementDate: body.date || new Date().toISOString().slice(0, 10)
     });

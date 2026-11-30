@@ -1070,7 +1070,7 @@ export default function InvoiceDocumentModal({
 
                         {/* Autocomplete Dropdown */}
                         {showSchoolDropdown && matchingSchools.length > 0 && (
-                          <div className="absolute left-0 right-0 top-full mt-1.5 bg-[#161722] border border-amber-500/40 rounded-2xl shadow-2xl z-[100] max-h-52 overflow-y-auto divide-y divide-white/5 backdrop-blur-xl">
+                          <div className="absolute left-0 right-0 top-full mt-1.5 bg-[#0c0d15]/90 backdrop-blur-2xl border border-amber-500/40 rounded-2xl shadow-2xl z-[100] max-h-52 overflow-y-auto divide-y divide-white/5">
                             <div className="p-2 bg-amber-500/10 border-b border-white/5 flex items-center justify-between text-[10px] text-amber-300 font-bold px-3">
                               <span>⚡ AUTOFILL CLIENT</span>
                               <span className="text-gray-400 font-normal">Click to apply</span>
@@ -1379,7 +1379,7 @@ export default function InvoiceDocumentModal({
                                     placeholder="Type item or pick from inventory..."
                                   />
                                   {matchingInv.length > 0 && (
-                                    <div className="absolute left-7 right-0 top-full mt-1 z-50 bg-[#12141e] border border-amber-400/40 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-white/5">
+                                    <div className="absolute left-7 right-0 top-full mt-1 z-50 bg-[#0c0d15]/90 backdrop-blur-2xl border border-amber-400/40 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-white/5">
                                       {matchingInv.map(inv => (
                                         <button
                                           key={inv.id}

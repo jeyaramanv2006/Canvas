@@ -227,8 +227,8 @@ export default function AestheticDatePicker({
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
               "absolute z-[9999] mt-2 w-72 sm:w-80 p-3.5 rounded-2xl",
-              "bg-[#0f1118] border border-white/[0.15] shadow-2xl",
-              "ring-1 ring-black/90 space-y-3 left-0"
+              "bg-[#0c0d15]/90 backdrop-blur-2xl border border-white/[0.15] shadow-2xl",
+              "ring-1 ring-black/50 space-y-3 left-0"
             )}
           >
             {/* Calendar Month & Navigation */}
@@ -301,7 +301,7 @@ export default function AestheticDatePicker({
                         !item.isCurrentMonth && "text-white/20 hover:text-white/40",
                         item.isCurrentMonth && !isSelected && "text-white/80 hover:bg-white/10 hover:text-white",
                         isToday && !isSelected && "border border-amber-400/50 text-amber-300 font-bold",
-                        isSelected && "bg-gradient-to-br from-amber-400 to-yellow-500 text-black font-black shadow-lg shadow-amber-400/30 scale-105"
+                        isSelected && "bg-gradient-to-br from-amber-400 to-yellow-500 text-black font-black scale-105"
                       )}
                     >
                       <span>{item.day}</span>

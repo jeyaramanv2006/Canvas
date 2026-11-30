@@ -537,7 +537,7 @@ export default function LetterheadModule({ currentUser }) {
                 </div>
 
                 {/* Top-Right Circular Logo */}
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[82px] h-[82px] rounded-full bg-white flex items-center justify-center overflow-hidden">
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[124px] h-[124px] rounded-full bg-white flex items-center justify-center overflow-hidden">
                   <img
                     src="/assets/murugan_logo.png"
                     alt="Murugan Enterprises"

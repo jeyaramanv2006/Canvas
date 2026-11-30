@@ -161,8 +161,26 @@
 [class*="bg-[#101119]"],
 [class*="bg-[#10121d]"],
 [class*="bg-[#11131e]"],
-[class*="bg-[#12141e]"] {
+[class*="bg-[#11131d]"],
+[class*="bg-[#12141e]"],
+[class*="bg-[#12141c]"],
+[class*="bg-[#0f1118]"],
+[class*="bg-[#0e1018]"],
+[class*="bg-[#14151f]"],
+[class*="bg-[#151722]"],
+[class*="bg-[#13151f]"],
+[class*="bg-[#141620]"],
+[class*="bg-[#161822]"],
+[class*="bg-[#0a0b0e]"],
+[class*="bg-[#0b0d14]"],
+[class*="bg-[#0f1017]"] {
   background-color: rgba(14, 16, 19, 0.72) !important;
   -webkit-backdrop-filter: blur(18px) saturate(120%);
   backdrop-filter: blur(18px) saturate(120%);
+}
+
+/* Remove down shadow / glow from all yellow/amber buttons & icons */
+[class*="shadow-amber-"],
+[class*="shadow-yellow-"] {
+  box-shadow: none !important;
 }
