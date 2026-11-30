@@ -177,6 +177,7 @@ export default function CEODashboard() {
   const [activeSection, setActiveSection] = useState(null);
   const [activeSub, setActiveSub] = useState(null);
   const [mobileSubOpen, setMobileSubOpen] = useState(false);
+  const [desktopNavOpen, setDesktopNavOpen] = useState(false);
 
   // Deferred content state so navbar animations stay 60fps while page chunks fade in cleanly
   const [contentSection, setContentSection] = useState(null);
@@ -550,16 +551,38 @@ export default function CEODashboard() {
 
   return (
     <div className="min-h-screen vivid-void-canvas text-white flex flex-col font-sans selection:bg-amber-300 selection:text-black">
-      {/* Desktop Kinetic Symbiote Navbar */}
-      <div className="hidden md:block">
-        <TheOneNavbar
-          sections={navSections}
-          activeSectionId={activeSection}
-          activeSubId={activeSub}
-          onSelect={handleSelectNav}
-          user={user}
-          rightActions={rightActions}
-        />
+      {/* Desktop Kinetic Symbiote Navbar with Dynamic Top-Edge Line Handle */}
+      <div className="hidden md:block relative z-50">
+        <div className="fixed top-0 left-1/2 -translate-x-1/2 z-[120]">
+          <button
+            type="button"
+            onClick={() => setDesktopNavOpen(prev => !prev)}
+            title={desktopNavOpen ? 'Hide Navigation Bar' : 'Show Navigation Bar'}
+            className="group py-2 px-8 cursor-pointer flex items-center justify-center focus:outline-none"
+          >
+            <span className="block w-28 h-1 rounded-full bg-white/85 group-hover:bg-white group-hover:w-32 transition-all duration-200 shadow-[0_0_12px_rgba(255,255,255,0.45)]" />
+          </button>
+        </div>
+
+        <AnimatePresence>
+          {desktopNavOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -90 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -90 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <TheOneNavbar
+                sections={navSections}
+                activeSectionId={activeSection}
+                activeSubId={activeSub}
+                onSelect={handleSelectNav}
+                user={user}
+                rightActions={rightActions}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Mobile Compact Header */}
