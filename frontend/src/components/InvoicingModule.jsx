@@ -579,6 +579,7 @@ function RefrensFinancialGraph({
   type,
   isOpen,
   onToggle,
+  hideHeader = false,
   series1Label = 'Invoiced Amount',
   series2Label = 'Payment Received',
   series1Color = '#3B82F6',
@@ -697,12 +698,12 @@ function RefrensFinancialGraph({
       <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/25 to-transparent pointer-events-none" />
 
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-3">
-        <button
-          type="button"
-          onClick={onToggle}
-          className="flex items-center gap-3 text-left font-black text-sm text-white hover:text-amber-300 transition-colors cursor-pointer select-none"
-        >
+      {!hideHeader && (
+      <div
+        onClick={onToggle}
+        className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 gap-3 cursor-pointer hover:bg-white/[0.02] transition-colors rounded-3xl"
+      >
+        <div className="flex items-center gap-3 text-left font-black text-sm text-white select-none">
           <div className={cn(
             "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
             isOpen && "rotate-180 text-amber-400"
@@ -710,10 +711,13 @@ function RefrensFinancialGraph({
             <ChevronDown className="w-4 h-4" />
           </div>
           <span className="tracking-tight">{title}</span>
-        </button>
+        </div>
 
         {isOpen && (
-          <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap relative z-50">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap relative z-50"
+          >
             {/* Frequency Selector */}
             <div className="w-28 relative z-50">
               <AestheticSelect
@@ -738,10 +742,36 @@ function RefrensFinancialGraph({
           </div>
         )}
       </div>
+      )}
 
       {/* Collapsible Chart Body */}
       {isOpen && (
-        <div className="p-4 sm:p-5 pt-0 border-t border-white/[0.06] space-y-4">
+        <div className={cn("p-4 sm:p-5 space-y-4", !hideHeader && "pt-0 border-t border-white/[0.06]")}>
+          {hideHeader && (
+            <div className="flex items-center justify-between gap-2.5 flex-wrap relative z-50">
+              <span className="text-xs font-black text-white/80 tracking-tight">{title}</span>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="w-28 relative z-50">
+                  <AestheticSelect
+                    value={frequency}
+                    onChange={setFrequency}
+                    options={frequencyOptions}
+                    size="sm"
+                    buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5"
+                  />
+                </div>
+                <div className="w-32 relative z-50">
+                  <AestheticSelect
+                    value={chartType}
+                    onChange={setChartType}
+                    options={chartTypeOptions}
+                    size="sm"
+                    buttonClassName="bg-black/40 border-white/[0.1] hover:border-white/20 font-medium py-1.5"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
           {chartData.length === 0 ? (
             <div className="py-12 text-center text-gray-500 text-xs">
               No financial entries recorded yet to plot graph.
@@ -3379,9 +3409,10 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
         {/* ── C1. Top Breadcrumbs, Title & Primary Action Header ──────────────── */}
         <div className={cn(
-          "bg-[#0e1017]/96 border border-white/[0.08] p-3 sm:p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-lg transition-all",
+          "bg-[#0e1017]/96 border border-white/[0.08] p-3 sm:p-4 rounded-2xl shadow-lg transition-all",
           createMenuOpen ? "relative z-[70]" : "relative z-30"
         )}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             {!hideSidebar && (
             <button
@@ -3465,10 +3496,9 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             </div>
             )}
           </div>
-        </div>
-
-        {/* ── C3. Dynamic Filters Dropdown Bar (PDF Pages 16-18) ─────────────── */}
-        <div className="relative z-10 bg-[#0c0d15]/95 border border-white/[0.08] p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
+          </div>
+          {/* ── C3. Dynamic Filters Dropdown Bar (merged into header card) ───── */}
+          <div className="mt-4 pt-4 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3 text-xs relative z-20">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-white font-bold">
               <Filter className="w-3.5 h-3.5 text-amber-400" />
@@ -3603,27 +3633,95 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           </div>
         </div>
 
+        {/* Summary Cards inside Title Card for Regular Expenses & Inventory */}
+        {activeTab === 'regular_expenses' && (() => {
+          const totalSpend = regularExpenses.reduce((s, r) => s + Number(r.amount || 0), 0);
+          const totalPetrol = regularExpenses.reduce((s, r) => s + Number(r.petrol_amount || 0), 0);
+          const totalFood = regularExpenses.reduce((s, r) => s + Number(r.food_amount || 0), 0);
+          const totalDeliverySampling = regularExpenses.reduce((s, r) => s + Number(r.delivery_charges || 0) + Number(r.sampling_charges || 0), 0);
+          return (
+            <div className="mt-4 pt-4 border-t border-white/[0.06] grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total Regular Spend</div>
+                <div className="text-lg font-mono font-black text-white mt-1">{formatINR(totalSpend)}</div>
+                <div className="text-[10px] text-amber-400 mt-0.5">{regularExpenses.length} logged entries</div>
+              </div>
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Petrol Spend</div>
+                <div className="text-lg font-mono font-black text-amber-400 mt-1">{formatINR(totalPetrol)}</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">{totalSpend > 0 ? Math.round((totalPetrol / totalSpend) * 100) : 0}% of total spend</div>
+              </div>
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Food Spend</div>
+                <div className="text-lg font-mono font-black text-sky-400 mt-1">{formatINR(totalFood)}</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">{totalSpend > 0 ? Math.round((totalFood / totalSpend) * 100) : 0}% of total spend</div>
+              </div>
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Delivery + Sampling</div>
+                <div className="text-lg font-mono font-black text-emerald-400 mt-1">{formatINR(totalDeliverySampling)}</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">{regularExpenses.filter(r => r.linked_invoice_id).length} linked to invoices</div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {activeTab === 'inventory' && (() => {
+          const totalSkus = inventoryItems.length;
+          const totalUnits = inventoryItems.reduce((s, it) => s + Number(it.stock_qty || 0), 0);
+          const lowStockCount = inventoryItems.filter(it => Number(it.stock_qty || 0) <= Number(it.low_stock_threshold || 10)).length;
+          const totalValue = inventoryItems.reduce((s, it) => s + (Number(it.stock_qty || 0) * Number(it.unit_price || 0)), 0);
+          return (
+            <div className="mt-4 pt-4 border-t border-white/[0.06] grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total SKUs</div>
+                <div className="text-lg font-mono font-black text-white mt-1">{totalSkus}</div>
+                <div className="text-[10px] text-amber-400 mt-0.5">Active catalog items</div>
+              </div>
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total Stock Units</div>
+                <div className="text-lg font-mono font-black text-sky-400 mt-1">{totalUnits.toLocaleString('en-IN')}</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">Available across warehouse</div>
+              </div>
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Low Stock Alerts</div>
+                <div className="text-lg font-mono font-black text-rose-400 mt-1">{lowStockCount}</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">Below threshold</div>
+              </div>
+              <div className="bg-black/35 border border-white/[0.06] rounded-2xl p-3.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Total Inventory Value</div>
+                <div className="text-lg font-mono font-black text-emerald-400 mt-1">{formatINR(totalValue)}</div>
+                <div className="text-[10px] text-gray-400 mt-0.5">Estimated stock valuation</div>
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
       {/* ── 2a. Quotation Graph & Collapsible Analytics ────────────────────── */}
       {activeTab === 'quotes' && (
         <div className="space-y-3 relative z-10">
-          <RefrensFinancialGraph
-            title="Quotation Graph"
-            records={quotations}
-            type="quote"
-            isOpen={showQuoteGraph}
-            onToggle={() => setShowQuoteGraph(!showQuoteGraph)}
-            series1Label="Quoted Amount"
-            series2Label="Quotation Accepted"
-            series1Color="#3B82F6"
-            series2Color="#10B981"
-          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setShowQuoteGraph(!showQuoteGraph)}
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showQuoteGraph && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Quotation Graph</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal">Analytics Chart</span>
+            </button>
 
-          {/* Quotation Summary Accordion */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl">
             <button
               type="button"
               onClick={() => setShowQuoteSummary(!showQuoteSummary)}
-              className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
             >
               <div className="flex items-center gap-3">
                 <div className={cn(
@@ -3635,12 +3733,28 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <span>Quotation Summary</span>
               </div>
               <span className="text-xs text-white/50 font-normal font-mono">
-                {quotations.length} Documents · <strong className="text-white font-bold">{formatINR(quoteKPIs.totalVal)}</strong> Total Value
+                {quotations.length} Docs · <strong className="text-white font-bold">{formatINR(quoteKPIs.totalVal)}</strong>
               </span>
             </button>
+          </div>
 
-            {showQuoteSummary && (
-              <div className="p-4 sm:p-5 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.06]">
+          {showQuoteGraph && (
+            <RefrensFinancialGraph
+              title="Quotation Graph"
+              records={quotations}
+              type="quote"
+              isOpen={true}
+              hideHeader={true}
+              onToggle={() => setShowQuoteGraph(false)}
+              series1Label="Quoted Amount"
+              series2Label="Quotation Accepted"
+              series1Color="#3B82F6"
+              series2Color="#10B981"
+            />
+          )}
+
+          {showQuoteSummary && (
+            <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-xl">
                 <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
                   <span className="text-[11px] text-white/40 font-medium block">Total Value Quoted</span>
                   <div className="text-lg font-black text-white font-mono mt-1">{formatINR(quoteKPIs.totalVal)}</div>
@@ -3669,31 +3783,34 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
             )}
-          </div>
         </div>
       )}
 
       {/* ── 2b. TAX INVOICE COLLAPSIBLE ANALYTICS ──────────────────────────── */}
       {activeTab === 'invoices' && (
         <div className="space-y-3 relative z-10">
-          <RefrensFinancialGraph
-            title="Invoice Graph"
-            records={invoices}
-            type="invoice"
-            isOpen={showInvoiceGraph}
-            onToggle={() => setShowInvoiceGraph(!showInvoiceGraph)}
-            series1Label="Invoiced Amount"
-            series2Label="Payment Received"
-            series1Color="#3B82F6"
-            series2Color="#10B981"
-          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setShowInvoiceGraph(!showInvoiceGraph)}
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showInvoiceGraph && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Invoice Graph</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal">Analytics Chart</span>
+            </button>
 
-          {/* Invoice Summary Accordion (PDF Page 8 & 17) */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl">
             <button
               type="button"
               onClick={() => setShowInvoiceSummary(!showInvoiceSummary)}
-              className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
             >
               <div className="flex items-center gap-3">
                 <div className={cn(
@@ -3705,12 +3822,28 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <span>Invoice Summary</span>
               </div>
               <span className="text-xs text-white/50 font-normal font-mono">
-                {invoices.length} Documents · <strong className="text-white font-bold">{formatINR(invoiceTotal)}</strong> Total Value
+                {invoices.length} Docs · <strong className="text-white font-bold">{formatINR(invoiceTotal)}</strong>
               </span>
             </button>
+          </div>
 
-            {showInvoiceSummary && (
-              <div className="p-4 sm:p-5 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.06]">
+          {showInvoiceGraph && (
+            <RefrensFinancialGraph
+              title="Invoice Graph"
+              records={invoices}
+              type="invoice"
+              isOpen={true}
+              hideHeader={true}
+              onToggle={() => setShowInvoiceGraph(false)}
+              series1Label="Invoiced Amount"
+              series2Label="Payment Received"
+              series1Color="#3B82F6"
+              series2Color="#10B981"
+            />
+          )}
+
+          {showInvoiceSummary && (
+            <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-xl">
                 <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
                   <span className="text-[11px] text-white/40 font-medium block">Total Invoiced Value</span>
                   <div className="text-lg font-black text-white font-mono mt-1">{formatINR(invoiceTotal)}</div>
@@ -3733,31 +3866,34 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
             )}
-          </div>
         </div>
       )}
 
       {/* ── 2b. PROFORMA INVOICE COLLAPSIBLE ANALYTICS (Obsidian Lucid Block) ─ */}
       {activeTab === 'proforma' && (
         <div className="space-y-3 relative z-10">
-          <RefrensFinancialGraph
-            title="Proforma Invoice Graph"
-            records={proformaInvoices}
-            type="proforma"
-            isOpen={showProformaGraph}
-            onToggle={() => setShowProformaGraph(!showProformaGraph)}
-            series1Label="Proforma Invoiced"
-            series2Label="Payment Received"
-            series1Color="#A855F7"
-            series2Color="#10B981"
-          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setShowProformaGraph(!showProformaGraph)}
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showProformaGraph && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Proforma Invoice Graph</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal">Analytics Chart</span>
+            </button>
 
-          {/* Summary Accordion */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl">
             <button
               type="button"
               onClick={() => setShowProformaSummary(!showProformaSummary)}
-              className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
             >
               <div className="flex items-center gap-3">
                 <div className={cn(
@@ -3769,12 +3905,28 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <span>Proforma Invoice Summary</span>
               </div>
               <span className="text-xs text-white/50 font-normal font-mono">
-                {proformaInvoices.length} Documents · <strong className="text-white font-bold">{formatINR(proformaTotal)}</strong> Total Value
+                {proformaInvoices.length} Docs · <strong className="text-white font-bold">{formatINR(proformaTotal)}</strong>
               </span>
             </button>
+          </div>
 
-            {showProformaSummary && (
-              <div className="p-4 sm:p-5 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.06]">
+          {showProformaGraph && (
+            <RefrensFinancialGraph
+              title="Proforma Invoice Graph"
+              records={proformaInvoices}
+              type="proforma"
+              isOpen={true}
+              hideHeader={true}
+              onToggle={() => setShowProformaGraph(false)}
+              series1Label="Proforma Invoiced"
+              series2Label="Payment Received"
+              series1Color="#A855F7"
+              series2Color="#10B981"
+            />
+          )}
+
+          {showProformaSummary && (
+            <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-xl">
                 <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
                   <span className="text-[11px] text-white/40 font-medium block">Total Proforma Value</span>
                   <div className="text-lg font-black text-white font-mono mt-1">{formatINR(proformaTotal)}</div>
@@ -3797,31 +3949,34 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
             )}
-          </div>
         </div>
       )}
 
       {/* ── 2c. PAYMENT RECEIPT COLLAPSIBLE ANALYTICS (PDF Pages 11 & 18) ───── */}
       {activeTab === 'payments' && (
         <div className="space-y-3 relative z-10">
-          <RefrensFinancialGraph
-            title="Payment Receipt Graph"
-            records={payments}
-            type="payment"
-            isOpen={showPaymentGraph}
-            onToggle={() => setShowPaymentGraph(!showPaymentGraph)}
-            series1Label="Receipts Inflow"
-            series2Label="Settled Inflow"
-            series1Color="#10B981"
-            series2Color="#3B82F6"
-          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setShowPaymentGraph(!showPaymentGraph)}
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showPaymentGraph && "rotate-180 text-emerald-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Payment Receipt Graph</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal">Analytics Chart</span>
+            </button>
 
-          {/* Payment Receipt Summary Accordion */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl overflow-hidden shadow-xl">
             <button
               type="button"
               onClick={() => setShowPaymentSummary(!showPaymentSummary)}
-              className="w-full flex items-center justify-between p-4 sm:p-5 text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none"
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
             >
               <div className="flex items-center gap-3">
                 <div className={cn(
@@ -3833,12 +3988,28 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <span>Payment Receipt Summary</span>
               </div>
               <span className="text-xs text-white/50 font-normal font-mono">
-                {payments.length} Receipts · <strong className="text-white font-bold">{formatINR(paymentsTotal)}</strong> Total Collected
+                {payments.length} Receipts · <strong className="text-white font-bold">{formatINR(paymentsTotal)}</strong>
               </span>
             </button>
+          </div>
 
-            {showPaymentSummary && (
-              <div className="p-4 sm:p-5 pt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.06]">
+          {showPaymentGraph && (
+            <RefrensFinancialGraph
+              title="Payment Receipt Graph"
+              records={payments}
+              type="payment"
+              isOpen={true}
+              hideHeader={true}
+              onToggle={() => setShowPaymentGraph(false)}
+              series1Label="Receipts Inflow"
+              series2Label="Settled Inflow"
+              series1Color="#10B981"
+              series2Color="#3B82F6"
+            />
+          )}
+
+          {showPaymentSummary && (
+            <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-xl">
                 <div className="bg-black/40 border border-white/[0.06] p-4 rounded-2xl">
                   <span className="text-[11px] text-white/40 font-medium block">Total Receipts Collected</span>
                   <div className="text-lg font-black text-white font-mono mt-1">{formatINR(paymentsTotal)}</div>
@@ -3861,7 +4032,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
             )}
-          </div>
         </div>
       )}
 
@@ -6891,30 +7061,68 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
       {/* ── 6. Purchases & Expenses Register (PDF Pages 13-16, Refrens Suite Batch 7) ─ */}
       {activeTab === 'purchases' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setShowPurchaseGraph(prev => !prev)}
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showPurchaseGraph && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Purchases &amp; Expenses Graph</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal">Analytics Chart</span>
+            </button>
 
-          {/* ── 6.1 Collapsible Purchases and Expenses Summary Accordion (PDF Page 14) ── */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl">
             <button
               type="button"
               onClick={() => setShowPurchaseSummary(prev => !prev)}
-              className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
             >
-              <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPurchaseSummary && "-rotate-90 text-gray-500")} />
-                <span className="text-xs font-black uppercase tracking-wider text-white">Purchases and Expenses Summary</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 font-bold">
-                  {purchaseMetrics.count} Bills
-                </span>
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showPurchaseSummary && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Purchases &amp; Expenses Summary</span>
               </div>
-              <div className="flex items-center gap-4 text-xs font-mono">
-                <span className="text-gray-400">Total: <strong className="text-white">{formatINR(purchaseMetrics.totalAmount)}</strong></span>
-                <span className="text-gray-400 hidden sm:inline">Due: <strong className="text-amber-400">{formatINR(purchaseMetrics.totalDue)}</strong></span>
-              </div>
+              <span className="text-xs text-white/50 font-normal font-mono">
+                {purchaseMetrics.count} Bills · <strong className="text-white font-bold">{formatINR(purchaseMetrics.totalAmount)}</strong>
+              </span>
             </button>
+          </div>
 
-            {showPurchaseSummary && (
-              <div className="p-4 pt-1 border-t border-white/[0.06] grid grid-cols-2 md:grid-cols-4 gap-3">
+          {showPurchaseGraph && (
+            <RefrensFinancialGraph
+              title="Purchases & Expenses Outflow"
+              records={displayPurchases.map(p => ({
+                date: p.expense_date || p.expenseDate,
+                created_at: p.expense_date || p.expenseDate,
+                grand_total: Number(p.amount || p.grand_total || 0),
+                paid_amount: Number(p.amountPaid || p.paid_amount || 0),
+                status: p.status
+              }))}
+              type="invoice"
+              isOpen={true}
+              hideHeader={true}
+              onToggle={() => setShowPurchaseGraph(false)}
+              series1Label="Expenditure Billed"
+              series2Label="Settled / Paid"
+              series1Color="#F59E0B"
+              series2Color="#EAB308"
+            />
+          )}
+
+          {showPurchaseSummary && (
+            <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 grid grid-cols-2 md:grid-cols-4 gap-3 shadow-xl">
                 <div className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
                   <div className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Total Expenses</div>
                   <div className="text-base sm:text-lg font-mono font-black text-white mt-1">{formatINR(purchaseMetrics.totalAmount)}</div>
@@ -6937,44 +7145,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
             )}
-          </div>
-
-          {/* ── 6.2 Collapsible Purchases and Expenses Graph Accordion (PDF Page 14) ── */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl">
-            <button
-              type="button"
-              onClick={() => setShowPurchaseGraph(prev => !prev)}
-              className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
-            >
-              <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPurchaseGraph && "-rotate-90 text-gray-500")} />
-                <span className="text-xs font-black uppercase tracking-wider text-white">Purchases and Expenses Graph</span>
-              </div>
-              <span className="text-[10px] text-gray-400 font-mono">Monthly Outward Volume &amp; Vendor Analytics</span>
-            </button>
-
-            {showPurchaseGraph && (
-              <div className="p-4 pt-1 border-t border-white/[0.06]">
-                <RefrensFinancialGraph
-                  title="Purchases &amp; Expenses Outflow"
-                  records={displayPurchases.map(p => ({
-                    date: p.expense_date || p.expenseDate,
-                    created_at: p.expense_date || p.expenseDate,
-                    grand_total: Number(p.amount || p.grand_total || 0),
-                    paid_amount: Number(p.amountPaid || p.paid_amount || 0),
-                    status: p.status
-                  }))}
-                  type="invoice"
-                  isOpen={showPurchaseGraph}
-                  onToggle={() => setShowPurchaseGraph(!showPurchaseGraph)}
-                  series1Label="Expenditure Billed"
-                  series2Label="Settled / Paid"
-                  series1Color="#F59E0B"
-                  series2Color="#EAB308"
-                />
-              </div>
-            )}
-          </div>
 
           {/* ── 6.4 Purchases & Expenses Register Table Container ──────────────────── */}
           <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl">
@@ -7731,30 +7901,67 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
       {/* ── 7. Payout Receipts Register (PDF Pages 15-16, Batch 8) ────────────────── */}
       {activeTab === 'payouts' && (
-        <div className="space-y-4">
-          {/* A. Collapsible Payout Receipt Summary Accordion */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-2xl p-4 shadow-xl transition-all">
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setShowPayoutGraph(prev => !prev)}
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
+            >
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showPayoutGraph && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Payout Receipts Outflow Graph</span>
+              </div>
+              <span className="text-xs text-white/50 font-normal">Analytics Chart</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setShowPayoutSummary(prev => !prev)}
-              className="w-full flex items-center justify-between text-left group cursor-pointer"
+              className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 flex items-center justify-between text-left font-black text-sm text-white hover:bg-white/[0.02] transition-colors cursor-pointer select-none shadow-xl"
             >
-              <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPayoutSummary && "-rotate-90")} />
-                <span className="text-xs font-bold text-white group-hover:text-amber-300 transition-colors uppercase tracking-wider">
-                  Payout Receipt Summary
-                </span>
-                <span className="text-[10px] text-gray-500 font-mono">
-                  ({payoutMetrics.totalCount} Vouchers)
-                </span>
+              <div className="flex items-center gap-3">
+                <div className={cn(
+                  "p-1.5 rounded-xl bg-white/[0.04] text-white/50 transition-transform duration-200",
+                  showPayoutSummary && "rotate-180 text-amber-400"
+                )}>
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+                <span>Payout Receipt Summary</span>
               </div>
-              <span className="text-[11px] text-amber-400 font-mono font-bold">
-                {formatINR(payoutMetrics.totalAmount)}
+              <span className="text-xs text-white/50 font-normal font-mono">
+                {payoutMetrics.totalCount} Vouchers · <strong className="text-white font-bold">{formatINR(payoutMetrics.totalAmount)}</strong>
               </span>
             </button>
+          </div>
 
-            {showPayoutSummary && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 mt-3 border-t border-white/[0.06] animate-in fade-in duration-200">
+          {showPayoutGraph && (
+            <RefrensFinancialGraph
+              title="Payout Receipts Outflow"
+              records={displayPayouts.map(p => ({
+                date: p.date,
+                created_at: p.date,
+                amount: Number(p.amount || 0),
+                status: p.status
+              }))}
+              type="payment"
+              isOpen={true}
+              hideHeader={true}
+              onToggle={() => setShowPayoutGraph(false)}
+              series1Label="Disbursed Outflow"
+              series2Label="Settled Payments"
+              series1Color="#F59E0B"
+              series2Color="#EAB308"
+            />
+          )}
+
+          {showPayoutSummary && (
+            <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-xl animate-in fade-in duration-200">
                 <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 space-y-1">
                   <div className="text-[10px] uppercase font-bold text-gray-400">Total Payouts Disbursed</div>
                   <div className="text-base font-black font-mono text-white tracking-tight">{formatINR(payoutMetrics.totalAmount)}</div>
@@ -7789,43 +7996,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
             )}
-          </div>
-
-          {/* A2. Collapsible Payout Receipts Outflow Graph */}
-          <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-2xl overflow-hidden shadow-xl">
-            <button
-              type="button"
-              onClick={() => setShowPayoutGraph(prev => !prev)}
-              className="w-full flex items-center justify-between p-4 hover:bg-white/[0.02] transition-colors cursor-pointer text-left"
-            >
-              <div className="flex items-center gap-2">
-                <ChevronDown className={cn("w-4 h-4 text-amber-400 transition-transform duration-200", !showPayoutGraph && "-rotate-90 text-gray-500")} />
-                <span className="text-xs font-black uppercase tracking-wider text-white">Payout Receipts Outflow Graph</span>
-              </div>
-              <span className="text-[10px] text-gray-400 font-mono">Disbursement Volume &amp; Vendor Outflow Analytics</span>
-            </button>
-
-            {showPayoutGraph && (
-              <div className="p-4 pt-1 border-t border-white/[0.06]">
-                <RefrensFinancialGraph
-                  title="Payout Receipts Outflow"
-                  records={displayPayouts.map(p => ({
-                    date: p.date,
-                    created_at: p.date,
-                    amount: Number(p.amount || 0),
-                    status: p.status
-                  }))}
-                  type="payment"
-                  isOpen={showPayoutGraph}
-                  onToggle={() => setShowPayoutGraph(!showPayoutGraph)}
-                  series1Label="Disbursed Outflow"
-                  series2Label="Settled Payments"
-                  series1Color="#F59E0B"
-                  series2Color="#EAB308"
-                />
-              </div>
-            )}
-          </div>
 
           {/* B. Main Payout Receipts Register Table Container */}
           <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl">
@@ -8429,6 +8599,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           currentUser={currentUser}
           showToast={showToast}
           formatINR={formatINR}
+          hideSummaryCards={true}
         />
       )}
 
@@ -8441,6 +8612,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           formatINR={formatINR}
           showActionsColumn={showActionsColumn}
           setShowActionsColumn={setShowActionsColumn}
+          hideSummaryCards={true}
         />
       )}
 

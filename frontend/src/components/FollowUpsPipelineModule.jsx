@@ -333,10 +333,8 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
             );
           })}
         </div>
-      </div>
-
-      {/* ── Multi-Filter and Search Command Bar ── */}
-      <div className="bg-[#0d0f17]/95 p-3.5 sm:p-4 rounded-2xl border border-white/[0.08] shadow-lg relative z-30 space-y-3">
+        {/* ── Multi-Filter and Search Command Bar ── */}
+        <div className="mt-4 pt-4 border-t border-white/[0.06] relative z-30 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           {/* Text Search Input */}
           <div className={cn("relative", isCanvasser ? "sm:col-span-6 lg:col-span-6" : "sm:col-span-6 lg:col-span-4")}>
@@ -416,6 +414,7 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
             </button>
           </div>
         )}
+      </div>
       </div>
 
       {/* Success Notification Banner */}

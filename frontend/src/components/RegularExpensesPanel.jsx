@@ -59,7 +59,8 @@ export default function RegularExpensesPanel({
   currentUser,
   showToast,
   formatINR,
-  initialViewMode = 'cards'
+  initialViewMode = 'cards',
+  hideSummaryCards = false
 }) {
   const isAdminOrCeo = ['admin', 'ceo'].includes(String(currentUser?.role || '').toLowerCase());
   const invoiceOptions = useMemo(() => {
@@ -749,6 +750,7 @@ export default function RegularExpensesPanel({
   return (
     <div className="space-y-4">
       {/* KPI Summary Cards (Central Visit Logs Card Pattern) */}
+      {!hideSummaryCards && (
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
           <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 flex items-center justify-between">
@@ -805,6 +807,7 @@ export default function RegularExpensesPanel({
           </div>
         </div>
       </div>
+      )}
 
       {/* Fleet Intelligence & Multi-Canvasser Trends (Collapsed by Default) */}
       <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 shadow-xl backdrop-blur-2xl transition-all">

@@ -46,13 +46,13 @@ export default function TopographicBackground({ dimmed = false }) {
           const ridge = Math.exp(
             -Math.pow(
               (py - h * (0.43 + 0.13 * Math.sin(px * 0.004 + t))) /
-                Math.max(35, h * 0.12),
+              Math.max(35, h * 0.12),
               2
             )
           );
           const wave = Math.sin(py * 0.014 + px * 0.006 + 3 * a + 2 * b + t * 2);
           const lift = Math.pow(Math.max(0, wave), 5) * 0.65 + ridge * 0.45;
-          const alpha = Math.min(0.42, 0.035 + lift * 0.3);
+          const alpha = Math.min(0.45, 0.11 + lift * 0.32);
           const r = 1.05 + lift * 1.05;
           const gold = Math.max(0, Math.sin(px * 0.002 + py * 0.001 + t));
           x.fillStyle =

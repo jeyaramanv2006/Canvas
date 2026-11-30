@@ -432,37 +432,8 @@ export default function UserManagementModule({ currentUser }) {
             </div>
           </div>
         </div>
-      </div>
-
-      {/* ── NOTIFICATIONS ────────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {actionSuccess && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="p-3.5 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
-          >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{actionSuccess}</span>
-          </motion.div>
-        )}
-
-        {actionError && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="p-3.5 bg-rose-500/15 border border-rose-500/30 rounded-xl text-rose-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
-          >
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            <span>{actionError}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── SEARCH & FILTERS BAR ─────────────────────────────────────────── */}
-      <div className="bg-[#0d0f17]/95 border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl shadow-lg relative z-30">
+      {/* ── SEARCH & FILTERS BAR (merged into header card) ───────────────── */}
+      <div className="mt-4 pt-4 border-t border-white/[0.06] relative z-30">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           {/* Search Box */}
           <div className="sm:col-span-5 relative">
@@ -527,6 +498,7 @@ export default function UserManagementModule({ currentUser }) {
             />
           </div>
         </div>
+      </div>
       </div>
 
       {/* ── CLEAN TYPOGRAPHIC USER DIRECTORY TABLE ───────────────────────── */}

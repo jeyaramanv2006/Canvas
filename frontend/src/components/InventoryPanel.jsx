@@ -15,7 +15,8 @@ export default function InventoryPanel({
   showToast,
   formatINR,
   showActionsColumn,
-  setShowActionsColumn
+  setShowActionsColumn,
+  hideSummaryCards = false
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -245,6 +246,7 @@ export default function InventoryPanel({
   return (
     <div className="space-y-4">
       {/* KPI Summary Cards */}
+      {!hideSummaryCards && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-2xl p-4 shadow-lg">
           <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 flex items-center justify-between">
@@ -279,6 +281,7 @@ export default function InventoryPanel({
           <div className="text-[11px] text-gray-400 mt-0.5">At or below reorder level</div>
         </div>
       </div>
+      )}
 
       {/* Master Inventory Table (Master School DB Style) */}
       <div className="bg-[#0c0d15]/85 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl backdrop-blur-2xl">

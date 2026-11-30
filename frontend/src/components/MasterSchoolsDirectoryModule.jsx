@@ -344,7 +344,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
   return (
     <div className="space-y-6 selection:bg-amber-400 selection:text-black">
       {/* ── TOP HEADER & COMMAND ACTIONS ─────────────────────────────────── */}
-      <div className="bg-gradient-to-r from-[#14151f]/95 via-[#0e1017]/90 to-[#0c0d15]/90 border border-white/[0.08] rounded-3xl p-6 sm:p-7 shadow-2xl relative overflow-hidden backdrop-blur-2xl">
+      <div className="bg-[#0c0d15] border border-white/[0.08] rounded-3xl p-6 sm:p-7 shadow-2xl relative z-30">
         {/* Luminous Top Catch Rim */}
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/40 to-transparent pointer-events-none" />
         <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/[0.06] rounded-full blur-3xl pointer-events-none" />
@@ -403,37 +403,8 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
             </button>
           </div>
         </div>
-      </div>
-
-      {/* ── NOTIFICATIONS ────────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {actionSuccess && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="p-3.5 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
-          >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{actionSuccess}</span>
-          </motion.div>
-        )}
-
-        {actionError && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="p-3.5 bg-rose-500/15 border border-rose-500/30 rounded-xl text-rose-300 text-xs font-bold flex items-center gap-2.5 shadow-lg"
-          >
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            <span>{actionError}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── SEARCH & FILTERS COMMAND BAR ─────────────────────────────────── */}
-      <div className="bg-[#0d0f17]/95 border border-white/[0.08] p-3.5 sm:p-4 rounded-2xl shadow-lg relative z-30">
+      {/* ── SEARCH & FILTERS COMMAND BAR (merged into top card) ─────────── */}
+      <div className="mt-5 pt-5 border-t border-white/[0.06] relative z-30">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           {/* Search Box */}
           <div className="sm:col-span-5 relative">
@@ -542,6 +513,7 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
             </button>
           </div>
         )}
+      </div>
       </div>
 
       {/* ── CLEAN TYPOGRAPHIC SCHOOLS DIRECTORY TABLE ──────────────────── */}

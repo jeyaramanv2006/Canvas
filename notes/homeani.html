@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101214" />
+  <title>TheOne — Home Animation</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      overflow: hidden;
+      color: #d9ad53;
+      background: #000;
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    }
+    .home {
+      position: relative;
+      display: grid;
+      min-height: 100%;
+      place-items: center;
+      isolation: isolate;
+      overflow: hidden;
+      background: #000;
+    }
+    .brand {
+      display: flex;
+      margin: 0;
+      font-size: clamp(3.8rem, 13vw, 10rem);
+      font-weight: 650;
+      letter-spacing: -.075em;
+      line-height: 1;
+      color: #d9ad53;
+    }
+    .brand span {
+      display: inline-block;
+      color: transparent;
+      -webkit-text-stroke: 1.5px #d9ad53;
+      animation: stroke-write 1.15s ease-in-out infinite;
+    }
+    .brand span:nth-child(1) { animation-delay: 0s; }
+    .brand span:nth-child(2) { animation-delay: .12s; }
+    .brand span:nth-child(3) { animation-delay: .24s; }
+    .brand span:nth-child(4) { animation-delay: .36s; }
+    .brand span:nth-child(5) { animation-delay: .48s; }
+    .brand span:nth-child(6) { animation-delay: .60s; }
+    @keyframes stroke-write {
+      0%, 100% { -webkit-text-stroke-color: #6b542b; text-shadow: none; transform: translateY(2px); }
+      45%, 70% { -webkit-text-stroke-color: #f1cd79; text-shadow: 0 0 18px rgba(220,166,67,.38); transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .brand span { animation: none; -webkit-text-stroke-color: #d9ad53; }
+    }
+  </style>
+</head>
+<body>
+  <main class="home" aria-label="TheOne home screen">
+    <h1 class="brand" aria-label="TheOne"><span aria-hidden="true">T</span><span aria-hidden="true">h</span><span aria-hidden="true">e</span><span aria-hidden="true">O</span><span aria-hidden="true">n</span><span aria-hidden="true">e</span></h1>
+  </main>
+</body>
+</html>

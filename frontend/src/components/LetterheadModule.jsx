@@ -340,7 +340,7 @@ export default function LetterheadModule({ currentUser }) {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
 
         {/* LEFT: EDITOR PANEL (5 cols) */}
-        <div className="xl:col-span-5 bg-[#0e1018] border border-white/15 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div className="xl:col-span-5 bg-[#0c0d15] border border-white/15 rounded-3xl p-5 space-y-4 shadow-2xl">
           <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
             <span className="text-xs font-black uppercase tracking-wider text-amber-400">
               {editingId ? `Editing ${form.ref_no || 'Letterhead'}` : 'Compose New Letterhead'}
@@ -515,7 +515,7 @@ export default function LetterheadModule({ currentUser }) {
         </div>
 
         {/* RIGHT: LIVE PRINTABLE A4 LETTERHEAD PREVIEW (7 cols) */}
-        <div className="xl:col-span-7 flex justify-center bg-[#0a0c12] border border-white/10 rounded-3xl p-4 sm:p-6 overflow-x-auto">
+        <div className="xl:col-span-7 flex justify-center bg-[#0c0d15] border border-white/10 rounded-3xl p-4 sm:p-6 overflow-x-auto">
           <div
             id="printable-letterhead"
             className="w-full max-w-[794px] min-h-[1040px] bg-white text-[#111827] shadow-2xl px-12 py-11 flex flex-col justify-between"

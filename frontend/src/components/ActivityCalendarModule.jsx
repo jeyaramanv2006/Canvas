@@ -368,7 +368,8 @@ export default function ActivityCalendarModule() {
   return (
     <div className="space-y-4 selection:bg-amber-400 selection:text-black">
       {/* Top Executive Activity Calendar Header */}
-      <div className="bg-[#0d0f17]/95 border border-white/[0.08] rounded-2xl px-5 py-4 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-[#0d0f17]/95 border border-white/[0.08] rounded-2xl px-5 py-4 shadow-xl">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-300 flex items-center justify-center text-black font-black shadow-md shadow-amber-400/20 shrink-0">
             <CalendarDays className="w-5 h-5 stroke-[2.2]" />
@@ -430,10 +431,9 @@ export default function ActivityCalendarModule() {
             <span>{loading ? 'Syncing...' : 'Sync Calendar'}</span>
           </button>
         </div>
-      </div>
-
-      {/* Category Filter Strip */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        </div>
+      {/* Category Filter Strip (inside title card) */}
+      <div className="mt-4 pt-4 border-t border-white/[0.06] flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         {CATEGORIES.map(cat => {
           const active = categoryFilter === cat.id;
           return (
@@ -445,13 +445,14 @@ export default function ActivityCalendarModule() {
                 "px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition border cursor-pointer",
                 active
                   ? "bg-amber-400 text-black border-amber-300 font-black"
-                  : "bg-[#0d0f17]/95 text-white/65 hover:text-white border-white/[0.08] hover:border-white/20"
+                  : "bg-white/[0.04] text-white/65 hover:text-white border-white/[0.08] hover:border-white/20"
               )}
             >
               {cat.label}
             </button>
           );
         })}
+      </div>
       </div>
 
       {/* Main Split Workspace: Monthly Grid (8 cols) + Selected Date Feed (4 cols) */}

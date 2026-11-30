@@ -221,8 +221,8 @@ export default function FieldVisitRegistry({ currentUser }) {
 
   return (
     <div className="space-y-4 selection:bg-amber-400 selection:text-black">
-      {/* ── TOP HEADER & TELEMETRY ───────────────────────────────────────── */}
-      <div className="bg-[#0d0f17]/95 border border-white/[0.08] rounded-2xl px-5 py-4 shadow-xl relative overflow-hidden">
+      {/* ── TOP HEADER & FILTERS COMMAND CARD ────────────────────────────── */}
+      <div className="bg-[#0d0f17]/95 border border-white/[0.08] rounded-2xl px-5 py-4 shadow-xl relative z-30">
         <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/35 to-transparent pointer-events-none" />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
@@ -261,11 +261,8 @@ export default function FieldVisitRegistry({ currentUser }) {
             </button>
           </div>
         </div>
-      </div>
-
-      {/* ── SEARCH & 5 FILTERS COMMAND BAR ───────────────────────────────── */}
-      <div className="bg-[#0d0f17]/95 border border-white/[0.08] p-4 rounded-2xl shadow-lg relative z-30 space-y-3">
-        <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent pointer-events-none" />
+        {/* ── SEARCH & 5 FILTERS COMMAND BAR ───────────────────────────────── */}
+        <div className="mt-4 pt-4 border-t border-white/[0.06] space-y-3 relative z-30">
 
         {/* Row 1: Full-Width Search Input */}
         <div className="relative">
@@ -408,6 +405,7 @@ export default function FieldVisitRegistry({ currentUser }) {
             </button>
           </div>
         )}
+      </div>
       </div>
 
       {/* ── VISITS 3-COLUMN GRID (CLASSIC CARD DESIGN, COMPACT HORIZONTALLY) ─ */}
