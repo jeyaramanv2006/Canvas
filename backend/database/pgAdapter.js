@@ -414,6 +414,9 @@ export async function initPgDB() {
     await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
     await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS petrol_amount NUMERIC(15, 2) DEFAULT 0");
     await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS food_amount NUMERIC(15, 2) DEFAULT 0");
+    await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS delivery_charges NUMERIC(15, 2) DEFAULT 0");
+    await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS sampling_charges NUMERIC(15, 2) DEFAULT 0");
+    await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS linked_invoice_id TEXT DEFAULT ''");
     await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS other_expenses TEXT DEFAULT '[]'");
     await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS attachments TEXT DEFAULT '[]'");
   } catch (err) {
