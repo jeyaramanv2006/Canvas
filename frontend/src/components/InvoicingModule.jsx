@@ -191,8 +191,8 @@ function ExpandedLineItemsRow({ doc, lineItems, colSpan, showActionsColumn, acce
 
   const accentMap = {
     amber: { border: 'border-amber-400', text: 'text-amber-400' },
-    purple: { border: 'border-purple-400', text: 'text-purple-400' },
-    blue: { border: 'border-blue-400', text: 'text-blue-400' }
+    purple: { border: 'border-amber-400', text: 'text-amber-400' },
+    blue: { border: 'border-amber-400', text: 'text-amber-400' }
   };
   const theme = accentMap[accent] || accentMap.amber;
 
@@ -207,8 +207,8 @@ function ExpandedLineItemsRow({ doc, lineItems, colSpan, showActionsColumn, acce
                 {lineItems.length} Products
               </span>
               <span className={cn(
-                "text-[10px] font-bold px-2 py-0.5 rounded-full border",
-                isInterState ? "bg-sky-400/15 border-sky-400/35 text-sky-300" : "bg-emerald-400/15 border-emerald-400/35 text-emerald-300"
+                "text-[10px] font-bold",
+                isInterState ? "text-sky-300" : "text-emerald-300"
               )}>
                 {isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)'}
               </span>
@@ -251,8 +251,8 @@ function ExpandedLineItemsRow({ doc, lineItems, colSpan, showActionsColumn, acce
                   return (
                     <React.Fragment key={it.id || lIdx}>
                       {showGroupHdr && (
-                        <tr className="bg-purple-950/30 border-y border-purple-500/20">
-                          <td colSpan={12} className="py-1.5 px-3 text-[10px] font-black uppercase tracking-widest text-purple-300">
+                        <tr className="bg-amber-500/10 border-y border-amber-400/25">
+                          <td colSpan={12} className="py-1.5 px-3 text-[10px] font-black uppercase tracking-widest text-amber-300">
                             {it.group_name}
                           </td>
                         </tr>
@@ -931,7 +931,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const [regularExpenses, setRegularExpenses] = useState([]);
   const [inventoryItems, setInventoryItems] = useState([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [showActionsColumn, setShowActionsColumn] = useState(true);
+  const [showActionsColumn, setShowActionsColumn] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState('overview');
 
@@ -2459,7 +2459,8 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
   const handleOpenEditPayment = (p) => {
     setEditingPayment(p);
-    const matchedInvoice = (invoices || []).find(inv => String(inv.id) === String(p.invoice_id));
+    const matchedInvoice = (invoices || []).find(inv => String(inv.id) === String(p.invoice_id))
+      || (proformaInvoices || []).find(pf => String(pf.id) === String(p.invoice_id));
     setSelectedInvoiceForPay(matchedInvoice || {
       id: p.invoice_id || 'INV-CUSTOM',
       school_name: p.school_name || 'Client',
@@ -4554,7 +4555,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: q.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{q.school_name}</span>
@@ -4805,7 +4806,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         }}
                                         className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
                                       >
-                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                         <span>Download PDF</span>
                                       </button>
 
@@ -4962,7 +4963,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: p.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-purple-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{p.school_name}</span>
@@ -5240,7 +5241,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         }}
                                         className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
                                       >
-                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                         <span>Download PDF</span>
                                       </button>
 
@@ -5410,7 +5411,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: inv.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-blue-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{inv.school_name}</span>
@@ -5693,7 +5694,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         }}
                                         className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
                                       >
-                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                         <span>Download PDF</span>
                                       </button>
 
@@ -5839,7 +5840,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: p.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-emerald-300 transition-colors uppercase tracking-tight text-center cursor-pointer hover:underline block mx-auto"
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{p.school_name}</span>
@@ -5953,7 +5954,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   setTimeout(() => window.print(), 300);
                                 }}
                                 title="Download PDF"
-                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-teal-400 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg hover:bg-white/10 hover:text-amber-400 transition-colors cursor-pointer"
                               >
                                 <Download className="w-3.5 h-3.5" />
                               </button>
@@ -6053,7 +6054,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         }}
                                         className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
                                       >
-                                        <Download className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                                        <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                         <span>Download PDF</span>
                                       </button>
 
@@ -6989,7 +6990,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   if (vMatch) handleOpenVendorDrawer(vMatch);
                                   else showToast(`Vendor profile for ${pb.vendorName}`);
                                 }}
-                                className="hover:underline cursor-pointer inline-block"
+                                className="underline decoration-dotted decoration-amber-400/80 underline-offset-4 hover:text-amber-300 cursor-pointer inline-block"
                               >
                                 {pb.vendorName}
                               </button>
@@ -7083,7 +7084,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadPurchasePdf(pb)}
-                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                                  className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-amber-400 transition-colors cursor-pointer"
                                   title="Download Bill PDF"
                                 >
                                   <Download className="w-3.5 h-3.5" />
@@ -7176,7 +7177,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                             }}
                                             className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
                                           >
-                                            <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                                            <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
                                             <span>Open</span>
                                           </button>
 
@@ -7831,7 +7832,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                             <td className="py-6 px-3 text-center align-middle font-mono font-bold text-amber-400 whitespace-nowrap text-xs">
                               <span
                                 onClick={() => setQuickPreviewPayout(po)}
-                                className="hover:underline cursor-pointer"
+                                className="underline decoration-dotted decoration-amber-400/80 underline-offset-4 hover:text-amber-300 cursor-pointer"
                               >
                                 {po.receiptNo}
                               </span>
@@ -7895,7 +7896,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   className="p-1.5 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer"
                                   title="Open Voucher"
                                 >
-                                  <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                                  <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
                                 </button>
 
                                 {/* Shortcut 3: Edit (Edit2) */}
@@ -7977,7 +7978,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                             }}
                                             className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-left text-xs font-semibold text-gray-200 hover:text-white flex items-center gap-2 transition-colors cursor-pointer"
                                           >
-                                            <ExternalLink className="w-3.5 h-3.5 text-purple-400" />
+                                            <ExternalLink className="w-3.5 h-3.5 text-amber-400" />
                                             <span>Open</span>
                                           </button>
                                           <button
@@ -9005,7 +9006,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                           setQuickPreviewQuote(null);
                           handleConvertToInvoice(p, 'proforma');
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-black text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>Convert to Invoice</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -9019,7 +9020,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                           setQuickPreviewQuote(null);
                           handleOpenPayModal(inv);
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
                       >
                         <DollarSign className="w-3.5 h-3.5" />
                         <span>Record Payment</span>
@@ -9049,31 +9050,31 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
               {/* Side-by-Side Cards: From vs To */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-amber-950/20 border border-amber-500/30 rounded-2xl p-4 space-y-2">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                <div className="bg-amber-500/[0.06] border border-amber-400/25 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-400">
                     {quickPreviewDocType === 'quote' ? 'Quotation From' : 'Billed By'}
                   </div>
                   <div className="text-sm font-bold text-white tracking-tight">MURUGAN ENTERPRISES</div>
-                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                  <div className="text-xs text-white/75 leading-relaxed font-sans">
                     36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI,<br />
                     Tamil Nadu, India - 627412
                   </div>
-                  <div className="text-[11px] font-mono text-purple-300/90 pt-1 space-y-0.5">
+                  <div className="text-[11px] font-mono text-amber-200/80 pt-1 space-y-0.5">
                     <div>GSTIN: 33KRQPS6169P1ZE</div>
                     <div>PAN: KRQPS6169P</div>
                     <div>Phone: +91 90252 68869</div>
                   </div>
                 </div>
 
-                <div className="bg-amber-950/20 border border-amber-500/30 rounded-2xl p-4 space-y-2">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                <div className="bg-amber-500/[0.06] border border-amber-400/25 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-400">
                     {quickPreviewDocType === 'quote' ? 'Quotation For' : 'Billed To'}
                   </div>
                   <div className="text-sm font-bold text-white uppercase tracking-tight">{quickPreviewQuote.school_name}</div>
                   {quickPreviewQuote.address && (
-                    <div className="text-xs text-purple-200/80 leading-relaxed whitespace-pre-line">{quickPreviewQuote.address}</div>
+                    <div className="text-xs text-white/75 leading-relaxed whitespace-pre-line">{quickPreviewQuote.address}</div>
                   )}
-                  <div className="text-[11px] font-mono text-purple-300 pt-1 space-y-0.5">
+                  <div className="text-[11px] font-mono text-amber-200/80 pt-1 space-y-0.5">
                     <div>District: {quickPreviewQuote.district || 'Tamil Nadu'}</div>
                     {quickPreviewQuote.contact_person && <div>Contact: {quickPreviewQuote.contact_person}</div>}
                     {quickPreviewQuote.phone && <div>Phone: {quickPreviewQuote.phone}</div>}
@@ -9088,10 +9089,10 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               </div>
 
               {/* Items Table */}
-              <div className="border border-white/10 rounded-2xl overflow-hidden shadow-sm">
-                <div className="bg-purple-950/40 px-4 py-2 border-b border-purple-500/30 flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-widest text-purple-200">Line Items</span>
-                  <span className="text-[11px] font-mono text-purple-300">{parseQuoteItems(quickPreviewQuote.items).length} Items</span>
+              <div className="border border-amber-400/20 rounded-2xl overflow-hidden shadow-sm">
+                <div className="bg-amber-500/10 px-4 py-2 border-b border-amber-400/25 flex items-center justify-between">
+                  <span className="text-xs font-black uppercase tracking-widest text-amber-300">Line Items</span>
+                  <span className="text-[11px] font-mono text-amber-200/80">{parseQuoteItems(quickPreviewQuote.items).length} Items</span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -9150,7 +9151,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   )}
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">GST / Tax:</span>
-                    <strong className="text-purple-300 font-bold">
+                    <strong className="text-amber-300 font-bold">
                       {formatINR(Number(quickPreviewQuote.cgst_amount || 0) + Number(quickPreviewQuote.sgst_amount || 0) + Number(quickPreviewQuote.igst_amount || 0))}
                     </strong>
                   </div>
@@ -10236,40 +10237,40 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
 
-              {/* Side-by-Side Purple Cards: Billed By vs Billed To (PDF Page 14) */}
+              {/* Side-by-Side Golden Yellow Cards: Billed By vs Billed To */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 
                 {/* Billed By (Supplier) */}
-                <div className="bg-amber-950/20 border border-amber-500/30 rounded-2xl p-4 space-y-2">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                <div className="bg-amber-500/[0.06] border border-amber-400/25 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-400">
                     Billed By
                   </div>
                   <div className="text-sm font-bold text-white uppercase tracking-tight">
                     {quickPreviewPurchase.vendorName}
                   </div>
-                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                  <div className="text-xs text-white/75 leading-relaxed font-sans">
                     28/349 A Bindaganj Near Gudri Mansoor Khan<br />
                     Agra, Uttar Pradesh - 282003,<br />
                     Uttar Pradesh, India - 282003
                   </div>
-                  <div className="text-[11px] font-mono text-purple-300 pt-1">
+                  <div className="text-[11px] font-mono text-amber-200/80 pt-1">
                     Vendor ID: {quickPreviewPurchase.vendorId || 'VND-0001'} | Invoice: {quickPreviewPurchase.invoiceNumber}
                   </div>
                 </div>
 
                 {/* Billed To (Recipient - Murugan Enterprises) */}
-                <div className="bg-amber-950/20 border border-amber-500/30 rounded-2xl p-4 space-y-2">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-300">
+                <div className="bg-amber-500/[0.06] border border-amber-400/25 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-400">
                     Billed To
                   </div>
                   <div className="text-sm font-bold text-white tracking-tight">
                     MURUGAN ENTERPRISES
                   </div>
-                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                  <div className="text-xs text-white/75 leading-relaxed font-sans">
                     36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI,<br />
                     Tamil Nadu, India - 627412
                   </div>
-                  <div className="text-[11px] font-mono text-purple-300/90 pt-1 space-y-0.5">
+                  <div className="text-[11px] font-mono text-amber-200/80 pt-1 space-y-0.5">
                     <div>GSTIN: 33KRQPS6169P1ZE</div>
                     <div>PAN: KRQPS6169P</div>
                     <div>Phone: +91 90252 68869</div>
@@ -10286,7 +10287,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
               {/* ── Grouped Line Items Table (PDF Page 14) ── */}
               <div className="space-y-4">
-                <div className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <div className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
                   <span>Itemized Consignment Breakdown</span>
                 </div>
@@ -10299,14 +10300,14 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                       const groupTotal = (group.items || []).reduce((acc, it) => acc + (Number(it.total) || (Number(it.amount) || 0) * 1.05), 0);
 
                       return (
-                        <div key={group.name || gIdx} className="border border-white/10 rounded-2xl overflow-hidden shadow-sm">
+                        <div key={group.name || gIdx} className="border border-amber-400/20 rounded-2xl overflow-hidden shadow-sm">
                           
                           {/* Section Header (WOMENS / MENS) */}
-                          <div className="bg-purple-950/40 px-4 py-2 border-b border-purple-500/30 flex items-center justify-between">
-                            <span className="text-xs font-black uppercase tracking-widest text-purple-200">
+                          <div className="bg-amber-500/10 px-4 py-2 border-b border-amber-400/25 flex items-center justify-between">
+                            <span className="text-xs font-black uppercase tracking-widest text-amber-300">
                               {group.name}
                             </span>
-                            <span className="text-[11px] font-mono text-purple-300">
+                            <span className="text-[11px] font-mono text-amber-200/80">
                               {groupQty} PRS
                             </span>
                           </div>
@@ -10349,14 +10350,14 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                     <td className="py-2 px-3 text-center text-gray-400">{item.unit || 'PRS'}</td>
                                     <td className="py-2 px-3 text-right font-mono">{formatINR(itRate)}</td>
                                     <td className="py-2 px-3 text-right font-mono">{formatINR(itAmt)}</td>
-                                    <td className="py-2 px-3 text-right font-mono text-purple-300">{formatINR(itIgst)}</td>
+                                    <td className="py-2 px-3 text-right font-mono text-amber-300">{formatINR(itIgst)}</td>
                                     <td className="py-2 px-3 text-right font-mono font-bold text-white">{formatINR(itTot)}</td>
                                   </tr>
                                 );
                               })}
 
                               {/* Section Subtotal Row matching PDF Page 14 */}
-                              <tr className="bg-purple-950/20 border-t border-purple-500/20 font-black text-xs text-purple-200">
+                              <tr className="bg-amber-500/[0.06] border-t border-amber-400/20 font-black text-xs text-amber-200">
                                 <td colSpan={4} className="py-2.5 px-3 text-right uppercase tracking-wider font-extrabold text-[11px]">
                                   Sub total
                                 </td>
@@ -10369,7 +10370,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   {formatINR(groupAmount)}
                                 </td>
                                 <td className="py-2.5 px-3"></td>
-                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-purple-300">
+                                <td className="py-2.5 px-3 text-right font-mono font-extrabold text-amber-300">
                                   {formatINR(groupTotal)}
                                 </td>
                               </tr>
@@ -10390,7 +10391,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-gray-400">IGST:</span>
-                      <strong className="text-purple-300 font-bold">{formatINR(quickPreviewPurchase.taxTotal || 0)}</strong>
+                      <strong className="text-amber-300 font-bold">{formatINR(quickPreviewPurchase.taxTotal || 0)}</strong>
                     </div>
                     <div className="h-px bg-white/10 my-1" />
                     <div className="flex items-center justify-between text-sm">
@@ -10439,7 +10440,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <button
                   type="button"
                   onClick={() => handleDownloadPurchasePdf(billDocumentModal)}
-                  className="px-3.5 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-black font-black text-xs flex items-center gap-1.5 cursor-pointer transition"
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-1.5 cursor-pointer transition"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download PDF</span>
@@ -10594,7 +10595,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <button
                   type="button"
                   onClick={() => handleDownloadPurchasePdf(buildPurchaseDraftSnapshot())}
-                  className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                  className="px-3 py-1.5 bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download PDF</span>
@@ -12223,21 +12224,21 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               </div>
 
-              {/* Side-by-Side Purple Cards (Paid To & Paid By) */}
+              {/* Side-by-Side Golden Yellow Cards (Paid To & Paid By) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Paid To (Vendor) */}
-                <div className="bg-[#1f1938]/70 border border-purple-500/30 rounded-2xl p-4 space-y-2">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                <div className="bg-amber-500/[0.06] border border-amber-400/25 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-400">
                     Paid To (Vendor / Supplier)
                   </div>
                   <div className="text-sm font-bold text-white tracking-tight uppercase">
                     {quickPreviewPayout.vendorName}
                   </div>
-                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                  <div className="text-xs text-white/75 leading-relaxed font-sans">
                     Institutional Textile &amp; Material Supplier<br />
                     Tamil Nadu, India
                   </div>
-                  <div className="text-[11px] font-mono text-purple-300/90 pt-1 space-y-0.5">
+                  <div className="text-[11px] font-mono text-amber-200/80 pt-1 space-y-0.5">
                     <div>Vendor ID: {quickPreviewPayout.vendorId || 'VND-0002'}</div>
                     <div>Payment Mode: {quickPreviewPayout.paymentMode}</div>
                     <div>Reference / UTR: {quickPreviewPayout.referenceNo}</div>
@@ -12245,18 +12246,18 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
 
                 {/* Paid By (Murugan Enterprises) */}
-                <div className="bg-[#1f1938]/70 border border-purple-500/30 rounded-2xl p-4 space-y-2">
-                  <div className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                <div className="bg-amber-500/[0.06] border border-amber-400/25 rounded-2xl p-4 space-y-2">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-400">
                     Disbursed By
                   </div>
                   <div className="text-sm font-bold text-white tracking-tight">
                     MURUGAN ENTERPRISES
                   </div>
-                  <div className="text-xs text-purple-200/80 leading-relaxed font-sans">
+                  <div className="text-xs text-white/75 leading-relaxed font-sans">
                     36/4, Ambasamudram to Tenkasi main road, ALWARKURICHI,<br />
                     Tamil Nadu, India - 627412
                   </div>
-                  <div className="text-[11px] font-mono text-purple-300/90 pt-1 space-y-0.5">
+                  <div className="text-[11px] font-mono text-amber-200/80 pt-1 space-y-0.5">
                     <div>GSTIN: 33KRQPS6169P1ZE</div>
                     <div>PAN: KRQPS6169P</div>
                     <div>Phone: +91 90252 68869</div>

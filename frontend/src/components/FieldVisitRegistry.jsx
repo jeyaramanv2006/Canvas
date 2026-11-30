@@ -13,6 +13,7 @@ import InvoiceDocumentModal from './InvoiceDocumentModal';
 import ProductBadge from './ProductBadge';
 import VerifySchoolDiscoveryModal from './VerifySchoolDiscoveryModal';
 import AestheticSelect from './AestheticSelect';
+import { getProductCompany } from '../lib/companyProducts';
 import { cn, formatAppDate } from '../lib/utils';
 
 export default function FieldVisitRegistry({ currentUser }) {
@@ -26,6 +27,7 @@ export default function FieldVisitRegistry({ currentUser }) {
   const [selectedCanvasser, setSelectedCanvasser] = useState('all');
   const [selectedInterest, setSelectedInterest] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedProduct, setSelectedProduct] = useState('all');
   const [selectedOrigin, setSelectedOrigin] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
 
@@ -103,6 +105,7 @@ export default function FieldVisitRegistry({ currentUser }) {
       const matchesCanvasser = selectedCanvasser === 'all' || String(v.canvasser_id) === String(selectedCanvasser);
       const matchesInterest = selectedInterest === 'all' || v.interest_level === selectedInterest;
       const matchesStatus = selectedStatus === 'all' || v.outcome_status === selectedStatus;
+      const matchesProduct = selectedProduct === 'all' || (Array.isArray(v.product_interests) && v.product_interests.some(p => getProductCompany(p)?.id === selectedProduct));
       const matchesOrigin = selectedOrigin === 'all' || 
         (selectedOrigin === 'master' && v.is_from_master_db && v.discovery_status !== 'LINKED_EXISTING') ||
         (selectedOrigin === 'custom' && !v.is_from_master_db) ||
@@ -110,7 +113,7 @@ export default function FieldVisitRegistry({ currentUser }) {
         (selectedOrigin === 'verified_new' && v.discovery_status === 'VERIFIED_NEW') ||
         (selectedOrigin === 'linked_typo' && v.discovery_status === 'LINKED_EXISTING');
 
-      return matchesSearch && matchesDistrict && matchesCanvasser && matchesInterest && matchesStatus && matchesOrigin;
+      return matchesSearch && matchesDistrict && matchesCanvasser && matchesInterest && matchesStatus && matchesProduct && matchesOrigin;
     });
 
     return [...list].sort((a, b) => {
@@ -123,7 +126,7 @@ export default function FieldVisitRegistry({ currentUser }) {
       if (sortBy === 'canvasser_asc') return (a.canvasser_name || '').localeCompare(b.canvasser_name || '');
       return timeB - timeA || (Number(b.id) || 0) - (Number(a.id) || 0);
     });
-  }, [visits, searchQuery, selectedDistrict, selectedCanvasser, selectedInterest, selectedStatus, selectedOrigin, sortBy]);
+  }, [visits, searchQuery, selectedDistrict, selectedCanvasser, selectedInterest, selectedStatus, selectedProduct, selectedOrigin, sortBy]);
 
   const handleExportCSV = () => {
     mockApi.exportToCSV(filteredVisits);
@@ -136,10 +139,11 @@ export default function FieldVisitRegistry({ currentUser }) {
     setSelectedCanvasser('all');
     setSelectedInterest('all');
     setSelectedStatus('all');
+    setSelectedProduct('all');
     setSelectedOrigin('all');
   };
 
-  const hasActiveFilters = searchQuery || selectedDistrict !== 'all' || selectedCanvasser !== 'all' || selectedInterest !== 'all' || selectedStatus !== 'all' || selectedOrigin !== 'all';
+  const hasActiveFilters = searchQuery || selectedDistrict !== 'all' || selectedCanvasser !== 'all' || selectedInterest !== 'all' || selectedStatus !== 'all' || selectedProduct !== 'all' || selectedOrigin !== 'all';
 
   const uniqueDistricts = useMemo(() => {
     return Array.from(new Set(visits.map(v => v.district).filter(Boolean))).sort();
@@ -184,10 +188,17 @@ export default function FieldVisitRegistry({ currentUser }) {
 
   const interestOptions = [
     { value: 'all', label: 'All Interests' },
-    { value: 'Hot', label: '🔥 Hot' },
-    { value: 'Warm', label: '⚡ Warm' },
-    { value: 'Cold', label: '❄️ Cold' },
-    { value: 'Not Interested', label: '⛔ Not Interested' }
+    { value: 'Hot', label: 'Hot' },
+    { value: 'Warm', label: 'Warm' },
+    { value: 'Cold', label: 'Cold' },
+    { value: 'Not Interested', label: 'Not Interested' }
+  ];
+
+  const productOptions = [
+    { value: 'all', label: 'All Products' },
+    { value: 'ME', label: 'ME' },
+    { value: 'RGR', label: 'RGR' },
+    { value: 'KC', label: 'KC' }
   ];
 
   const sortOptions = [
@@ -286,7 +297,7 @@ export default function FieldVisitRegistry({ currentUser }) {
         </div>
 
         {/* Row 2: Filter & Sort Selectors */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5">
           <div className="relative focus-within:z-40">
             <AestheticSelect
               value={selectedOrigin}
@@ -341,6 +352,17 @@ export default function FieldVisitRegistry({ currentUser }) {
               onChange={setSelectedStatus}
               options={statusOptions}
               placeholder="All Outcomes"
+              size="sm"
+              buttonClassName="min-h-[42px] bg-black/40 border-white/[0.1] hover:border-white/20 font-medium"
+            />
+          </div>
+
+          <div className="relative focus-within:z-40">
+            <AestheticSelect
+              value={selectedProduct}
+              onChange={setSelectedProduct}
+              options={productOptions}
+              placeholder="All Products"
               size="sm"
               buttonClassName="min-h-[42px] bg-black/40 border-white/[0.1] hover:border-white/20 font-medium"
             />

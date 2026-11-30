@@ -173,9 +173,9 @@ export default function AestheticSelect({
               bottom: coords.openUpwards ? `${window.innerHeight - coords.top}px` : 'auto',
               left: `${coords.left}px`,
               width: `${coords.width}px`,
-              backgroundColor: 'rgba(12, 13, 21, 0.92)',
-              backdropFilter: 'blur(20px) saturate(140%)',
-              WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+              backgroundColor: 'rgba(14, 16, 19, 0.72)',
+              backdropFilter: 'blur(18px) saturate(120%)',
+              WebkitBackdropFilter: 'blur(18px) saturate(120%)',
             }}
             className={cn(
               "z-[99999] max-h-64 overflow-hidden rounded-2xl",

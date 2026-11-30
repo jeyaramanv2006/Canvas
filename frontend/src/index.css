@@ -173,7 +173,26 @@
 [class*="bg-[#161822]"],
 [class*="bg-[#0a0b0e]"],
 [class*="bg-[#0b0d14]"],
-[class*="bg-[#0f1017]"] {
+[class*="bg-[#0c0d15]"],
+[class*="bg-[#0f1017]"],
+[class*="bg-[#08090f]"],
+[class*="bg-[#0a0b12]"],
+[class*="bg-[#0d0f18]"],
+[class*="bg-[#0e0f17]"],
+[class*="bg-[#10121a]"],
+[class*="bg-[#11131c]"],
+[class*="bg-[#12131f]"],
+[class*="bg-[#12141f]"],
+[class*="bg-[#131622]"],
+[class*="bg-[#14151e]"],
+[class*="bg-[#141522]"],
+[class*="bg-[#141622]"],
+[class*="bg-[#161722]"],
+[class*="bg-[#161824]"],
+[class*="bg-[#161826]"],
+[class*="bg-[#171822]"],
+[class*="bg-[#181924]"],
+[class*="bg-[#181a24]"] {
   background-color: rgba(14, 16, 19, 0.72) !important;
   -webkit-backdrop-filter: blur(18px) saturate(120%);
   backdrop-filter: blur(18px) saturate(120%);

@@ -765,6 +765,8 @@ export const mockApi = {
       payment_method: paymentData.payment_method || paymentData.mode || 'Bank Transfer / NEFT',
       reference_number: paymentData.reference_number || paymentData.reference_id || '',
       notes: paymentData.notes || '',
+      status: paymentData.status || 'Completed',
+      tds_deducted: Number(paymentData.tds_deducted || 0),
       date: paymentData.date || paymentData.recorded_at,
       invoice_id: invoiceId
     };

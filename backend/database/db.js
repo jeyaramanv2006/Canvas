@@ -507,6 +507,8 @@ export async function initDB() {
 
     const profInfo = db.prepare("PRAGMA table_info(proforma_invoices)").all().map(c => c.name);
     if (!profInfo.includes('tags')) db.exec("ALTER TABLE proforma_invoices ADD COLUMN tags TEXT DEFAULT '[]';");
+    if (!profInfo.includes('paid_amount')) db.exec("ALTER TABLE proforma_invoices ADD COLUMN paid_amount REAL DEFAULT 0;");
+    if (!profInfo.includes('outstanding_balance')) db.exec("ALTER TABLE proforma_invoices ADD COLUMN outstanding_balance REAL;");
 
     const invInfo = db.prepare("PRAGMA table_info(invoices)").all().map(c => c.name);
     if (!invInfo.includes('tags')) db.exec("ALTER TABLE invoices ADD COLUMN tags TEXT DEFAULT '[]';");

@@ -718,7 +718,7 @@ export default function InvoiceDocumentModal({
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
-                  className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
+                  className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Download PDF</span>
@@ -736,7 +736,7 @@ export default function InvoiceDocumentModal({
               <button
                 type="button"
                 onClick={handleDownloadPdf}
-                className="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Download PDF</span>

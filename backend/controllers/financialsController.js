@@ -735,9 +735,14 @@ export async function recordPayment(req, res) {
     const notes = req.body.notes || '';
     const amount = req.body.amount;
 
-    const invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
+    let targetTable = 'invoices';
+    let invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
     if (!invoice) {
-      return res.status(404).json({ error: 'Invoice not found' });
+      invoice = await db.prepare('SELECT * FROM proforma_invoices WHERE id = ?').get(invoiceId);
+      if (invoice) targetTable = 'proforma_invoices';
+    }
+    if (!invoice) {
+      return res.status(404).json({ error: 'Invoice or Proforma Invoice not found' });
     }
 
     const payAmt = Number(amount || 0);
@@ -746,7 +751,7 @@ export async function recordPayment(req, res) {
     const newStatus = newOutstanding === 0 ? 'Fully Paid' : 'Partially Paid';
 
     await db.prepare(`
-      UPDATE invoices SET
+      UPDATE ${targetTable} SET
         paid_amount = ?,
         outstanding_balance = ?,
         payment_status = ?
@@ -779,7 +784,7 @@ export async function recordPayment(req, res) {
       payTds
     );
 
-    const updatedInvoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
+    const updatedInvoice = await db.prepare(`SELECT * FROM ${targetTable} WHERE id = ?`).get(invoiceId);
     return res.json({
       success: true,
       payment_id: paymentId,
@@ -830,24 +835,25 @@ export async function updatePayment(req, res) {
       updates.push('amount = ?');
       params.push(newAmt);
 
-      // Adjust linked invoice if exists
-      const invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(existing.invoice_id);
+      // Adjust linked invoice or proforma invoice if exists
+      let targetTable = 'invoices';
+      let invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(existing.invoice_id);
+      if (!invoice) {
+        invoice = await db.prepare('SELECT * FROM proforma_invoices WHERE id = ?').get(existing.invoice_id);
+        if (invoice) targetTable = 'proforma_invoices';
+      }
       if (invoice) {
-        const updatedPaid = Math.max(0, (invoice.paid_amount || 0) + diff);
-        const updatedOutstanding = Math.max(0, invoice.grand_total - updatedPaid);
-        let updatedStatus = invoice.status;
-        if (updatedOutstanding === 0) updatedStatus = 'PAID';
-        else if (updatedPaid > 0) updatedStatus = 'PARTIAL';
-        else updatedStatus = 'SENT';
+        const updatedPaid = Math.max(0, Number(invoice.paid_amount || 0) + diff);
+        const updatedOutstanding = Math.max(0, Number(invoice.grand_total || 0) - updatedPaid);
+        const updatedStatus = updatedOutstanding === 0 ? 'Fully Paid' : updatedPaid > 0 ? 'Partially Paid' : 'Unpaid';
 
         await db.prepare(`
-          UPDATE invoices SET
+          UPDATE ${targetTable} SET
             paid_amount = ?,
             outstanding_balance = ?,
-            payment_status = ?,
-            status = ?
+            payment_status = ?
           WHERE id = ?
-        `).run(updatedPaid, updatedOutstanding, updatedStatus, updatedStatus, invoice.id);
+        `).run(updatedPaid, updatedOutstanding, updatedStatus, invoice.id);
       }
     }
 
@@ -871,14 +877,19 @@ export async function deletePayment(req, res) {
     const id = extractDocumentId(req);
     const payment = await db.prepare('SELECT * FROM payments WHERE id = ?').get(id);
     if (payment) {
-      // Revert invoice paid balance
-      const invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(payment.invoice_id);
+      // Revert invoice or proforma invoice paid balance
+      let targetTable = 'invoices';
+      let invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(payment.invoice_id);
+      if (!invoice) {
+        invoice = await db.prepare('SELECT * FROM proforma_invoices WHERE id = ?').get(payment.invoice_id);
+        if (invoice) targetTable = 'proforma_invoices';
+      }
       if (invoice) {
         const revertedPaid = Math.max(0, Number(invoice.paid_amount || 0) - Number(payment.amount || 0));
         const revertedOutstanding = Math.max(0, Number(invoice.grand_total || 0) - revertedPaid);
         const revertedStatus = revertedOutstanding === 0 ? 'Fully Paid' : revertedPaid > 0 ? 'Partially Paid' : 'Unpaid';
         await db.prepare(`
-          UPDATE invoices SET
+          UPDATE ${targetTable} SET
             paid_amount = ?,
             outstanding_balance = ?,
             payment_status = ?
@@ -1771,8 +1782,13 @@ export async function createPurchase(req, res) {
       return res.status(400).json({ error: 'Vendor name and total amount are required.' });
     }
 
+    const cleanDate = (d) => (d && String(d).trim() !== '' ? String(d).trim() : null);
+    const finalExpenseDate = cleanDate(expense_date) || new Date().toISOString().split('T')[0];
+    const finalDueDate = cleanDate(due_date);
+    const finalPaymentDate = cleanDate(payment_date);
+
     // Generate sequential ID matching Quotes pattern: ME-BLL-26-27/0001
-    const newId = req.body.id || await generateNextSequentialId('purchase_bills', null, expense_date);
+    const newId = req.body.id || await generateNextSequentialId('purchase_bills', null, finalExpenseDate);
 
     const numAmount = Number(amount) || 0;
     const numPaid = Number(amount_paid) || 0;
@@ -1791,9 +1807,9 @@ export async function createPurchase(req, res) {
       invoice_number,
       vendor_id,
       vendor_name.trim(),
-      expense_date,
-      due_date,
-      payment_date,
+      finalExpenseDate,
+      finalDueDate,
+      finalPaymentDate,
       numAmount,
       numPaid,
       dueAmount,
@@ -1835,8 +1851,7 @@ export async function createPurchase(req, res) {
 
 export async function updatePurchase(req, res) {
   try {
-    const rawId = req.params.id || req.params[0] || '';
-    const id = decodeURIComponent(rawId);
+    const id = extractDocumentId(req);
 
     const existing = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
     if (!existing) {
@@ -1875,12 +1890,13 @@ export async function updatePurchase(req, res) {
     const fields = [];
     const values = [];
 
+    const cleanDate = (d) => (d && String(d).trim() !== '' ? String(d).trim() : null);
     if (vendor_name !== undefined) { fields.push('vendor_name = ?'); values.push(vendor_name.trim()); }
     if (vendor_id !== undefined) { fields.push('vendor_id = ?'); values.push(vendor_id); }
     if (invoice_number !== undefined) { fields.push('invoice_number = ?'); values.push(invoice_number); }
-    if (expense_date !== undefined) { fields.push('expense_date = ?'); values.push(expense_date); }
-    if (due_date !== undefined) { fields.push('due_date = ?'); values.push(due_date); }
-    if (payment_date !== undefined) { fields.push('payment_date = ?'); values.push(payment_date); }
+    if (expense_date !== undefined) { fields.push('expense_date = ?'); values.push(cleanDate(expense_date) || existing.expense_date || new Date().toISOString().split('T')[0]); }
+    if (due_date !== undefined) { fields.push('due_date = ?'); values.push(cleanDate(due_date)); }
+    if (payment_date !== undefined) { fields.push('payment_date = ?'); values.push(cleanDate(payment_date)); }
     if (tax_name !== undefined) { fields.push('tax_name = ?'); values.push(tax_name); }
     if (status !== undefined) { fields.push('status = ?'); values.push(status); }
     if (expenditure_type !== undefined) { fields.push('expenditure_type = ?'); values.push(expenditure_type); }

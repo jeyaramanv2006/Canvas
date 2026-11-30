@@ -538,7 +538,7 @@ async function seedPgData(p) {
       WHERE username LIKE '%@adminexec';
     `);
 
-    // Auto-migrate discovery columns for PostgreSQL
+    // Auto-migrate discovery & financial columns for PostgreSQL
     const pgDiscoveryCols = [
       "ALTER TABLE visits ADD COLUMN IF NOT EXISTS discovery_status VARCHAR(50) DEFAULT 'NOT_APPLICABLE'",
       "ALTER TABLE visits ADD COLUMN IF NOT EXISTS discovery_bonus_awarded INTEGER DEFAULT 0",
@@ -546,7 +546,11 @@ async function seedPgData(p) {
       "ALTER TABLE visits ADD COLUMN IF NOT EXISTS verified_by_id INTEGER",
       "ALTER TABLE visits ADD COLUMN IF NOT EXISTS verified_by_name VARCHAR(255)",
       "ALTER TABLE visits ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ",
-      "ALTER TABLE visits ADD COLUMN IF NOT EXISTS verification_notes TEXT"
+      "ALTER TABLE visits ADD COLUMN IF NOT EXISTS verification_notes TEXT",
+      "ALTER TABLE payments ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Completed'",
+      "ALTER TABLE payments ADD COLUMN IF NOT EXISTS tds_deducted NUMERIC DEFAULT 0",
+      "ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS paid_amount NUMERIC DEFAULT 0",
+      "ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS outstanding_balance NUMERIC"
     ];
     for (const sql of pgDiscoveryCols) {
       await p.query(sql);
