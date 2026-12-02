@@ -697,10 +697,10 @@ export default function InvoiceDocumentModal({
   };
 
   const modalContent = (
-    <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto ui-backdrop-enter">
 
       {/* Main Container Shell (Purchase-Unified Design System) */}
-      <div className="relative bg-[#0e1018] border border-white/15 rounded-3xl w-full max-w-[96vw] 2xl:max-w-[1440px] xl:max-w-[1360px] lg:max-w-6xl h-[90vh] sm:h-[91.5vh] max-h-[92vh] flex flex-col shadow-2xl p-5 sm:p-6 overflow-hidden my-auto text-slate-100">
+      <div className="relative bg-[#0e1018] border border-white/15 rounded-3xl w-full max-w-[96vw] 2xl:max-w-[1440px] xl:max-w-[1360px] lg:max-w-6xl h-[90vh] sm:h-[91.5vh] max-h-[92vh] flex flex-col shadow-2xl p-5 sm:p-6 overflow-hidden my-auto text-slate-100 ui-modal-enter">
 
         {/* ── Modal Header ───────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between gap-4 pb-3 border-b border-white/10 shrink-0 overflow-x-auto">
@@ -782,7 +782,7 @@ export default function InvoiceDocumentModal({
              ════════════════════════════════════════════════════════════════════ */}
           {!previewTab && (
             <div className={cn(
-              "w-full space-y-5 relative",
+              "w-full space-y-5 relative ui-tab-enter",
               isInvoiceType ? "min-h-[90vh]" : "min-h-[82vh]"
             )}>
 
@@ -837,7 +837,7 @@ export default function InvoiceDocumentModal({
                 {/* Murugan Enterprises Brand Badge (Refrens style logo box) */}
                 <div className="flex items-center gap-3 bg-black/40 border border-white/10 p-2.5 rounded-2xl shadow-inner">
                   <img
-                    src="/assets/murugan_logo.png"
+                    src="/assets/logo_printing_crop.png"
                     alt="Murugan Enterprises"
                     className="w-12 h-12 rounded-xl object-contain bg-white/5 border border-white/10"
                     onError={(e) => {
@@ -1095,7 +1095,7 @@ export default function InvoiceDocumentModal({
 
                         {/* Autocomplete Dropdown */}
                         {showSchoolDropdown && matchingSchools.length > 0 && (
-                          <div className="absolute left-0 right-0 top-full mt-1.5 bg-[#0c0d15]/90 backdrop-blur-2xl border border-amber-500/40 rounded-2xl shadow-2xl z-[100] max-h-52 overflow-y-auto divide-y divide-white/5">
+                          <div className="absolute left-0 right-0 top-full mt-1.5 bg-[#0c0d15]/90 backdrop-blur-2xl border border-amber-500/40 rounded-2xl shadow-2xl z-[100] max-h-52 overflow-y-auto divide-y divide-white/5 ui-popover-enter">
                             <div className="p-2 bg-amber-500/10 border-b border-white/5 flex items-center justify-between text-[10px] text-amber-300 font-bold px-3">
                               <span>⚡ AUTOFILL CLIENT</span>
                               <span className="text-gray-400 font-normal">Click to apply</span>
@@ -1794,7 +1794,7 @@ export default function InvoiceDocumentModal({
               MODE 2: EXACT PRINTABLE A4 COMMERCIAL OUTPUT
              ════════════════════════════════════════════════════════════════════ */}
           {previewTab && (
-            <div className="w-full overflow-auto py-3 px-2 flex justify-center">
+            <div className="w-full overflow-auto py-3 px-2 flex justify-center ui-tab-enter">
               <div
                 ref={printRef}
                 id="printable-invoice"
@@ -1814,12 +1814,12 @@ export default function InvoiceDocumentModal({
 
       {/* ── In-App Add Item Group Popup ── */}
       {addGroupModalOpen && (
-        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4 ui-backdrop-enter">
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
             onClick={() => setAddGroupModalOpen(false)}
           />
-          <div className="relative w-full max-w-md bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10">
+          <div className="relative w-full max-w-md bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl p-5 sm:p-6 z-10 ui-modal-enter">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <h3 className="font-extrabold text-white text-base">Add Item Group</h3>
               <button

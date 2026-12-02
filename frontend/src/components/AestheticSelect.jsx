@@ -159,14 +159,16 @@ export default function AestheticSelect({
       </button>
 
       {/* Popover Dropdown Menu (Portalled to document.body so it NEVER renders behind any container) */}
-      {isOpen && coords && createPortal(
+      {createPortal(
         <AnimatePresence>
-          <motion.div
-            ref={menuRef}
-            initial={{ opacity: 0, y: coords.openUpwards ? 6 : -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: coords.openUpwards ? 6 : -6, scale: 0.98 }}
-            transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
+          {isOpen && coords && (
+            <motion.div
+              key="aesthetic-select-menu"
+              ref={menuRef}
+              initial={{ opacity: 0, y: coords.openUpwards ? 6 : -6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: coords.openUpwards ? 6 : -6, scale: 0.97 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
             style={{
               position: 'fixed',
               top: coords.openUpwards ? 'auto' : `${coords.top}px`,
@@ -235,6 +237,7 @@ export default function AestheticSelect({
               )}
             </div>
           </motion.div>
+          )}
         </AnimatePresence>,
         document.body
       )}

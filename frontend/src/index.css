@@ -69,6 +69,88 @@
   will-change: opacity, transform;
 }
 
+/* ── Smooth UI Popup, Modal, Popover & Dropdown Transitions ── */
+@keyframes uiFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes uiPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes uiModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes uiSlideUp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.ui-backdrop-enter {
+  animation: uiFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ui-modal-enter {
+  animation: uiModalPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.ui-popover-enter {
+  animation: uiPopIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top right;
+  will-change: opacity, transform;
+}
+
+.ui-tab-enter {
+  animation: tabFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.animate-in.fade-in {
+  animation: uiFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-in.fade-in.zoom-in-95 {
+  animation: uiPopIn 0.17s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.animate-in.fade-in.slide-in-from-bottom-4,
+.animate-in.fade-in.slide-in-from-bottom-5 {
+  animation: uiSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+.duration-150 {
+  animation-duration: 150ms !important;
+}
+
+.duration-200 {
+  animation-duration: 200ms !important;
+}
+
 /* ── Completely Hide Visible Scrollbars Globally While Preserving Full Scroll Action ── */
 /* Supports Chrome, Safari, Edge, Firefox, and mobile browsers without affecting mouse/touch scrolling */
 * {

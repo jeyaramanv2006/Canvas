@@ -843,6 +843,36 @@ export async function deleteInvoice(req, res) {
 }
 
 // ── Payments & Receipts ─────────────────────────────────────────────────
+function isPaymentSettledStatus(status) {
+  const s = String(status || '').trim();
+  return !['Payment To Be Made', 'Cancelled', 'Bounced'].includes(s);
+}
+
+async function applyDocPaymentTotals(targetTable, docId, paidAmount, grandTotal, fallbackStatus = null) {
+  const outstanding = Math.max(0, Number(grandTotal || 0) - Number(paidAmount || 0));
+  const paymentStatus = outstanding === 0 ? 'Fully Paid' : paidAmount > 0 ? 'Partially Paid' : 'Unpaid';
+  if (targetTable === 'proforma_invoices') {
+    const proformaStatus = outstanding === 0 ? 'Paid' : paidAmount > 0 ? 'Part Paid' : (fallbackStatus || 'Sent');
+    await db.prepare(`
+      UPDATE proforma_invoices SET
+        paid_amount = ?,
+        outstanding_balance = ?,
+        payment_status = ?,
+        status = ?
+      WHERE id = ?
+    `).run(paidAmount, outstanding, paymentStatus, proformaStatus, docId);
+  } else {
+    await db.prepare(`
+      UPDATE ${targetTable} SET
+        paid_amount = ?,
+        outstanding_balance = ?,
+        payment_status = ?
+      WHERE id = ?
+    `).run(paidAmount, outstanding, paymentStatus, docId);
+  }
+  return { outstanding, paymentStatus };
+}
+
 export async function recordPayment(req, res) {
   try {
     const user = req.user;
@@ -863,21 +893,20 @@ export async function recordPayment(req, res) {
     }
 
     const payAmt = Number(amount || 0);
-    const newPaid = Number(invoice.paid_amount || 0) + payAmt;
-    const newOutstanding = Math.max(0, Number(invoice.grand_total || 0) - newPaid);
-    const newStatus = newOutstanding === 0 ? 'Fully Paid' : 'Partially Paid';
+    const payStatus = req.body.status || 'Completed';
+    const countsAsPaid = isPaymentSettledStatus(payStatus);
+    const newPaid = Number(invoice.paid_amount || 0) + (countsAsPaid ? payAmt : 0);
 
-    await db.prepare(`
-      UPDATE ${targetTable} SET
-        paid_amount = ?,
-        outstanding_balance = ?,
-        payment_status = ?
-      WHERE id = ?
-    `).run(newPaid, newOutstanding, newStatus, invoiceId);
+    await applyDocPaymentTotals(
+      targetTable,
+      invoiceId,
+      newPaid,
+      Number(invoice.grand_total || 0),
+      targetTable === 'proforma_invoices' ? (['Paid', 'Part Paid'].includes(invoice.status) ? 'Sent' : invoice.status) : null
+    );
 
     const paymentId = req.body.id || (await generateNextSequentialId('payments'));
     const now = req.body.recorded_at || req.body.date || new Date().toISOString();
-    const payStatus = req.body.status || 'Completed';
     const payTds = Number(req.body.tds_deducted || 0);
 
     await db.prepare(`
@@ -946,13 +975,18 @@ export async function updatePayment(req, res) {
     }
     if (body.tags !== undefined) { updates.push('tags = ?'); params.push(typeof body.tags === 'string' ? body.tags : JSON.stringify(body.tags)); }
 
+    const nextAmount = body.amount !== undefined ? Number(body.amount) : Number(existing.amount || 0);
+    const nextStatus = body.status !== undefined ? body.status : existing.status;
     if (body.amount !== undefined && Number(body.amount) !== Number(existing.amount)) {
-      const newAmt = Number(body.amount);
-      const diff = newAmt - Number(existing.amount);
       updates.push('amount = ?');
-      params.push(newAmt);
+      params.push(nextAmount);
+    }
 
-      // Adjust linked invoice or proforma invoice if exists
+    const prevSettledAmt = isPaymentSettledStatus(existing.status) ? Number(existing.amount || 0) : 0;
+    const nextSettledAmt = isPaymentSettledStatus(nextStatus) ? nextAmount : 0;
+    const diff = nextSettledAmt - prevSettledAmt;
+
+    if (diff !== 0) {
       let targetTable = 'invoices';
       let invoice = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(existing.invoice_id);
       if (!invoice) {
@@ -961,16 +995,7 @@ export async function updatePayment(req, res) {
       }
       if (invoice) {
         const updatedPaid = Math.max(0, Number(invoice.paid_amount || 0) + diff);
-        const updatedOutstanding = Math.max(0, Number(invoice.grand_total || 0) - updatedPaid);
-        const updatedStatus = updatedOutstanding === 0 ? 'Fully Paid' : updatedPaid > 0 ? 'Partially Paid' : 'Unpaid';
-
-        await db.prepare(`
-          UPDATE ${targetTable} SET
-            paid_amount = ?,
-            outstanding_balance = ?,
-            payment_status = ?
-          WHERE id = ?
-        `).run(updatedPaid, updatedOutstanding, updatedStatus, invoice.id);
+        await applyDocPaymentTotals(targetTable, invoice.id, updatedPaid, Number(invoice.grand_total || 0), 'Sent');
       }
     }
 
@@ -1001,17 +1026,9 @@ export async function deletePayment(req, res) {
         invoice = await db.prepare('SELECT * FROM proforma_invoices WHERE id = ?').get(payment.invoice_id);
         if (invoice) targetTable = 'proforma_invoices';
       }
-      if (invoice) {
+      if (invoice && isPaymentSettledStatus(payment.status)) {
         const revertedPaid = Math.max(0, Number(invoice.paid_amount || 0) - Number(payment.amount || 0));
-        const revertedOutstanding = Math.max(0, Number(invoice.grand_total || 0) - revertedPaid);
-        const revertedStatus = revertedOutstanding === 0 ? 'Fully Paid' : revertedPaid > 0 ? 'Partially Paid' : 'Unpaid';
-        await db.prepare(`
-          UPDATE ${targetTable} SET
-            paid_amount = ?,
-            outstanding_balance = ?,
-            payment_status = ?
-          WHERE id = ?
-        `).run(revertedPaid, revertedOutstanding, revertedStatus, invoice.id);
+        await applyDocPaymentTotals(targetTable, invoice.id, revertedPaid, Number(invoice.grand_total || 0), 'Sent');
       }
       await db.prepare('DELETE FROM payments WHERE id = ?').run(id);
     }

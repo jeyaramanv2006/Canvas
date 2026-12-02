@@ -3007,8 +3007,8 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
   // Batch 5: Payment Receipts Summary & KPIs (PDF Pages 10-11 & 18)
   const paymentsTotal = useMemo(() => payments.reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
-  const paymentsSettled = useMemo(() => payments.filter(p => !p.status || p.status === 'Settled' || p.status === 'Received' || p.status === 'Cleared').reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
-  const paymentsPending = useMemo(() => payments.filter(p => p.status === 'Pending Clearance').reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
+  const paymentsSettled = useMemo(() => payments.filter(p => !p.status || ['Settled', 'Completed', 'Received', 'Cleared', 'Reconciled'].includes(p.status)).reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
+  const paymentsPending = useMemo(() => payments.filter(p => ['Pending Clearance', 'Pending Verification', 'Payment To Be Made'].includes(p.status)).reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
   const paymentsCancelled = useMemo(() => payments.filter(p => p.status === 'Cancelled' || p.status === 'Bounced').reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
 
   // Refrens Navigation & Tab Metadata Helpers
@@ -4873,8 +4873,13 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     const lineItems = parseQuoteItems(p.items);
                     const isSelected = selectedProformaIds.has(p.id);
                     const subtotalAmount = Number(p.subtotal != null ? p.subtotal : (p.grand_total ? p.grand_total * 0.8475 : 0));
-                    const isPaid = (p.status || '').toLowerCase() === 'paid';
-                    const isPartPaid = (p.status || '').toLowerCase().includes('part');
+                    const pPaidAmt = Number(p.paid_amount || 0);
+                    const pGrandTotal = Number(p.grand_total || 0);
+                    const proformaBalance = p.outstanding_balance !== undefined && p.outstanding_balance !== null
+                      ? Math.max(0, Number(p.outstanding_balance))
+                      : ((p.status || '').toLowerCase() === 'paid' ? 0 : Math.max(0, pGrandTotal - pPaidAmt));
+                    const isPaid = (p.status || '').toLowerCase() === 'paid' || (p.payment_status || '').toLowerCase() === 'fully paid' || (pPaidAmt > 0 && proformaBalance === 0);
+                    const isPartPaid = !isPaid && ((p.status || '').toLowerCase().includes('part') || (p.payment_status || '').toLowerCase().includes('part') || pPaidAmt > 0);
                     const rawDueDate = p.due_date || p.dueDate;
                     const dueDateTime = rawDueDate ? new Date(rawDueDate).getTime() : NaN;
                     const isDueInPast = !isNaN(dueDateTime) && dueDateTime < new Date().setHours(0, 0, 0, 0);
@@ -4986,9 +4991,12 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   Due on {formatDate(p.due_date)}
                                 </span>
                               )}
-                              {isPartPaid && (
-                                <span className="text-[9px] text-amber-300/80 mt-0.5 font-mono">
-                                  Due: {formatINR(p.outstanding_balance || p.grand_total * 0.5)}
+                              {proformaBalance > 0 && (
+                                <span className={cn(
+                                  "text-[9px] mt-0.5 font-mono",
+                                  isPartPaid ? "text-amber-300/90" : "text-rose-400/90"
+                                )}>
+                                  Due: {formatINR(proformaBalance)}
                                 </span>
                               )}
                             </div>
@@ -5759,10 +5767,24 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   {activeTab === 'payments' && filteredPayments.map((p, idx) => {
                     const isExpanded = expandedRows.has(p.id);
                     const isSelected = selectedPaymentIds.has(p.id);
-                    const linkedInv = invoices.find(inv => inv.id === p.invoice_id) || null;
-                    const isSettled = !p.status || p.status === 'Settled' || p.status === 'Received' || p.status === 'Cleared';
-                    const isPending = p.status === 'Pending Clearance';
-                    const isCancelled = p.status === 'Cancelled' || p.status === 'Bounced';
+                    const linkedInv = invoices.find(inv => inv.id === p.invoice_id)
+                      || proformaInvoices.find(pf => pf.id === p.invoice_id)
+                      || null;
+                    const statusStr = String(p.status || 'Settled').trim();
+                    const isCancelled = statusStr === 'Cancelled' || statusStr === 'Bounced';
+                    const isToBeMade = statusStr === 'Payment To Be Made';
+                    const isPending = statusStr === 'Pending Clearance' || statusStr === 'Pending Verification';
+                    const isSettled = !isCancelled && !isToBeMade && !isPending;
+                    const displayPayStatus = isCancelled
+                      ? statusStr
+                      : isToBeMade
+                        ? 'Payment To Be Made'
+                        : isPending
+                          ? statusStr
+                          : (statusStr === 'Reconciled' ? 'Reconciled' : 'Settled');
+                    const linkedBalance = linkedInv
+                      ? Math.max(0, Number(linkedInv.outstanding_balance ?? (Number(linkedInv.grand_total || 0) - Number(linkedInv.paid_amount || 0))))
+                      : null;
 
                     return (
                       <React.Fragment key={p.id}>
@@ -5846,20 +5868,28 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                             </div>
                           </td>
 
-                          {/* Col 7: Amount Received */}
-                          <td className="py-6 px-3 text-center font-mono font-black text-emerald-400 whitespace-nowrap text-xs">
-                            {formatINR(p.amount)}
+                          {/* Col 7: Amount Received & Remaining Balance */}
+                          <td className="py-6 px-3 text-center font-mono whitespace-nowrap text-xs">
+                            <div className="font-black text-emerald-400">{formatINR(p.amount)}</div>
+                            {linkedBalance !== null && (
+                              <div className={cn(
+                                "text-[10px] font-bold mt-0.5",
+                                linkedBalance > 0 ? "text-rose-400/90" : "text-emerald-400/75"
+                              )}>
+                                {linkedBalance > 0 ? `Bal: ${formatINR(linkedBalance)}` : 'Bal: ₹0.00'}
+                              </div>
+                            )}
                           </td>
 
-                          {/* Col 8: Status (Refrens Badges: Settled, Pending Clearance, Cancelled) */}
+                          {/* Col 8: Status */}
                           <td className="py-6 px-3 text-center whitespace-nowrap">
                             <span className={cn(
                               "text-xs font-bold uppercase tracking-wider",
                               isSettled && "text-emerald-400",
-                              isPending && "text-amber-400",
+                              (isPending || isToBeMade) && "text-amber-400",
                               isCancelled && "text-rose-400"
                             )}>
-                              {isSettled ? 'Settled' : isPending ? 'Pending Clearance' : 'Cancelled'}
+                              {displayPayStatus}
                             </span>
                           </td>
 
@@ -8263,7 +8293,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           onClick={() => setPayModalOpen(false)}
         >
           <div
-            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-md md:max-w-3xl md:h-[640px] md:max-h-[88vh] w-full shadow-2xl flex flex-col my-auto relative z-10 transition-all overflow-hidden"
+            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-md md:max-w-3xl md:h-[640px] md:max-h-[88vh] w-full shadow-2xl flex flex-col my-auto relative z-10 transition-all overflow-hidden ui-modal-enter"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3 shrink-0">
@@ -8374,7 +8404,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     type="number"
                     step="any"
                     required
-                    max={selectedInvoiceForPay ? selectedInvoiceForPay.outstanding_balance : undefined}
+                    max={!editingPayment && selectedInvoiceForPay && Number(selectedInvoiceForPay.outstanding_balance) > 0 ? selectedInvoiceForPay.outstanding_balance : undefined}
                     value={payAmount}
                     onChange={(e) => setPayAmount(e.target.value)}
                     className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white font-mono font-bold text-xs focus:outline-none focus:border-emerald-400"
@@ -8411,8 +8441,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     onChange={setPayStatus}
                     options={[
                       { value: 'Completed', label: 'Completed' },
+                      { value: 'Reconciled', label: 'Reconciled' },
                       { value: 'Pending Verification', label: 'Pending Verification' },
-                      { value: 'Reconciled', label: 'Reconciled' }
+                      { value: 'Payment To Be Made', label: 'Payment To Be Made' },
+                      { value: 'Pending Clearance', label: 'Pending Clearance' },
+                      { value: 'Cancelled', label: 'Cancelled' }
                     ]}
                     size="sm"
                     buttonClassName="bg-white/5 border-white/10 hover:border-emerald-400 py-2 text-xs text-white"
@@ -8489,7 +8522,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           onClick={() => setViewingReceipt(null)}
         >
           <div
-            className="bg-[#0e1017]/95 border border-emerald-500/30 rounded-3xl p-6 sm:p-8 max-w-lg md:max-w-2xl w-full shadow-2xl space-y-6 my-auto relative z-10 transition-all"
+            className="bg-[#0e1017]/95 border border-emerald-500/30 rounded-3xl p-6 sm:p-8 max-w-lg md:max-w-2xl w-full shadow-2xl space-y-6 my-auto relative z-10 transition-all ui-modal-enter"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
@@ -8546,7 +8579,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <div className="text-sm font-bold text-white mt-0.5">{viewingReceipt.school_name || 'Client'}</div>
               </div>
 
-              {/* Amount Highlight */}
+              {/* Amount Highlight & Linked Balance */}
               <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent border border-emerald-500/20 flex flex-col items-start gap-1">
                 <span className="text-[10px] uppercase font-black text-emerald-400/80 tracking-wider">Amount Received</span>
                 <span className="text-2xl font-black text-white font-mono tracking-tight">
@@ -8556,6 +8589,28 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   {numberToWordsIndian(viewingReceipt.amount)}
                 </span>
               </div>
+
+              {(() => {
+                const linkedDoc = (invoices || []).find(inv => inv.id === viewingReceipt.invoice_id)
+                  || (proformaInvoices || []).find(pf => pf.id === viewingReceipt.invoice_id)
+                  || null;
+                if (!linkedDoc) return null;
+                const remBal = Math.max(0, Number(linkedDoc.outstanding_balance ?? (Number(linkedDoc.grand_total || 0) - Number(linkedDoc.paid_amount || 0))));
+                return (
+                  <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-mono">
+                    <div>
+                      <span className="text-[10px] uppercase text-white/40 font-sans font-bold block">Invoice Total</span>
+                      <span className="text-white font-bold">{formatINR(linkedDoc.grand_total || 0)}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] uppercase text-white/40 font-sans font-bold block">Remaining Balance</span>
+                      <span className={remBal > 0 ? "text-rose-400 font-black" : "text-emerald-400 font-black"}>
+                        {formatINR(remBal)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Metadata */}
               <div className="grid grid-cols-2 gap-3 text-xs pt-2">
@@ -8613,7 +8668,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           onClick={() => setDeleteModalOpen(false)}
         >
           <div
-            className="bg-[#0c0d15]/95 border border-rose-500/25 rounded-2xl p-4 sm:p-5 max-w-sm w-full shadow-2xl space-y-3.5 my-auto relative z-10 transition-all"
+            className="bg-[#0c0d15]/95 border border-rose-500/25 rounded-2xl p-4 sm:p-5 max-w-sm w-full shadow-2xl space-y-3.5 my-auto relative z-10 transition-all ui-modal-enter"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
@@ -10410,11 +10465,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
       {/* ── 9.3b Exact A4 Purchase Bill Document Preview & Export Modal ── */}
       {billDocumentModal && createPortal(
         <div
-          className="fixed inset-0 z-[100000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[100000] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto ui-backdrop-enter"
           onClick={() => setBillDocumentModal(null)}
         >
           <div
-            className="w-full max-w-4xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]"
+            className="w-full max-w-4xl bg-[#0e1018] border border-white/15 rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh] ui-modal-enter"
             onClick={e => e.stopPropagation()}
           >
             <div className="px-6 py-4 bg-[#141522] border-b border-white/10 flex items-center justify-between">
@@ -10592,7 +10647,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             </div>
 
             {purchasePreviewTab ? (
-              <div className="flex-1 min-h-0 overflow-auto py-4 px-2 bg-[#181a24] rounded-2xl mt-4 flex justify-center">
+              <div className="flex-1 min-h-0 overflow-auto py-4 px-2 bg-[#181a24] rounded-2xl mt-4 flex justify-center ui-tab-enter">
                 <div
                   className="shadow-2xl rounded-lg bg-white mx-auto shrink-0"
                   style={{ width: '794px', minHeight: '1123px' }}
