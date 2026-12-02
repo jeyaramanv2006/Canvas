@@ -262,8 +262,11 @@ export async function createVisit(req, res) {
 export async function updateVisit(req, res) {
   try {
     const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id)) {
+      return res.status(400).json({ error: 'Invalid visit ID' });
+    }
     const user = req.user;
-    const updateData = req.body;
+    const updateData = req.body || {};
 
     const current = await db.prepare('SELECT * FROM visits WHERE id = ?').get(id);
     if (!current) {
@@ -271,7 +274,7 @@ export async function updateVisit(req, res) {
     }
 
     // RBAC: Canvassers can only edit their own visits
-    if (['canvasser', 'cvs'].includes(user.role) && current.canvasser_id !== user.id) {
+    if (['canvasser', 'cvs'].includes(String(user?.role || '').toLowerCase()) && Number(current.canvasser_id) !== Number(user?.id)) {
       return res.status(403).json({ error: 'Access denied: cannot edit other canvassers visits' });
     }
 
@@ -303,7 +306,9 @@ export async function updateVisit(req, res) {
       : current.attachments;
     const interestLevel = updateData.interest_level !== undefined ? updateData.interest_level : current.interest_level;
     const outcomeStatus = updateData.outcome_status !== undefined ? updateData.outcome_status : current.outcome_status;
-    const followUpDate = updateData.follow_up_date !== undefined ? updateData.follow_up_date : current.follow_up_date;
+    const followUpDate = updateData.follow_up_date !== undefined
+      ? (updateData.follow_up_date || null)
+      : current.follow_up_date;
     const notes = updateData.notes !== undefined ? updateData.notes : current.notes;
 
     await db.prepare(`
@@ -349,19 +354,23 @@ export async function updateVisit(req, res) {
       id
     );
 
-    // Insert UPDATE audit log entry
-    await db.prepare(`
-      INSERT INTO audit_logs (visit_id, actor_id, actor_name, actor_role, action, changed_fields, timestamp)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      id,
-      user.id,
-      editorName,
-      editorRole,
-      'UPDATE',
-      JSON.stringify(diff),
-      now
-    );
+    // Insert UPDATE audit log entry (non-fatal if actor_id FK is missing in reseeded DBs)
+    try {
+      await db.prepare(`
+        INSERT INTO audit_logs (visit_id, actor_id, actor_name, actor_role, action, changed_fields, timestamp)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        user?.id || current.canvasser_id || 1,
+        editorName,
+        editorRole,
+        'UPDATE',
+        JSON.stringify(diff),
+        now
+      );
+    } catch (auditErr) {
+      console.warn('Non-fatal audit_logs insert warning on updateVisit:', auditErr.message);
+    }
 
     const updatedRow = await db.prepare('SELECT * FROM visits WHERE id = ?').get(id);
     const auditLogs = await db.prepare('SELECT * FROM audit_logs WHERE visit_id = ? ORDER BY timestamp DESC').all(id);

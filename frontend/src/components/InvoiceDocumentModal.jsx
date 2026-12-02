@@ -437,8 +437,8 @@ export default function InvoiceDocumentModal({
   const parsedExtra = Math.max(0, Number(extraCharges) || 0);
   const parsedDelivery = Math.max(0, Number(deliveryCharges) || 0);
 
-  // Phase 3: Invoice-Level Adjustments (GST calculated after Discount & Extra/Delivery Charges)
-  const taxableAmount = round2(Math.max(0, subtotal - parsedDiscount + parsedExtra + parsedDelivery));
+  // Phase 3: Invoice-Level Adjustments (Extra & Delivery Charges are excluded from GST)
+  const taxableAmount = round2(Math.max(0, subtotal - parsedDiscount));
   const additionalCharges = round2(parsedExtra + parsedDelivery);
 
   // Allocate invoice-level discount proportionally across items before computing rounded CGST/SGST/IGST
@@ -460,20 +460,14 @@ export default function InvoiceDocumentModal({
     return { cgst, sgst, igst };
   });
 
-  const highestItemGst = calculatedItems.reduce((max, item) => Math.max(max, Number(item.gst_rate) || 0), 0);
-  const serviceGstRate = highestItemGst > 0 ? highestItemGst : 18;
-  const chargesCgst = isInterState ? 0 : round2((additionalCharges * (serviceGstRate / 2)) / 100);
-  const chargesSgst = isInterState ? 0 : round2((additionalCharges * (serviceGstRate / 2)) / 100);
-  const chargesIgst = isInterState ? round2((additionalCharges * serviceGstRate) / 100) : 0;
-
-  // Phase 4: Sum independently rounded CGST, SGST, IGST so displayed numbers always sum to Grand Total
-  const totalCgst = round2(netItemTaxes.reduce((sum, t) => sum + t.cgst, 0) + chargesCgst);
-  const totalSgst = round2(netItemTaxes.reduce((sum, t) => sum + t.sgst, 0) + chargesSgst);
-  const totalIgst = round2(netItemTaxes.reduce((sum, t) => sum + t.igst, 0) + chargesIgst);
+  // Phase 4: Sum independently rounded CGST, SGST, IGST on items only (Extra & Delivery Charges are GST-exempt)
+  const totalCgst = round2(netItemTaxes.reduce((sum, t) => sum + t.cgst, 0));
+  const totalSgst = round2(netItemTaxes.reduce((sum, t) => sum + t.sgst, 0));
+  const totalIgst = round2(netItemTaxes.reduce((sum, t) => sum + t.igst, 0));
   const totalTax = round2(totalCgst + totalSgst + totalIgst);
   const hasGstOverride = calculatedItems.some(item => Number(item.gst_rate) !== 5);
 
-  const rawGrandTotal = round2(taxableAmount + totalCgst + totalSgst + totalIgst);
+  const rawGrandTotal = round2(taxableAmount + totalCgst + totalSgst + totalIgst + additionalCharges);
   const grandTotal = Math.max(0, Math.round(rawGrandTotal));
   const roundUpVal = round2(grandTotal - rawGrandTotal);
   const roundUpFormatted = Math.abs(roundUpVal).toFixed(2);

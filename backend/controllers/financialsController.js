@@ -3423,16 +3423,7 @@ export async function sendDocumentEmail(req, res) {
     const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
     const smtpPort = Number(process.env.SMTP_PORT || 465);
     const fromName = process.env.SMTP_FROM_NAME || 'MURUGAN ENTERPRISES';
-
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass
-      }
-    });
+    const resendApiKey = process.env.RESEND_API_KEY;
 
     const attachments = [];
     if (pdfBase64) {
@@ -3444,13 +3435,78 @@ export async function sendDocumentEmail(req, res) {
       });
     }
 
-    const info = await transporter.sendMail({
-      from: `"${fromName}" <${smtpUser}>`,
-      to: String(to).trim(),
-      subject: subject || 'Document from MURUGAN ENTERPRISES',
-      text: body || 'Please find the attached document.',
-      attachments
-    });
+    let messageId = null;
+
+    if (resendApiKey) {
+      const resendFrom = process.env.RESEND_FROM || `${fromName} <onboarding@resend.dev>`;
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: resendFrom,
+          to: [String(to).trim()],
+          reply_to: smtpUser || undefined,
+          subject: subject || 'Document from MURUGAN ENTERPRISES',
+          text: body || 'Please find the attached document.',
+          attachments: attachments.map(a => ({
+            filename: a.filename,
+            content: a.content.toString('base64')
+          }))
+        })
+      });
+      const resendData = await resendRes.json().catch(() => ({}));
+      if (!resendRes.ok) {
+        throw new Error(resendData?.message || resendData?.error || `Resend HTTP ${resendRes.status}`);
+      }
+      messageId = resendData?.id || null;
+    } else {
+      const sendViaPort = async (port) => {
+        const transporter = nodemailer.createTransport({
+          host: smtpHost,
+          port,
+          secure: port === 465,
+          requireTLS: port === 587,
+          family: 4,
+          connectionTimeout: 12000,
+          greetingTimeout: 12000,
+          socketTimeout: 20000,
+          auth: {
+            user: smtpUser,
+            pass: smtpPass
+          }
+        });
+        return await transporter.sendMail({
+          from: `"${fromName}" <${smtpUser}>`,
+          to: String(to).trim(),
+          subject: subject || 'Document from MURUGAN ENTERPRISES',
+          text: body || 'Please find the attached document.',
+          attachments
+        });
+      };
+
+      try {
+        const info = await sendViaPort(smtpPort);
+        messageId = info.messageId;
+      } catch (primaryErr) {
+        const msg = String(primaryErr?.message || '').toLowerCase();
+        const isTimeoutOrConn = msg.includes('timeout') || msg.includes('etimedout') || msg.includes('econnrefused') || msg.includes('esocket');
+        if (smtpPort === 465 && isTimeoutOrConn) {
+          try {
+            const info587 = await sendViaPort(587);
+            messageId = info587.messageId;
+          } catch (fallbackErr) {
+            throw new Error(
+              `SMTP connection timed out on ports 465 and 587 (${fallbackErr.message}). Render Free Tier blocks outbound SMTP ports; set RESEND_API_KEY (HTTPS port 443) or upgrade Render.`
+            );
+          }
+        } else {
+          throw primaryErr;
+        }
+      }
+    }
 
     if (docType === 'purchase' && docId) {
       try {
@@ -3473,7 +3529,7 @@ export async function sendDocumentEmail(req, res) {
       });
     }
 
-    return res.json({ success: true, messageId: info.messageId });
+    return res.json({ success: true, messageId });
   } catch (error) {
     return res.status(500).json({ error: error.message || 'Failed to send email via SMTP.' });
   }

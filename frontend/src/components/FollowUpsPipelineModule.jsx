@@ -30,6 +30,7 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
   const [rescheduleVisit, setRescheduleVisit] = useState(null);
   const [newFollowUpDate, setNewFollowUpDate] = useState('');
   const [isUpdatingFollowUp, setIsUpdatingFollowUp] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState(null);
   const [portfolioSchool, setPortfolioSchool] = useState(null);
   const [editingVisit, setEditingVisit] = useState(null);
   const [actionSuccessMsg, setActionSuccessMsg] = useState(null);
@@ -77,14 +78,17 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
 
   const handleUpdateFollowUp = async (visitId, nextDateOrNull) => {
     setIsUpdatingFollowUp(true);
+    setRescheduleError(null);
     try {
-      await mockApi.updateVisit(visitId, { follow_up_date: nextDateOrNull }, currentUser);
+      await mockApi.updateVisit(visitId, { follow_up_date: nextDateOrNull || null }, currentUser);
       setActionSuccessMsg(nextDateOrNull ? `Follow-up rescheduled to ${nextDateOrNull}` : 'Follow-up marked as Done / Cleared');
       setTimeout(() => setActionSuccessMsg(null), 3000);
       setRescheduleVisit(null);
       await loadVisits();
     } catch (err) {
-      setActionSuccessMsg(err.message || 'Failed to update follow-up date');
+      const msg = err?.message || 'Failed to update follow-up date';
+      setRescheduleError(msg);
+      setActionSuccessMsg(msg);
       setTimeout(() => setActionSuccessMsg(null), 4000);
     } finally {
       setIsUpdatingFollowUp(false);
@@ -614,8 +618,10 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                       <button
                         type="button"
                         onClick={() => {
+                          const raw = visit.follow_up_date ? String(visit.follow_up_date).trim().slice(0, 10) : '';
+                          setRescheduleError(null);
                           setRescheduleVisit(visit);
-                          setNewFollowUpDate(visit.follow_up_date || '');
+                          setNewFollowUpDate(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '');
                         }}
                         className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-black text-[11px] font-black transition cursor-pointer"
                         title="Reschedule follow-up"
@@ -680,6 +686,12 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
                 allowClear={true}
               />
             </div>
+
+            {rescheduleError && (
+              <div className="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+                {rescheduleError}
+              </div>
+            )}
 
             <div className="pt-3 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-2.5">
               <button

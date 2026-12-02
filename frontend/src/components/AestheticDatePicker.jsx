@@ -70,21 +70,24 @@ export default function AestheticDatePicker({
   const displayLabel = useMemo(() => {
     if (!value || typeof value !== 'string') return null;
     try {
-      const [y, m, d] = value.split('-').map(Number);
+      const ymd = value.trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return value;
+      const [y, m, d] = ymd.split('-').map(Number);
       const dateObj = new Date(y, m - 1, d);
+      if (isNaN(dateObj.getTime())) return value;
       const monthShort = dateObj.toLocaleDateString('en-US', { month: 'short' });
       const dayPad = String(dateObj.getDate()).padStart(2, '0');
       const yearNum = dateObj.getFullYear();
       const formatted = `${dayPad} ${monthShort} ${yearNum}`;
 
-      if (value === todayStr) {
+      if (ymd === todayStr) {
         return `Today (${formatted})`;
       }
 
       const tmrw = new Date();
       tmrw.setDate(tmrw.getDate() + 1);
       const tmrwStr = formatYMD(tmrw.getFullYear(), tmrw.getMonth(), tmrw.getDate());
-      if (value === tmrwStr) {
+      if (ymd === tmrwStr) {
         return `Tomorrow (${formatted})`;
       }
 
