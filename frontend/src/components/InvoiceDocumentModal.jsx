@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Printer,
+  Download,
   X,
   Plus,
   Trash2,
@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import { cn, formatAppDate } from '../lib/utils';
-import { downloadSalesDocAsPdf, printA4Html } from '../lib/pdfExport';
+import { downloadSalesDocAsPdf } from '../lib/pdfExport';
 import { buildSalesDocumentA4Html } from '../lib/documentTemplates';
 import { searchMasterSchoolsLocal } from '../data/masterSchools';
 import AestheticSelect from './AestheticSelect';
@@ -696,13 +696,6 @@ export default function InvoiceDocumentModal({
     await downloadSalesDocAsPdf(buildPreviewSnapshot(), typeKey, `${prefix}_${docNumber || 'Draft'}.pdf`);
   };
 
-  // High-Fidelity Isolated Print
-  const handlePrint = () => {
-    const typeKey = isQuoteType ? 'quote' : isProformaType ? 'proforma' : 'invoice';
-    const html = buildSalesDocumentA4Html(buildPreviewSnapshot(), typeKey);
-    printA4Html(html, `${docTypeTitle} - ${docNumber || 'Commercial Document'}`);
-  };
-
   const modalContent = (
     <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 w-screen h-screen z-[9999] bg-black/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
 
@@ -741,38 +734,22 @@ export default function InvoiceDocumentModal({
               )}
             >
               {previewTab ? <Edit2 className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              <span>{previewTab ? "Back to Editor" : "Exact Print Preview"}</span>
+              <span>{previewTab ? "Back to Editor" : "A4 PDF Preview"}</span>
             </button>
 
-            {previewTab ? (
-              <>
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Download PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print</span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                className="px-3 py-1.5 bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Download PDF</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              className={cn(
+                "px-3.5 py-1.5 font-bold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shadow-none",
+                previewTab
+                  ? "bg-amber-400 hover:bg-amber-300 text-black"
+                  : "bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30"
+              )}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download PDF</span>
+            </button>
 
             <button
               type="button"

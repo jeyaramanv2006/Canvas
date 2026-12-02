@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  FileText, Plus, Printer, Download, Save, Trash2, Search,
+  FileText, Plus, Download, Save, Trash2, Search,
   Edit3, CheckCircle2, Copy, ArrowUpDown, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
@@ -191,97 +191,6 @@ export default function LetterheadModule({ currentUser }) {
     await downloadLetterheadAsPdf(form, formattedDate, `${safeRef}.pdf`);
   };
 
-  const handleExportPDF = () => {
-    const printableEl = document.getElementById('printable-letterhead');
-    if (!printableEl) return;
-
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.left = '-9999px';
-    iframe.style.top = '0';
-    iframe.style.width = '210mm';
-    iframe.style.height = '297mm';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    document.body.appendChild(iframe);
-
-    const pri = iframe.contentWindow;
-    pri.document.open();
-
-    let styleElements = '';
-    document.querySelectorAll('link[rel="stylesheet"], style').forEach(node => {
-      styleElements += node.outerHTML + '\n';
-    });
-
-    pri.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>${form.subject || form.ref_no || 'Murugan_Enterprises_Letterhead'}</title>
-          ${styleElements}
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 0 !important;
-            }
-            *, *::before, *::after {
-              box-sizing: border-box !important;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            html, body {
-              width: 210mm !important;
-              min-height: 297mm !important;
-              background: #ffffff !important;
-              color: #111827 !important;
-              margin: 0 !important;
-              padding: 0 !important;
-            }
-            #printable-letterhead {
-              box-shadow: none !important;
-              border: none !important;
-              margin: 0 !important;
-              width: 210mm !important;
-              max-width: 210mm !important;
-              min-height: 297mm !important;
-              padding: 18mm 20mm !important;
-              display: flex !important;
-              flex-direction: column !important;
-              justify-content: space-between !important;
-              background: #ffffff !important;
-              font-size: 14.5px !important;
-            }
-          </style>
-        </head>
-        <body>
-          ${printableEl.outerHTML}
-        </body>
-      </html>
-    `);
-    pri.document.close();
-
-    const images = Array.from(pri.document.querySelectorAll('img'));
-    const imagePromises = images.map(img => {
-      if (img.complete) return Promise.resolve();
-      return new Promise(resolve => {
-        img.onload = resolve;
-        img.onerror = resolve;
-      });
-    });
-
-    Promise.all(imagePromises).then(() => {
-      setTimeout(() => {
-        pri.focus();
-        pri.print();
-        setTimeout(() => {
-          if (document.body.contains(iframe)) {
-            document.body.removeChild(iframe);
-          }
-        }, 1500);
-      }, 250);
-    });
-  };
-
   const formattedDate = useMemo(() => {
     if (!form.letter_date) return '';
     try {
@@ -338,15 +247,6 @@ export default function LetterheadModule({ currentUser }) {
           >
             <Download className="w-3.5 h-3.5" />
             <span>Download PDF</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            className="px-4 py-2 rounded-xl bg-white text-black hover:bg-amber-200 font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Export PDF</span>
           </button>
         </div>
       </div>
@@ -554,7 +454,7 @@ export default function LetterheadModule({ currentUser }) {
                 {/* Top-Right Circular Logo */}
                 <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[124px] h-[124px] rounded-full bg-white flex items-center justify-center overflow-hidden">
                   <img
-                    src="/assets/murugan_logo.png"
+                    src="/assets/logo_printing_crop.png"
                     alt="Murugan Enterprises"
                     className="w-full h-full object-contain rounded-full"
                     onError={(e) => { e.target.style.display = 'none'; }}

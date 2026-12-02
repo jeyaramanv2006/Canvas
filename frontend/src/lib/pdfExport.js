@@ -99,7 +99,7 @@ export async function downloadPurchaseBillAsPdf(bill, vendorsList = [], filename
  */
 export async function downloadLetterheadAsPdf(form, formattedDate, filename) {
   if (!form) return;
-  const logoDataUrl = await fetchImageAsDataUrl('/assets/murugan_logo.png');
+  const logoDataUrl = await fetchImageAsDataUrl('/assets/logo_printing_crop.png');
   const definition = buildLetterheadPdfDefinition(form, formattedDate, { logoDataUrl });
   const safeRef = (form.ref_no || 'Letterhead').replace(/[^a-zA-Z0-9-_]/g, '_');
   await downloadPdfDefinition(definition, filename || `${safeRef}.pdf`);

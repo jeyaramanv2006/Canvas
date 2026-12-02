@@ -249,8 +249,8 @@ export function buildSalesDocumentA4Html(doc, docType = 'quote') {
   const logoSrc = '/assets/logo_printing_crop.png';
 
   const watermarkHtml = `
-    <div style="position:absolute;top:290px;left:50%;margin-left:-170px;width:340px;height:340px;pointer-events:none;z-index:0;opacity:0.07;text-align:center;">
-      <img src="${logoSrc}" alt="Watermark" style="width:340px;height:340px;object-fit:contain;display:block;margin:0 auto;" />
+    <div style="position:absolute;top:290px;left:50%;margin-left:-175px;width:350px;height:350px;pointer-events:none;z-index:0;opacity:0.14;text-align:center;">
+      <img src="${logoSrc}" alt="Watermark" style="width:350px;height:350px;object-fit:contain;display:block;margin:0 auto;" />
     </div>
   `;
 
@@ -347,25 +347,24 @@ export function buildSalesDocumentA4Html(doc, docType = 'quote') {
     }
     return finalRows.map((item, idx) => {
       const groupRow = (doc.use_groups && (idx === 0 || (item.group_name || '') !== (finalRows[idx - 1].group_name || '')))
-        ? `<tr style="background:#F9FAFB;"><td colspan="11" style="padding:7px 8px;font-weight:700;font-size:10.5px;color:#111827;border-bottom:1px solid #E5E7EB;">${escapeHtml(item.group_name || 'GENERAL')}</td></tr>`
+        ? `<tr style="background:rgba(249,250,251,0.7);"><td colspan="11" style="padding:6px 8px;font-weight:700;font-size:10.5px;color:#111827;border-bottom:1px solid #E5E7EB;">${escapeHtml(item.group_name || 'GENERAL')}</td></tr>`
         : '';
-      const rowBg = idx % 2 === 1 ? '#FAFAFA' : '#FFFFFF';
       return groupRow + `
-        <tr style="background:${rowBg};">
-          <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:center;color:#6B7280;vertical-align:top;">${idx + 1}.</td>
-          <td style="padding:8px 6px;border-bottom:1px solid #E5E7EB;font-weight:600;color:#111827;text-align:left;vertical-align:top;word-break:break-word;">${escapeHtml(item.name)}</td>
-          <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:center;color:#4B5563;vertical-align:top;">${escapeHtml(item.hsn || '—')}</td>
-          <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:left;color:#374151;vertical-align:top;">${escapeHtml(item.size || '—')}</td>
-          <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${item.gst_rate}%</td>
-          <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${Number(item.quantity).toLocaleString('en-IN')}</td>
-          <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRCompact(item.unit_rate)}</td>
-          <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRPlain(item.amount)}</td>
+        <tr style="background:transparent;">
+          <td style="padding:4.5px 5px;text-align:center;color:#4B5563;vertical-align:top;">${idx + 1}.</td>
+          <td style="padding:4.5px 6px;font-weight:400;color:#374151;text-align:left;vertical-align:top;word-break:break-word;">${escapeHtml(item.name)}</td>
+          <td style="padding:4.5px 5px;text-align:center;color:#4B5563;vertical-align:top;">${escapeHtml(item.hsn || '—')}</td>
+          <td style="padding:4.5px 5px;text-align:left;color:#374151;vertical-align:top;">${escapeHtml(item.size || '—')}</td>
+          <td style="padding:4.5px 5px;text-align:right;color:#374151;vertical-align:top;">${item.gst_rate}%</td>
+          <td style="padding:4.5px 5px;text-align:right;color:#374151;vertical-align:top;">${Number(item.quantity).toLocaleString('en-IN')}</td>
+          <td style="padding:4.5px 5px;text-align:right;color:#374151;vertical-align:top;">${formatINRCompact(item.unit_rate)}</td>
+          <td style="padding:4.5px 5px;text-align:right;color:#374151;vertical-align:top;">${formatINRPlain(item.amount)}</td>
           ${isInterState
-            ? `<td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRPlain(item.igst)}</td>`
-            : `<td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRPlain(item.cgst)}</td>
-               <td style="padding:8px 5px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRPlain(item.sgst)}</td>`
+            ? `<td style="padding:4.5px 5px;text-align:right;color:#374151;vertical-align:top;">${formatINRPlain(item.igst)}</td>`
+            : `<td style="padding:4.5px 5px;text-align:right;color:#374151;vertical-align:top;">${formatINRPlain(item.cgst)}</td>
+               <td style="padding:4.5px 5px;text-align:right;color:#374151;vertical-align:top;">${formatINRPlain(item.sgst)}</td>`
           }
-          <td style="padding:8px 6px;border-bottom:1px solid #E5E7EB;text-align:right;font-weight:700;color:#111827;vertical-align:top;">${formatINRPlain(item.total)}</td>
+          <td style="padding:4.5px 6px;text-align:right;font-weight:400;color:#1F2937;vertical-align:top;">${formatINRPlain(item.total)}</td>
         </tr>
       `;
     }).join('');
@@ -433,11 +432,11 @@ export function buildSalesDocumentA4Html(doc, docType = 'quote') {
       <div style="position:relative;z-index:1;">
         ${headerHtml}
 
-        <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:18px;border:1px solid #E5E7EB;">
+        <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:18px;border:1px solid #E5E7EB;background:transparent;">
           <thead>
-            <tr style="background:#1F2937;color:#ffffff;">
-              <th style="padding:8px 4px;text-align:center;font-weight:600;width:22px;">#</th>
-              <th style="padding:8px 6px;text-align:left;font-weight:600;">Item</th>
+            <tr style="background:rgba(55,65,81,0.9);color:#ffffff;">
+              <th style="padding:7px 4px;text-align:center;font-weight:600;width:22px;"></th>
+              <th style="padding:7px 6px;text-align:left;font-weight:600;">Item</th>
               <th style="padding:8px 4px;text-align:center;font-weight:600;width:52px;">HSN/SAC</th>
               <th style="padding:8px 4px;text-align:left;font-weight:600;width:64px;">Size</th>
               <th style="padding:8px 4px;text-align:right;font-weight:600;width:54px;white-space:nowrap;">GST Rate</th>
@@ -599,9 +598,9 @@ export function buildSalesDocumentPdfDefinition(doc, docType = 'quote', options 
     }
   ];
 
-  // Clean 10/11-column structure matching: # | Item | HSN/SAC | Size | GST Rate | Quantity | Rate | Amount | CGST | SGST | Total
+  // Clean 10/11-column structure matching: '' | Item | HSN/SAC | Size | GST Rate | Quantity | Rate | Amount | CGST | SGST | Total
   const colDefs = [
-    { label: '#', width: 15, align: 'center' },
+    { label: '', width: 15, align: 'center' },
     { label: 'Item', width: '*', align: 'left' },
     { label: 'HSN/SAC', width: 35, align: 'center' },
     { label: 'Size', width: 40, align: 'left' },
@@ -625,7 +624,8 @@ export function buildSalesDocumentPdfDefinition(doc, docType = 'quote', options 
       bold: true,
       fontSize: 7.5,
       color: '#ffffff',
-      fillColor: '#1F2937',
+      fillColor: '#374151',
+      fillOpacity: 0.88,
       alignment: c.align
     }))
   ];
@@ -658,23 +658,22 @@ export function buildSalesDocumentPdfDefinition(doc, docType = 'quote', options 
         ]);
       }
 
-      const rowFill = idx % 2 === 1 ? '#FAFAFA' : '#FFFFFF';
       tableBody.push([
-        { text: `${idx + 1}.`, alignment: 'center', color: '#6B7280', fontSize: 8, fillColor: rowFill },
-        { text: String(item.name), bold: true, fontSize: 8, color: '#111827', alignment: 'left', fillColor: rowFill },
-        { text: String(item.hsn || '—'), alignment: 'center', color: '#4B5563', fontSize: 7.5, fillColor: rowFill },
-        { text: String(item.size || '—'), alignment: 'left', color: '#374151', fontSize: 7.5, fillColor: rowFill },
-        { text: `${item.gst_rate}%`, alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-        { text: Number(item.quantity).toLocaleString('en-IN'), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-        { text: formatINRCompact(item.unit_rate), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-        { text: formatINRPlain(item.amount), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
+        { text: `${idx + 1}.`, alignment: 'center', color: '#4B5563', fontSize: 8 },
+        { text: String(item.name), bold: false, fontSize: 8, color: '#374151', alignment: 'left' },
+        { text: String(item.hsn || '—'), alignment: 'center', color: '#4B5563', fontSize: 7.5 },
+        { text: String(item.size || '—'), alignment: 'left', color: '#374151', fontSize: 7.5 },
+        { text: `${item.gst_rate}%`, alignment: 'right', fontSize: 8, color: '#374151' },
+        { text: Number(item.quantity).toLocaleString('en-IN'), alignment: 'right', fontSize: 8, color: '#374151' },
+        { text: formatINRCompact(item.unit_rate), alignment: 'right', fontSize: 8, color: '#374151' },
+        { text: formatINRPlain(item.amount), alignment: 'right', fontSize: 8, color: '#374151' },
         ...(isInterState
-          ? [{ text: formatINRPlain(item.igst), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill }]
+          ? [{ text: formatINRPlain(item.igst), alignment: 'right', fontSize: 8, color: '#374151' }]
           : [
-              { text: formatINRPlain(item.cgst), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-              { text: formatINRPlain(item.sgst), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill }
+              { text: formatINRPlain(item.cgst), alignment: 'right', fontSize: 8, color: '#374151' },
+              { text: formatINRPlain(item.sgst), alignment: 'right', fontSize: 8, color: '#374151' }
             ]),
-        { text: formatINRPlain(item.total), alignment: 'right', bold: true, color: '#111827', fontSize: 8, fillColor: rowFill }
+        { text: formatINRPlain(item.total), alignment: 'right', bold: false, color: '#1F2937', fontSize: 8 }
       ]);
     });
   }
@@ -842,11 +841,11 @@ export function buildSalesDocumentPdfDefinition(doc, docType = 'quote', options 
       ? (currentPage, pageSize) => [
           {
             image: logoDataUrl,
-            width: 310,
-            opacity: 0.07,
+            width: 340,
+            opacity: 0.15,
             absolutePosition: {
-              x: (pageSize.width - 310) / 2,
-              y: (pageSize.height - 310) / 2
+              x: (pageSize.width - 340) / 2,
+              y: (pageSize.height - 340) / 2
             }
           }
         ]
@@ -869,14 +868,14 @@ export function buildSalesDocumentPdfDefinition(doc, docType = 'quote', options 
           body: tableBody
         },
         layout: {
-          hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length ? 0.75 : 0.6),
+          hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length ? 0.6 : 0),
           vLineWidth: (i, node) => (i === 0 || i === node.table.widths.length ? 0.6 : 0),
-          hLineColor: (i) => (i <= 1 ? '#1F2937' : '#E5E7EB'),
+          hLineColor: (i) => (i <= 1 ? '#374151' : '#E5E7EB'),
           vLineColor: () => '#E5E7EB',
           paddingLeft: () => 2.5,
           paddingRight: () => 2.5,
-          paddingTop: () => 5.5,
-          paddingBottom: () => 5.5
+          paddingTop: () => 3.5,
+          paddingBottom: () => 3.5
         }
       },
       summarySection,
@@ -986,19 +985,19 @@ export function buildPurchaseBillA4Html(bill, vendorsList = []) {
       const descHtml = item.item_description ? `<div style="font-size:9.5px;color:#4B5563;margin-top:2px;">${escapeHtml(item.item_description)}</div>` : '';
 
       return `
-        <tr style="background:${idx % 2 === 1 ? '#FAFAFA' : '#FFFFFF'};">
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:center;color:#6B7280;vertical-align:top;">${idx + 1}.</td>
-          <td style="padding:8px 6px;border-bottom:1px solid #E5E7EB;font-weight:600;color:#111827;vertical-align:top;word-break:break-word;">
+        <tr style="background:transparent;">
+          <td style="padding:4.5px 4px;text-align:center;color:#4B5563;vertical-align:top;">${idx + 1}.</td>
+          <td style="padding:4.5px 6px;font-weight:400;color:#374151;vertical-align:top;word-break:break-word;">
             ${itemName}${descHtml}
           </td>
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:center;color:#4B5563;vertical-align:top;">${hsnVal}</td>
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:left;color:#374151;vertical-align:top;">${escapeHtml(item.size || '—')}</td>
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${gst}%</td>
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${qty}</td>
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRCompact(rate)}</td>
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRPlain(amt)}</td>
-          <td style="padding:8px 4px;border-bottom:1px solid #E5E7EB;text-align:right;color:#1F2937;vertical-align:top;">${formatINRPlain(tax)}</td>
-          <td style="padding:8px 6px;border-bottom:1px solid #E5E7EB;text-align:right;font-weight:700;color:#111827;vertical-align:top;">${formatINRPlain(tot)}</td>
+          <td style="padding:4.5px 4px;text-align:center;color:#4B5563;vertical-align:top;">${hsnVal}</td>
+          <td style="padding:4.5px 4px;text-align:left;color:#374151;vertical-align:top;">${escapeHtml(item.size || '—')}</td>
+          <td style="padding:4.5px 4px;text-align:right;color:#374151;vertical-align:top;">${gst}%</td>
+          <td style="padding:4.5px 4px;text-align:right;color:#374151;vertical-align:top;">${qty}</td>
+          <td style="padding:4.5px 4px;text-align:right;color:#374151;vertical-align:top;">${formatINRCompact(rate)}</td>
+          <td style="padding:4.5px 4px;text-align:right;color:#374151;vertical-align:top;">${formatINRPlain(amt)}</td>
+          <td style="padding:4.5px 4px;text-align:right;color:#374151;vertical-align:top;">${formatINRPlain(tax)}</td>
+          <td style="padding:4.5px 6px;text-align:right;font-weight:400;color:#1F2937;vertical-align:top;">${formatINRPlain(tot)}</td>
         </tr>
       `;
     }).join('');
@@ -1036,8 +1035,8 @@ export function buildPurchaseBillA4Html(bill, vendorsList = []) {
 
   return `
     <div style="position:relative;font-family:Inter,Arial,Helvetica,sans-serif;color:#1F2937;background:#ffffff;padding:28px 30px;width:794px;min-height:1123px;max-width:100%;box-sizing:border-box;font-size:11px;line-height:1.5;overflow:hidden;">
-      <div style="position:absolute;top:290px;left:50%;margin-left:-170px;width:340px;height:340px;pointer-events:none;z-index:0;opacity:0.07;text-align:center;">
-        <img src="${logoSrc}" alt="Watermark" style="width:340px;height:340px;object-fit:contain;display:block;margin:0 auto;" />
+      <div style="position:absolute;top:290px;left:50%;margin-left:-175px;width:350px;height:350px;pointer-events:none;z-index:0;opacity:0.14;text-align:center;">
+        <img src="${logoSrc}" alt="Watermark" style="width:350px;height:350px;object-fit:contain;display:block;margin:0 auto;" />
       </div>
       <div style="position:relative;z-index:1;">
         <table style="width:100%;border-collapse:collapse;margin-bottom:20px;border-bottom:1px solid #E5E7EB;">
@@ -1088,11 +1087,11 @@ export function buildPurchaseBillA4Html(bill, vendorsList = []) {
           </tr>
         </table>
 
-        <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:18px;border:1px solid #E5E7EB;">
+        <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:18px;border:1px solid #E5E7EB;background:transparent;">
           <thead>
-            <tr style="background:#1F2937;color:#ffffff;">
-              <th style="padding:8px 4px;text-align:center;font-weight:600;width:22px;">#</th>
-              <th style="padding:8px 6px;text-align:left;font-weight:600;">Item</th>
+            <tr style="background:rgba(55,65,81,0.9);color:#ffffff;">
+              <th style="padding:7px 4px;text-align:center;font-weight:600;width:22px;"></th>
+              <th style="padding:7px 6px;text-align:left;font-weight:600;">Item</th>
               <th style="padding:8px 4px;text-align:center;font-weight:600;width:52px;">HSN/SAC</th>
               <th style="padding:8px 4px;text-align:left;font-weight:600;width:64px;">Size</th>
               <th style="padding:8px 4px;text-align:right;font-weight:600;width:54px;white-space:nowrap;">GST Rate</th>
@@ -1195,7 +1194,7 @@ export function buildPurchaseBillPdfDefinition(bill, vendorsList = [], options =
   ];
 
   const colDefs = [
-    { label: '#', width: 15, align: 'center' },
+    { label: '', width: 15, align: 'center' },
     { label: 'Item', width: '*', align: 'left' },
     { label: 'HSN/SAC', width: 35, align: 'center' },
     { label: 'Size', width: 40, align: 'left' },
@@ -1213,7 +1212,8 @@ export function buildPurchaseBillPdfDefinition(bill, vendorsList = [], options =
       bold: true,
       fontSize: 7.5,
       color: '#ffffff',
-      fillColor: '#1F2937',
+      fillColor: '#374151',
+      fillOpacity: 0.88,
       alignment: c.align
     }))
   ];
@@ -1263,25 +1263,24 @@ export function buildPurchaseBillPdfDefinition(bill, vendorsList = [], options =
         gAmount = round2(gAmount + amt);
         gTotal = round2(gTotal + tot);
 
-        const rowFill = idx % 2 === 1 ? '#FAFAFA' : '#FFFFFF';
         const descStack = [
-          { text: String(item.name || item.description || 'Item'), bold: true, fontSize: 8, color: '#111827' }
+          { text: String(item.name || item.description || 'Item'), bold: false, fontSize: 8, color: '#374151' }
         ];
         if (item.item_description) {
-          descStack.push({ text: String(item.item_description), fontSize: 7.5, color: '#4B5563', margin: [0, 1, 0, 0] });
+          descStack.push({ text: String(item.item_description), fontSize: 7.5, color: '#6B7280', margin: [0, 1, 0, 0] });
         }
 
         tableBody.push([
-          { text: `${idx + 1}.`, alignment: 'center', color: '#6B7280', fontSize: 8, fillColor: rowFill },
-          { stack: descStack, fillColor: rowFill },
-          { text: String(item.hsn || '—'), alignment: 'center', color: '#4B5563', fontSize: 7.5, fillColor: rowFill },
-          { text: String(item.size || '—'), alignment: 'left', color: '#374151', fontSize: 7.5, fillColor: rowFill },
-          { text: `${gst}%`, alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-          { text: Number(qty).toLocaleString('en-IN'), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-          { text: formatINRCompact(rate), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-          { text: formatINRPlain(amt), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-          { text: formatINRPlain(tax), alignment: 'right', fontSize: 8, color: '#1F2937', fillColor: rowFill },
-          { text: formatINRPlain(tot), alignment: 'right', bold: true, color: '#111827', fontSize: 8, fillColor: rowFill }
+          { text: `${idx + 1}.`, alignment: 'center', color: '#4B5563', fontSize: 8 },
+          { stack: descStack },
+          { text: String(item.hsn || '—'), alignment: 'center', color: '#4B5563', fontSize: 7.5 },
+          { text: String(item.size || '—'), alignment: 'left', color: '#374151', fontSize: 7.5 },
+          { text: `${gst}%`, alignment: 'right', fontSize: 8, color: '#374151' },
+          { text: Number(qty).toLocaleString('en-IN'), alignment: 'right', fontSize: 8, color: '#374151' },
+          { text: formatINRCompact(rate), alignment: 'right', fontSize: 8, color: '#374151' },
+          { text: formatINRPlain(amt), alignment: 'right', fontSize: 8, color: '#374151' },
+          { text: formatINRPlain(tax), alignment: 'right', fontSize: 8, color: '#374151' },
+          { text: formatINRPlain(tot), alignment: 'right', bold: false, color: '#1F2937', fontSize: 8 }
         ]);
       });
 
@@ -1329,11 +1328,11 @@ export function buildPurchaseBillPdfDefinition(bill, vendorsList = [], options =
       ? (currentPage, pageSize) => [
           {
             image: logoDataUrl,
-            width: 310,
-            opacity: 0.07,
+            width: 340,
+            opacity: 0.15,
             absolutePosition: {
-              x: (pageSize.width - 310) / 2,
-              y: (pageSize.height - 310) / 2
+              x: (pageSize.width - 340) / 2,
+              y: (pageSize.height - 340) / 2
             }
           }
         ]
@@ -1427,14 +1426,14 @@ export function buildPurchaseBillPdfDefinition(bill, vendorsList = [], options =
           body: tableBody
         },
         layout: {
-          hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length ? 0.75 : 0.6),
+          hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length ? 0.6 : 0),
           vLineWidth: (i, node) => (i === 0 || i === node.table.widths.length ? 0.6 : 0),
-          hLineColor: (i) => (i <= 1 ? '#1F2937' : '#E5E7EB'),
+          hLineColor: (i) => (i <= 1 ? '#374151' : '#E5E7EB'),
           vLineColor: () => '#E5E7EB',
           paddingLeft: () => 2.5,
           paddingRight: () => 2.5,
-          paddingTop: () => 5.5,
-          paddingBottom: () => 5.5
+          paddingTop: () => 3.5,
+          paddingBottom: () => 3.5
         }
       },
       {
@@ -1541,7 +1540,7 @@ export function buildLetterheadPdfDefinition(form, formattedDate, options = {}) 
     content: [
       {
         columns: [
-          { width: 78, text: '' },
+          { width: 96, text: '' },
           {
             width: '*',
             alignment: 'center',
@@ -1554,8 +1553,8 @@ export function buildLetterheadPdfDefinition(form, formattedDate, options = {}) 
             ]
           },
           logoDataUrl
-            ? { width: 78, image: logoDataUrl, fit: [78, 78], alignment: 'right' }
-            : { width: 78, text: '' }
+            ? { width: 96, image: logoDataUrl, fit: [96, 96], alignment: 'right' }
+            : { width: 96, text: '' }
         ],
         margin: [0, 0, 0, 12]
       },

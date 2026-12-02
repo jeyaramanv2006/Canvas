@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { mockApi } from '../mockApi';
 import { formatAppDate } from '../lib/utils';
-import { downloadSalesDocAsPdf, downloadPurchaseBillAsPdf, printA4Html } from '../lib/pdfExport';
+import { downloadSalesDocAsPdf, downloadPurchaseBillAsPdf } from '../lib/pdfExport';
 import { buildSalesDocumentA4Html, buildPurchaseBillA4Html } from '../lib/documentTemplates';
 import { QuotationModal, ProformaModal, TaxInvoiceModal } from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
@@ -2348,23 +2348,12 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     showToast(`Downloaded ${filename}`);
   };
 
-  const handlePrintPurchaseBill = (bill) => {
-    if (!bill) return;
-    printA4Html(buildPurchaseBillA4Html(bill, displayVendors), `Purchase Bill - ${bill.invoiceNumber || bill.id}`);
-  };
-
   const handleDownloadSalesDocPdf = async (doc, docType) => {
     if (!doc) return;
     const prefix = docType === 'proforma' ? 'Proforma' : docType === 'invoice' ? 'Invoice' : 'Quotation';
     const filename = `${prefix}_${doc.id || doc.doc_number || 'Document'}.pdf`;
     await downloadSalesDocAsPdf(doc, docType, filename);
     showToast(`Downloaded ${filename}`);
-  };
-
-  const handlePrintSalesDoc = (doc, docType) => {
-    if (!doc) return;
-    const prefix = docType === 'proforma' ? 'Proforma Invoice' : docType === 'invoice' ? 'Tax Invoice' : 'Quotation';
-    printA4Html(buildSalesDocumentA4Html(doc, docType), `${prefix} - ${doc.id || doc.doc_number}`);
   };
 
   // Document Modal Triggers
@@ -8937,7 +8926,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   title="Download PDF"
                 >
                   <Download className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Export PDF</span>
+                  <span>Download PDF</span>
                 </button>
 
                 <button
@@ -10168,7 +10157,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   title="Download Bill PDF"
                 >
                   <Download className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Export PDF</span>
+                  <span>Download PDF</span>
                 </button>
 
                 <button
@@ -10444,14 +10433,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handlePrintPurchaseBill(billDocumentModal)}
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center gap-1.5 cursor-pointer transition"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print</span>
                 </button>
                 <button
                   type="button"
