@@ -559,6 +559,8 @@ export async function initDB() {
     if (!payInfo.includes('tags')) db.exec("ALTER TABLE payments ADD COLUMN tags TEXT DEFAULT '[]';");
     if (!payInfo.includes('tds_deducted')) db.exec("ALTER TABLE payments ADD COLUMN tds_deducted REAL DEFAULT 0;");
     if (!payInfo.includes('status')) db.exec("ALTER TABLE payments ADD COLUMN status TEXT DEFAULT 'Completed';");
+    if (!payInfo.includes('is_advance')) db.exec("ALTER TABLE payments ADD COLUMN is_advance INTEGER DEFAULT 0;");
+    if (!payInfo.includes('payment_type')) db.exec("ALTER TABLE payments ADD COLUMN payment_type TEXT DEFAULT 'Invoice Payment';");
 
     const regExpInfo = db.prepare("PRAGMA table_info(regular_expenses)").all().map(c => c.name);
     if (!regExpInfo.includes('petrol_amount')) db.exec("ALTER TABLE regular_expenses ADD COLUMN petrol_amount REAL DEFAULT 0;");

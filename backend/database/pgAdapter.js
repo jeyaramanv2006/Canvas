@@ -435,10 +435,37 @@ export async function initPgDB() {
   try {
     await p.query("ALTER TABLE quotations ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
     await p.query("ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
+    await p.query("ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS paid_amount NUMERIC DEFAULT 0");
+    await p.query("ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS outstanding_balance NUMERIC");
     await p.query("ALTER TABLE invoices ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
     await p.query("ALTER TABLE invoices ADD COLUMN IF NOT EXISTS proforma_id VARCHAR(100)");
+    for (const tbl of ['quotations', 'proforma_invoices', 'invoices']) {
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS address TEXT DEFAULT ''`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS gstin TEXT DEFAULT ''`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS doc_date TEXT`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS due_date TEXT`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS country_of_supply TEXT DEFAULT 'India'`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS place_of_supply TEXT DEFAULT 'Tamil Nadu (33)'`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS extra_charges NUMERIC DEFAULT 0`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS delivery_charges NUMERIC DEFAULT 0`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS round_up NUMERIC DEFAULT 0`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS terms_and_conditions TEXT`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS hide_bank_details INTEGER DEFAULT 0`);
+      await p.query(`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS is_inter_state INTEGER`);
+    }
+    await p.query("ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS tax_type VARCHAR(50) DEFAULT 'IGST'");
+    await p.query("ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS country_of_supply TEXT DEFAULT 'India'");
+    await p.query("ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS place_of_supply TEXT DEFAULT 'Tamil Nadu (33)'");
+    await p.query("ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS discount_amount NUMERIC DEFAULT 0");
+    await p.query("ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS extra_charges NUMERIC DEFAULT 0");
+    await p.query("ALTER TABLE inventory_movements ADD COLUMN IF NOT EXISTS actor_name VARCHAR(255) DEFAULT 'System'");
+    await p.query("ALTER TABLE inventory_movements ADD COLUMN IF NOT EXISTS actor_role VARCHAR(100) DEFAULT ''");
     await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS notes TEXT");
     await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
+    await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS tds_deducted NUMERIC DEFAULT 0");
+    await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Completed'");
+    await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS is_advance INTEGER DEFAULT 0");
+    await p.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_type VARCHAR(50) DEFAULT 'Invoice Payment'");
     await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS petrol_amount NUMERIC(15, 2) DEFAULT 0");
     await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS food_amount NUMERIC(15, 2) DEFAULT 0");
     await p.query("ALTER TABLE regular_expenses ADD COLUMN IF NOT EXISTS delivery_charges NUMERIC(15, 2) DEFAULT 0");

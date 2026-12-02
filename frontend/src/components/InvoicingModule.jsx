@@ -1038,6 +1038,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const [editingPayment, setEditingPayment] = useState(null);
   const [payStatus, setPayStatus] = useState('Completed');
   const [payTds, setPayTds] = useState('');
+  const [payIsAdvance, setPayIsAdvance] = useState(false);
 
   const closeAllActionMenus = () => {
     setActiveActionMenuQuoteId(null);
@@ -2511,6 +2512,14 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   };
 
   const handleConvertToInvoice = (sourceDoc, fromType) => {
+    const carriedPaid = fromType === 'proforma' ? Math.max(0, Number(sourceDoc.paid_amount || 0)) : 0;
+    const docTotal = Number(sourceDoc.grand_total || 0);
+    const derivedPayStatus = carriedPaid >= docTotal && docTotal > 0
+      ? 'Paid'
+      : carriedPaid > 0
+        ? 'Part Paid'
+        : 'Unpaid';
+
     setSelectedDoc({
       ...sourceDoc,
       id: undefined, // Will receive new next sequential invoice number
@@ -2518,8 +2527,8 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
       proforma_id: fromType === 'proforma' ? sourceDoc.id : undefined,
       doc_type: 'Tax Invoice',
       status: 'Draft',
-      payment_status: 'Unpaid',
-      paid_amount: 0
+      payment_status: derivedPayStatus,
+      paid_amount: carriedPaid
     });
     setDocModalType('invoice');
     setDocModalMode('create');
@@ -2542,16 +2551,27 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   };
 
   // Payment Recording & Editing
-  const handleOpenPayModal = (inv = null) => {
+  const handleOpenPayModal = (inv = null, forceAdvance = null) => {
     setEditingPayment(null);
     setSelectedInvoiceForPay(inv);
-    setPayAmount(inv ? (inv.outstanding_balance ?? inv.pending_balance ?? '') : '');
+    const computedBal = inv
+      ? Math.max(0, Number(inv.outstanding_balance ?? inv.pending_balance ?? (Number(inv.grand_total || 0) - Number(inv.paid_amount || 0))))
+      : '';
+    const isProformaDoc = Boolean(
+      inv && (
+        inv.doc_type === 'Proforma Invoice' ||
+        String(inv.id || '').includes('PR-INV') ||
+        (proformaInvoices || []).some(pf => String(pf.id) === String(inv.id))
+      )
+    );
+    setPayAmount(computedBal !== '' && computedBal > 0 ? String(computedBal) : (inv ? '' : ''));
     setPayDate(new Date().toISOString().slice(0, 10));
     setPayMode('Bank Transfer (NEFT)');
     setPayRef('');
     setPayNotes('');
     setPayStatus('Completed');
     setPayTds('0');
+    setPayIsAdvance(forceAdvance !== null ? Boolean(forceAdvance) : isProformaDoc);
     setPayError(null);
     setPayModalOpen(true);
   };
@@ -2564,6 +2584,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
       id: p.invoice_id || 'INV-CUSTOM',
       school_name: p.school_name || 'Client',
       grand_total: Number(p.amount || 0),
+      paid_amount: Number(p.amount || 0),
       outstanding_balance: 0
     });
     setPayAmount(String(p.amount ?? ''));
@@ -2573,6 +2594,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     setPayNotes(p.notes || '');
     setPayStatus(p.status || 'Completed');
     setPayTds(String(p.tds_deducted || 0));
+    setPayIsAdvance(Boolean(p.is_advance || p.payment_type === 'Advance Paid'));
     setPayError(null);
     setPayModalOpen(true);
   };
@@ -2580,7 +2602,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const handleRecordPaymentSubmit = async (e) => {
     e.preventDefault();
     if (!selectedInvoiceForPay && !editingPayment) {
-      setPayError("Please select a Tax Invoice to record payment against.");
+      setPayError("Please select a Tax Invoice or Proforma Invoice to record payment against.");
       return;
     }
     if (!payAmount || Number(payAmount) <= 0) {
@@ -2599,6 +2621,8 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           notes: payNotes,
           status: payStatus,
           tds_deducted: Number(payTds) || 0,
+          is_advance: payIsAdvance,
+          payment_type: payIsAdvance ? 'Advance Paid' : 'Invoice Payment',
           date: payDate ? new Date(payDate).toISOString() : new Date().toISOString()
         });
         showToast(`Payment receipt ${editingPayment.id} updated successfully.`);
@@ -2610,9 +2634,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           notes: payNotes,
           status: payStatus,
           tds_deducted: Number(payTds) || 0,
+          is_advance: payIsAdvance,
+          payment_type: payIsAdvance ? 'Advance Paid' : 'Invoice Payment',
           date: payDate ? new Date(payDate).toISOString() : new Date().toISOString()
         });
-        showToast(`Payment receipt recorded for ${selectedInvoiceForPay.school_name}.`);
+        showToast(`${payIsAdvance ? 'Advance payment' : 'Payment'} receipt recorded for ${selectedInvoiceForPay.school_name}.`);
       }
       setEditingPayment(null);
       setPayModalOpen(false);
@@ -5335,18 +5361,17 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         <span>Edit Proforma</span>
                                       </button>
 
-                                      {/* Action 5: Mark Paid */}
+                                      {/* Action 5: Record Payment */}
                                       <button
                                         type="button"
                                         onClick={() => {
                                           handleOpenPayModal(p);
                                           setActiveActionMenuProformaId(null);
-                                          showToast(`Pre-filling full balance for ${p.id} payment record.`);
                                         }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-300 font-medium transition-colors"
                                       >
-                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Mark Paid</span>
+                                        <DollarSign className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Record Payment</span>
                                       </button>
 
                                       {/* Action 6: Duplicate */}
@@ -5800,18 +5825,17 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         <span>Edit Invoice</span>
                                       </button>
 
-                                      {/* Action 5: Mark Paid */}
+                                      {/* Action 5: Record Payment */}
                                       <button
                                         type="button"
                                         onClick={() => {
                                           handleOpenPayModal(inv);
                                           setActiveActionMenuInvoiceId(null);
-                                          showToast(`Pre-filling full balance for ${inv.id} payment record.`);
                                         }}
-                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-emerald-500/15 hover:text-emerald-300 font-medium transition-colors"
                                       >
-                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                                        <span>Mark Paid</span>
+                                        <DollarSign className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        <span>Record Payment</span>
                                       </button>
 
                                       {/* Action 6: Duplicate */}
@@ -6029,6 +6053,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                           {/* Col 7: Amount Received & Remaining Balance */}
                           <td className="py-6 px-3 text-center font-mono whitespace-nowrap text-xs">
                             <div className="font-black text-emerald-400">{formatINR(p.amount)}</div>
+                            {(p.is_advance || p.payment_type === 'Advance Paid') && (
+                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[9px] font-bold uppercase tracking-wider">
+                                Advance Paid
+                              </span>
+                            )}
                             {linkedBalance !== null && (
                               <div className={cn(
                                 "text-[10px] font-bold mt-0.5",
@@ -7140,7 +7169,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                             <td className="py-6 px-2 text-center align-middle text-gray-500 font-mono font-medium text-xs w-8">{idx + 1}</td>
 
                             {/* Expense Date */}
-                            <td className="py-6 px-3 text-center align-middle text-gray-300 font-medium whitespace-nowrap text-xs">{pb.expenseDate}</td>
+                            <td className="py-6 px-3 text-center align-middle text-gray-300 font-medium whitespace-nowrap text-xs">{formatDate(pb.expenseDate)}</td>
 
                             {/* + Expand Toggle */}
                             <td className="py-6 px-3 text-center align-middle">
@@ -7207,9 +7236,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                     Overdue
                                   </span>
                                 )}
-                                <span className="text-[10px] text-gray-400 font-normal">
-                                  Due on {pb.dueDate}
-                                </span>
+                                {pb.dueDate && pb.dueDate !== '-' && (
+                                  <span className="text-[10px] text-gray-400 font-normal">
+                                    Due on {formatDate(pb.dueDate)}
+                                  </span>
+                                )}
                               </div>
                             </td>
 
@@ -8551,14 +8582,56 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   </button>
                 </div>
                 <div className="text-sm font-bold text-white">{selectedInvoiceForPay.school_name}</div>
-                <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs font-mono">
-                  <span className="text-gray-400">Total: {formatINR(selectedInvoiceForPay.grand_total)}</span>
-                  <span className="text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
-                    Outstanding: {formatINR(selectedInvoiceForPay.outstanding_balance)}
-                  </span>
-                </div>
+                {(() => {
+                  const totalAmt = Number(selectedInvoiceForPay.grand_total || 0);
+                  const paidSoFar = Number(selectedInvoiceForPay.paid_amount || 0);
+                  const outAmt = Math.max(0, Number(selectedInvoiceForPay.outstanding_balance ?? (totalAmt - paidSoFar)));
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs font-mono">
+                      <span className="text-gray-400">Total: {formatINR(totalAmt)}</span>
+                      <span className="text-emerald-300 font-semibold">Paid / Advance: {formatINR(paidSoFar)}</span>
+                      <span className="text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
+                        Outstanding: {formatINR(outAmt)}
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             )}
+
+            {/* Payment Category: Invoice Settlement vs Advance Paid */}
+            <div className="flex items-center justify-between gap-3 bg-white/[0.02] border border-white/10 rounded-xl px-3.5 py-2.5">
+              <div>
+                <div className="text-[11px] font-bold text-white">Payment Type</div>
+                <div className="text-[10px] text-gray-400">Mark as Advance Paid to track advance in Payment Receipts &amp; Tax Invoice conversion</div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPayIsAdvance(false)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer",
+                    !payIsAdvance
+                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                      : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
+                  )}
+                >
+                  Invoice Payment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayIsAdvance(true)}
+                  className={cn(
+                    "px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer",
+                    payIsAdvance
+                      ? "bg-amber-400/20 text-amber-300 border-amber-400/40"
+                      : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
+                  )}
+                >
+                  Advance Paid
+                </button>
+              </div>
+            </div>
 
             {payError && (
               <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-center gap-2">
@@ -8763,7 +8836,16 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
               {/* Amount Highlight & Linked Balance */}
               <div className="p-4 rounded-xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent border border-emerald-500/20 flex flex-col items-start gap-1">
-                <span className="text-[10px] uppercase font-black text-emerald-400/80 tracking-wider">Amount Received</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase font-black text-emerald-400/80 tracking-wider">
+                    {(viewingReceipt.is_advance || viewingReceipt.payment_type === 'Advance Paid') ? 'Advance Amount Received' : 'Amount Received'}
+                  </span>
+                  {(viewingReceipt.is_advance || viewingReceipt.payment_type === 'Advance Paid') && (
+                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                      Advance Paid
+                    </span>
+                  )}
+                </div>
                 <span className="text-2xl font-black text-white font-mono tracking-tight">
                   {formatINR(viewingReceipt.amount)}
                 </span>
@@ -8927,10 +9009,10 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           mode={docModalMode}
           currentUser={currentUser}
           onSaveSuccess={() => loadAllFinancialData(true)}
-          onOpenPaymentModal={() => {
+          onOpenPaymentModal={(docArg) => {
             setDocModalOpen(false);
             setSelectedDoc(null);
-            handleOpenPayModal(null);
+            handleOpenPayModal(docArg || selectedDoc);
           }}
         />
       )}
@@ -8946,10 +9028,10 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           mode={docModalMode}
           currentUser={currentUser}
           onSaveSuccess={() => loadAllFinancialData(true)}
-          onOpenPaymentModal={() => {
+          onOpenPaymentModal={(docArg) => {
             setDocModalOpen(false);
             setSelectedDoc(null);
-            handleOpenPayModal(null);
+            handleOpenPayModal(docArg || selectedDoc);
           }}
         />
       )}
@@ -8965,10 +9047,10 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
           mode={docModalMode}
           currentUser={currentUser}
           onSaveSuccess={() => loadAllFinancialData(true)}
-          onOpenPaymentModal={() => {
+          onOpenPaymentModal={(docArg) => {
             setDocModalOpen(false);
             setSelectedDoc(null);
-            handleOpenPayModal(null);
+            handleOpenPayModal(docArg || selectedDoc);
           }}
         />
       )}
@@ -9225,18 +9307,32 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                       </button>
                     )}
                     {quickPreviewDocType === 'proforma' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const p = quickPreviewQuote;
-                          setQuickPreviewQuote(null);
-                          handleConvertToInvoice(p, 'proforma');
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <span>Convert to Invoice</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const p = quickPreviewQuote;
+                            setQuickPreviewQuote(null);
+                            handleConvertToInvoice(p, 'proforma');
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>Convert to Invoice</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const p = quickPreviewQuote;
+                            setQuickPreviewQuote(null);
+                            handleOpenPayModal(p);
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-black text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <DollarSign className="w-3.5 h-3.5" />
+                          <span>Record Payment</span>
+                        </button>
+                      </>
                     )}
                     {quickPreviewDocType === 'invoice' && (
                       <button
@@ -9388,6 +9484,93 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   </div>
                 </div>
               </div>
+
+              {/* Linked Payment Records & Advance Receipts (for Proforma & Tax Invoice) */}
+              {(quickPreviewDocType === 'proforma' || quickPreviewDocType === 'invoice') && (() => {
+                const docId = quickPreviewQuote.id;
+                const linkedProfId = quickPreviewQuote.proforma_id;
+                const linkedReceipts = (payments || []).filter(pmt =>
+                  String(pmt.invoice_id) === String(docId) ||
+                  (linkedProfId && String(pmt.invoice_id) === String(linkedProfId))
+                );
+                const docTotal = Number(quickPreviewQuote.grand_total || 0);
+                const paidVal = Number(quickPreviewQuote.paid_amount ?? linkedReceipts.reduce((s, r) => s + Number(r.amount || 0), 0));
+                const pct = docTotal > 0 ? Math.min(100, Math.round((paidVal / docTotal) * 100)) : 0;
+                const isFully = docTotal > 0 && paidVal >= docTotal;
+                const isPart = paidVal > 0 && !isFully;
+
+                return (
+                  <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Receipt className="w-4 h-4 text-emerald-400" />
+                        <span className="text-xs font-extrabold text-white">Invoice Payment Records</span>
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                          isFully ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+                          isPart ? "bg-amber-500/15 text-amber-300 border-amber-500/30" :
+                          "bg-white/5 text-gray-400 border-white/10"
+                        )}>
+                          {isFully ? 'Paid' : isPart ? 'Part Paid' : 'Unpaid'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const target = quickPreviewQuote;
+                          setQuickPreviewQuote(null);
+                          handleOpenPayModal(target);
+                        }}
+                        className="px-3 py-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Record Payment</span>
+                      </button>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs font-mono">
+                        <span className="text-gray-300">Paid / Advance: <strong className="text-emerald-400">{formatINR(paidVal)}</strong></span>
+                        <span className="text-gray-400">Balance: <strong className={Math.max(0, docTotal - paidVal) > 0 ? "text-rose-400" : "text-emerald-400"}>{formatINR(Math.max(0, docTotal - paidVal))}</strong></span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+
+                    {linkedReceipts.length === 0 ? (
+                      <div className="text-xs text-gray-500 py-2">No payment receipts recorded yet.</div>
+                    ) : (
+                      <div className="space-y-2 pt-1">
+                        {linkedReceipts.map(r => (
+                          <div key={r.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-bold text-white">{formatINR(r.amount)}</span>
+                                {(r.is_advance || r.payment_type === 'Advance Paid') && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[9px] font-bold uppercase">
+                                    Advance Paid
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-gray-400 mt-0.5">
+                                {formatDate(r.recorded_at || r.date)} · {r.payment_method || r.mode || 'Transfer'} · #{r.id}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setViewingReceipt(r)}
+                              className="text-[11px] font-bold text-amber-300 hover:text-amber-200 hover:underline cursor-pointer shrink-0"
+                            >
+                              View Receipt
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </motion.div>
         </div>,
@@ -10454,11 +10637,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">Purchase Date:</span>
-                    <strong className="text-gray-200">{quickPreviewPurchase.expenseDate}</strong>
+                    <strong className="text-gray-200">{formatDate(quickPreviewPurchase.expenseDate)}</strong>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-400">Due Date:</span>
-                    <strong className="text-amber-400">{quickPreviewPurchase.dueDate}</strong>
+                    <strong className="text-amber-400">{formatDate(quickPreviewPurchase.dueDate)}</strong>
                   </div>
                 </div>
               </div>

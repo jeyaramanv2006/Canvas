@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { db } from '../database/db.js';
 
 // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
-export const HIDE_REFRENS_FOR_PRESENTATION = true;
+export const HIDE_REFRENS_FOR_PRESENTATION = false;
 
 function extractDocumentId(req) {
   const rawId = req.params.id || req.params[0] || req.body?.id || req.query?.id || '';
@@ -1119,12 +1119,17 @@ export async function recordPayment(req, res) {
     const paymentId = req.body.id || (await generateNextSequentialId('payments'));
     const now = req.body.recorded_at || req.body.date || new Date().toISOString();
     const payTds = Number(req.body.tds_deducted || 0);
+    const isAdvance = req.body.is_advance !== undefined
+      ? (req.body.is_advance ? 1 : 0)
+      : (targetTable === 'proforma_invoices' || String(req.body.payment_type || '').toLowerCase().includes('advance') ? 1 : 0);
+    const paymentType = req.body.payment_type || (isAdvance ? 'Advance Paid' : 'Invoice Payment');
 
     await db.prepare(`
       INSERT INTO payments (
         id, invoice_id, school_name, amount, payment_method,
-        reference_number, recorded_by_name, recorded_by_role, notes, tags, recorded_at, status, tds_deducted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        reference_number, recorded_by_name, recorded_by_role, notes, tags, recorded_at, status, tds_deducted,
+        is_advance, payment_type
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       paymentId,
       invoiceId,
@@ -1138,7 +1143,9 @@ export async function recordPayment(req, res) {
       JSON.stringify(req.body.tags || []),
       now,
       payStatus,
-      payTds
+      payTds,
+      isAdvance,
+      paymentType
     );
 
     const updatedInvoice = await db.prepare(`SELECT * FROM ${targetTable} WHERE id = ?`).get(invoiceId);
@@ -1146,12 +1153,14 @@ export async function recordPayment(req, res) {
       entityType: 'payment',
       entityId: paymentId,
       action: 'CREATE',
-      summary: `Recorded ${payStatus} receipt ₹${payAmt.toLocaleString('en-IN')} against ${invoiceId} (${invoice.school_name || 'Client'})`,
+      summary: `Recorded ${isAdvance ? 'Advance ' : ''}${payStatus} receipt ₹${payAmt.toLocaleString('en-IN')} against ${invoiceId} (${invoice.school_name || 'Client'})`,
       user: req.user
     });
     return res.json({
       success: true,
       payment_id: paymentId,
+      is_advance: Boolean(isAdvance),
+      payment_type: paymentType,
       invoice: {
         ...updatedInvoice,
         items: JSON.parse(updatedInvoice.items || '[]'),
@@ -1187,6 +1196,8 @@ export async function updatePayment(req, res) {
     }
     if (body.status !== undefined) { updates.push('status = ?'); params.push(body.status); }
     if (body.tds_deducted !== undefined) { updates.push('tds_deducted = ?'); params.push(Number(body.tds_deducted) || 0); }
+    if (body.is_advance !== undefined) { updates.push('is_advance = ?'); params.push(body.is_advance ? 1 : 0); }
+    if (body.payment_type !== undefined) { updates.push('payment_type = ?'); params.push(body.payment_type); }
     if (body.recorded_at !== undefined || body.date !== undefined) {
       updates.push('recorded_at = ?');
       params.push(body.recorded_at || body.date);
@@ -1282,6 +1293,8 @@ export async function getPayments(req, res) {
     const payments = await db.prepare(query).all();
     return res.json((payments || []).map(p => ({
       ...p,
+      is_advance: Boolean(p.is_advance || p.payment_type === 'Advance Paid'),
+      payment_type: p.payment_type || (p.is_advance ? 'Advance Paid' : 'Invoice Payment'),
       tags: typeof p.tags === 'string' ? JSON.parse(p.tags || '[]') : (p.tags || [])
     })));
   } catch (error) {

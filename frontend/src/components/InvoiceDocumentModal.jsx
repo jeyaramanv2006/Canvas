@@ -717,6 +717,18 @@ export default function InvoiceDocumentModal({
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2 shrink-0">
+            {(isProformaType || isInvoiceType) && documentData?.id && onOpenPaymentModal && (
+              <button
+                type="button"
+                onClick={() => onOpenPaymentModal(documentData)}
+                className="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border whitespace-nowrap bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/30"
+                title="Record payment and generate Payment Receipt"
+              >
+                <DollarSign className="w-3.5 h-3.5" />
+                <span>Record Payment</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setPreviewTab(!previewTab)}
@@ -965,7 +977,7 @@ export default function InvoiceDocumentModal({
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[11px] font-bold uppercase text-gray-400">
-                          Paid Amount (₹)
+                          Paid / Advance Paid (₹)
                         </label>
                         <span className="text-[10px] text-emerald-400 font-mono font-bold">
                           Outstanding: {formatINR(Math.max(0, grandTotal - (Number(docPaidAmount) || 0)))}

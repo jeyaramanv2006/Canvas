@@ -2,7 +2,7 @@ import { isAdmin, isCanvasser, getRoleConfig } from './lib/rbac';
 import { api, setToken, getToken, BASE_URL } from './api/client';
 
 // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
-export const HIDE_REFRENS_FOR_PRESENTATION = true;
+export const HIDE_REFRENS_FOR_PRESENTATION = false;
 
 export const isRefrensRecord = (item) => {
   if (!item) return false;
@@ -754,12 +754,14 @@ export const mockApi = {
 
   async recordPayment(invoiceId, paymentData) {
     invalidateSessionCache('invoices');
+    invalidateSessionCache('proforma');
     invalidateSessionCache('payments');
     invalidateSessionCache('dashboard_stats');
     invalidateSessionCache('leaderboard');
     invalidateSessionCache('ceo_mis');
     invalidateSessionCache('cfo_analytics');
     const encId = encodeURIComponent(invoiceId);
+    const isAdv = Boolean(paymentData.is_advance || String(paymentData.payment_type || '').toLowerCase().includes('advance'));
     const payload = {
       amount: Number(paymentData.amount || 0),
       payment_method: paymentData.payment_method || paymentData.mode || 'Bank Transfer / NEFT',
@@ -767,6 +769,8 @@ export const mockApi = {
       notes: paymentData.notes || '',
       status: paymentData.status || 'Completed',
       tds_deducted: Number(paymentData.tds_deducted || 0),
+      is_advance: isAdv,
+      payment_type: paymentData.payment_type || (isAdv ? 'Advance Paid' : 'Invoice Payment'),
       date: paymentData.date || paymentData.recorded_at,
       invoice_id: invoiceId
     };
@@ -775,6 +779,7 @@ export const mockApi = {
 
   async deletePayment(id) {
     invalidateSessionCache('invoices');
+    invalidateSessionCache('proforma');
     invalidateSessionCache('payments');
     invalidateSessionCache('dashboard_stats');
     invalidateSessionCache('leaderboard');
@@ -786,6 +791,7 @@ export const mockApi = {
 
   async updatePayment(id, paymentData) {
     invalidateSessionCache('invoices');
+    invalidateSessionCache('proforma');
     invalidateSessionCache('payments');
     invalidateSessionCache('dashboard_stats');
     invalidateSessionCache('leaderboard');
@@ -804,6 +810,8 @@ export const mockApi = {
       return list.map(p => ({
         ...p,
         amount: Number(p.amount || 0),
+        is_advance: Boolean(p.is_advance || p.payment_type === 'Advance Paid'),
+        payment_type: p.payment_type || (p.is_advance ? 'Advance Paid' : 'Invoice Payment'),
         mode: p.payment_method || p.mode || 'Bank Transfer',
         payment_method: p.payment_method || p.mode || 'Bank Transfer',
         reference_id: p.reference_number || p.reference_id || '-',

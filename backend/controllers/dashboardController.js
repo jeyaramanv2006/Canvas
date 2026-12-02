@@ -1,7 +1,7 @@
 import { db } from '../database/db.js';
 
 // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
-export const HIDE_REFRENS_FOR_PRESENTATION = true;
+export const HIDE_REFRENS_FOR_PRESENTATION = false;
 
 export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
   const invoiced = Number(amount) || 0;
