@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  FileText, Plus, Printer, Save, Trash2, Search,
+  FileText, Plus, Printer, Download, Save, Trash2, Search,
   Edit3, CheckCircle2, Copy, ArrowUpDown, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
@@ -8,6 +8,7 @@ import AestheticDatePicker from './AestheticDatePicker';
 import AestheticSelect from './AestheticSelect';
 import ConfirmationModal from './ConfirmationModal';
 import { cn } from '../lib/utils';
+import { downloadLetterheadAsPdf } from '../lib/pdfExport';
 
 const DEFAULT_FROM = {
   from_company: 'MURUGAN ENTERPRISES',
@@ -185,6 +186,11 @@ export default function LetterheadModule({ currentUser }) {
     }
   };
 
+  const handleDownloadPDF = async () => {
+    const safeRef = (form.ref_no || 'Letterhead').replace(/[^a-zA-Z0-9-_]/g, '_');
+    await downloadLetterheadAsPdf(form, formattedDate, `${safeRef}.pdf`);
+  };
+
   const handleExportPDF = () => {
     const printableEl = document.getElementById('printable-letterhead');
     if (!printableEl) return;
@@ -323,6 +329,15 @@ export default function LetterheadModule({ currentUser }) {
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? 'Saving...' : (editingId ? 'Update Letterhead' : 'Save Letterhead')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPDF}
+            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Download PDF</span>
           </button>
 
           <button

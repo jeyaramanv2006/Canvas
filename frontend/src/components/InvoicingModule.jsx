@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { mockApi } from '../mockApi';
 import { formatAppDate } from '../lib/utils';
-import { downloadA4HtmlAsPdf, printA4Html } from '../lib/pdfExport';
+import { downloadSalesDocAsPdf, downloadPurchaseBillAsPdf, printA4Html } from '../lib/pdfExport';
 import { buildSalesDocumentA4Html, buildPurchaseBillA4Html } from '../lib/documentTemplates';
 import { QuotationModal, ProformaModal, TaxInvoiceModal } from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
@@ -2344,7 +2344,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const handleDownloadPurchasePdf = async (bill) => {
     if (!bill) return;
     const filename = `Purchase_${bill.invoiceNumber || bill.id || 'Bill'}.pdf`;
-    await downloadA4HtmlAsPdf(buildPurchaseBillA4Html(bill, displayVendors), filename);
+    await downloadPurchaseBillAsPdf(bill, displayVendors, filename);
     showToast(`Downloaded ${filename}`);
   };
 
@@ -2357,7 +2357,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     if (!doc) return;
     const prefix = docType === 'proforma' ? 'Proforma' : docType === 'invoice' ? 'Invoice' : 'Quotation';
     const filename = `${prefix}_${doc.id || doc.doc_number || 'Document'}.pdf`;
-    await downloadA4HtmlAsPdf(buildSalesDocumentA4Html(doc, docType), filename);
+    await downloadSalesDocAsPdf(doc, docType, filename);
     showToast(`Downloaded ${filename}`);
   };
 
@@ -10463,11 +10463,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto p-4 sm:p-6 bg-[#181a24]">
+            <div className="flex-1 min-h-0 overflow-auto p-4 sm:p-6 bg-[#181a24] flex justify-center">
               <div
                 id="printable-purchase-bill"
-                className="shadow-2xl rounded-lg overflow-hidden bg-white mx-auto"
-                style={{ width: '710px', maxWidth: '100%' }}
+                className="shadow-2xl rounded-lg bg-white mx-auto shrink-0"
+                style={{ width: '794px', minHeight: '1123px' }}
                 dangerouslySetInnerHTML={{ __html: buildPurchaseBillA4Html(billDocumentModal, displayVendors) }}
               />
             </div>
@@ -10611,10 +10611,10 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             </div>
 
             {purchasePreviewTab ? (
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto py-4 bg-[#181a24] rounded-2xl mt-4">
+              <div className="flex-1 min-h-0 overflow-auto py-4 px-2 bg-[#181a24] rounded-2xl mt-4 flex justify-center">
                 <div
-                  className="shadow-2xl rounded-lg overflow-hidden bg-white mx-auto"
-                  style={{ width: '710px', maxWidth: '100%' }}
+                  className="shadow-2xl rounded-lg bg-white mx-auto shrink-0"
+                  style={{ width: '794px', minHeight: '1123px' }}
                   dangerouslySetInnerHTML={{ __html: buildPurchaseBillA4Html(buildPurchaseDraftSnapshot(), displayVendors) }}
                 />
               </div>

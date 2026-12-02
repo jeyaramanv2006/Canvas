@@ -550,7 +550,26 @@ async function seedPgData(p) {
       "ALTER TABLE payments ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'Completed'",
       "ALTER TABLE payments ADD COLUMN IF NOT EXISTS tds_deducted NUMERIC DEFAULT 0",
       "ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS paid_amount NUMERIC DEFAULT 0",
-      "ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS outstanding_balance NUMERIC"
+      "ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS outstanding_balance NUMERIC",
+      ...["quotations", "proforma_invoices", "invoices"].flatMap(tbl => [
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS address TEXT DEFAULT ''`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS gstin VARCHAR(100) DEFAULT ''`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS doc_date VARCHAR(50)`,
+        ...(tbl === "quotations" ? [`ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS due_date VARCHAR(50)`] : []),
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS country_of_supply VARCHAR(100) DEFAULT 'India'`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS place_of_supply VARCHAR(255) DEFAULT 'Tamil Nadu (33)'`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS extra_charges NUMERIC DEFAULT 0`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS delivery_charges NUMERIC DEFAULT 0`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS round_up NUMERIC DEFAULT 0`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS terms_and_conditions TEXT`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS hide_bank_details INTEGER DEFAULT 0`,
+        `ALTER TABLE ${tbl} ADD COLUMN IF NOT EXISTS is_inter_state INTEGER`
+      ]),
+      "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS tax_type VARCHAR(50) DEFAULT 'IGST'",
+      "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS country_of_supply VARCHAR(100) DEFAULT 'India'",
+      "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS place_of_supply VARCHAR(255) DEFAULT 'Tamil Nadu (33)'",
+      "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(15, 2) DEFAULT 0",
+      "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS extra_charges NUMERIC(15, 2) DEFAULT 0"
     ];
     for (const sql of pgDiscoveryCols) {
       await p.query(sql);

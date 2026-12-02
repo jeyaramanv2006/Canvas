@@ -190,6 +190,56 @@ export async function resequenceDocumentTable(tableName, prefix = 'A') {
   }
 }
 
+// ── Shared Sales Document PDF/Editable Metadata Helpers ──────────────────
+const SALES_META_NUMERIC_KEYS = ['extra_charges', 'delivery_charges', 'round_up'];
+const SALES_META_BOOL_KEYS = ['hide_bank_details', 'is_inter_state'];
+
+function extractSalesMeta(body = {}) {
+  const docDateVal = body.doc_date !== undefined ? body.doc_date : (body.date !== undefined ? body.date : null);
+  const dueDateVal = body.due_date !== undefined ? body.due_date : (body.valid_until !== undefined ? body.valid_until : null);
+  return {
+    address: body.address || '',
+    gstin: body.gstin || '',
+    doc_date: docDateVal ? String(docDateVal).trim() : null,
+    due_date: dueDateVal ? String(dueDateVal).trim() : null,
+    country_of_supply: body.country_of_supply || 'India',
+    place_of_supply: body.place_of_supply || 'Tamil Nadu (33)',
+    extra_charges: Number(body.extra_charges || 0),
+    delivery_charges: Number(body.delivery_charges || 0),
+    round_up: Number(body.round_up || 0),
+    terms_and_conditions: body.terms_and_conditions !== undefined ? body.terms_and_conditions : null,
+    hide_bank_details: body.hide_bank_details ? 1 : 0,
+    is_inter_state: body.is_inter_state !== undefined && body.is_inter_state !== null ? (body.is_inter_state ? 1 : 0) : null
+  };
+}
+
+function appendSalesMetaUpdates(body, updates, params, includeDueDate = false) {
+  if (body.address !== undefined) { updates.push('address = ?'); params.push(body.address); }
+  if (body.gstin !== undefined) { updates.push('gstin = ?'); params.push(body.gstin); }
+  if (body.doc_date !== undefined || body.date !== undefined) {
+    const val = body.doc_date !== undefined ? body.doc_date : body.date;
+    updates.push('doc_date = ?');
+    params.push(val ? String(val).trim() : null);
+  }
+  if (includeDueDate && (body.due_date !== undefined || body.valid_until !== undefined)) {
+    const val = body.due_date !== undefined ? body.due_date : body.valid_until;
+    updates.push('due_date = ?');
+    params.push(val ? String(val).trim() : null);
+  }
+  if (body.country_of_supply !== undefined) { updates.push('country_of_supply = ?'); params.push(body.country_of_supply); }
+  if (body.place_of_supply !== undefined) { updates.push('place_of_supply = ?'); params.push(body.place_of_supply); }
+  if (body.terms_and_conditions !== undefined) { updates.push('terms_and_conditions = ?'); params.push(body.terms_and_conditions); }
+  for (const key of SALES_META_NUMERIC_KEYS) {
+    if (body[key] !== undefined) { updates.push(`${key} = ?`); params.push(Number(body[key]) || 0); }
+  }
+  for (const key of SALES_META_BOOL_KEYS) {
+    if (body[key] !== undefined) {
+      updates.push(`${key} = ?`);
+      params.push(body[key] === null ? null : (body[key] ? 1 : 0));
+    }
+  }
+}
+
 // ── Quotations ───────────────────────────────────────────────────────────
 export async function getQuotations(req, res) {
   try {
@@ -224,12 +274,15 @@ export async function createQuotation(req, res) {
     const body = req.body;
     const id = body.id || (await generateNextSequentialId('quotations'));
 
+    const meta = extractSalesMeta(body);
     const stmt = db.prepare(`
       INSERT INTO quotations (
         id, visit_id, canvasser_id, canvasser_name, school_name,
         district, contact_person, phone, items, subtotal,
-        tax_amount, discount_amount, grand_total, status, tags, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        tax_amount, discount_amount, grand_total, status, tags, created_at,
+        address, gstin, doc_date, due_date, country_of_supply, place_of_supply,
+        extra_charges, delivery_charges, round_up, terms_and_conditions, hide_bank_details, is_inter_state
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const now = body.created_at || new Date().toISOString();
@@ -252,7 +305,19 @@ export async function createQuotation(req, res) {
       Number(body.grand_total || 0),
       body.status || 'Sent',
       JSON.stringify(body.tags || []),
-      now
+      now,
+      meta.address,
+      meta.gstin,
+      meta.doc_date,
+      meta.due_date,
+      meta.country_of_supply,
+      meta.place_of_supply,
+      meta.extra_charges,
+      meta.delivery_charges,
+      meta.round_up,
+      meta.terms_and_conditions,
+      meta.hide_bank_details,
+      meta.is_inter_state
     );
 
     // If linked to a visit, auto-update visit outcome to "Quote Given" and add audit log
@@ -304,6 +369,7 @@ export async function updateQuotation(req, res) {
     if (body.grand_total !== undefined) { updates.push('grand_total = ?'); params.push(Number(body.grand_total)); }
     if (body.status !== undefined) { updates.push('status = ?'); params.push(body.status); }
     if (body.tags !== undefined) { updates.push('tags = ?'); params.push(typeof body.tags === 'string' ? body.tags : JSON.stringify(body.tags)); }
+    appendSalesMetaUpdates(body, updates, params, true);
 
     if (updates.length > 0) {
       params.push(id);
@@ -405,14 +471,23 @@ export async function createProformaInvoice(req, res) {
     const canvasserName = body.canvasser_name || user.name || 'Sales Representative';
 
     const normalized = normalizeDueDateAndStatus(body.due_date, body.status, (body.status || '').toLowerCase() === 'paid');
+    const meta = extractSalesMeta(body);
+    const profGrandTotal = Number(body.grand_total || 0);
+    const profPaidAmount = Number(body.paid_amount || 0);
+    const profOutstanding = body.outstanding_balance !== undefined
+      ? Number(body.outstanding_balance)
+      : Math.max(0, profGrandTotal - profPaidAmount);
 
     await db.prepare(`
       INSERT INTO proforma_invoices (
         id, quotation_id, visit_id, canvasser_id, canvasser_name,
         school_name, district, contact_person, phone, items,
         subtotal, tax_amount, discount_amount, grand_total,
-        status, payment_status, due_date, tags, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        status, payment_status, due_date, tags, created_at,
+        paid_amount, outstanding_balance,
+        address, gstin, doc_date, country_of_supply, place_of_supply,
+        extra_charges, delivery_charges, round_up, terms_and_conditions, hide_bank_details, is_inter_state
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       body.quotation_id || null,
@@ -427,12 +502,25 @@ export async function createProformaInvoice(req, res) {
       Number(body.subtotal || 0),
       Number(body.tax_amount || 0),
       Number(body.discount_amount || 0),
-      Number(body.grand_total || 0),
+      profGrandTotal,
       normalized.status,
       body.payment_status || 'Unpaid',
       normalized.dueDate,
       JSON.stringify(body.tags || []),
-      now
+      now,
+      profPaidAmount,
+      profOutstanding,
+      meta.address,
+      meta.gstin,
+      meta.doc_date,
+      meta.country_of_supply,
+      meta.place_of_supply,
+      meta.extra_charges,
+      meta.delivery_charges,
+      meta.round_up,
+      meta.terms_and_conditions,
+      meta.hide_bank_details,
+      meta.is_inter_state
     );
 
     const created = await db.prepare('SELECT * FROM proforma_invoices WHERE id = ?').get(id);
@@ -476,7 +564,21 @@ export async function updateProformaInvoice(req, res) {
     if (body.payment_status !== undefined) { updates.push('payment_status = ?'); params.push(body.payment_status); }
     else if (body.status !== undefined) { updates.push('payment_status = ?'); params.push(normalized.status); }
     if (body.due_date !== undefined) { updates.push('due_date = ?'); params.push(normalized.dueDate); }
+    if (body.paid_amount !== undefined) { updates.push('paid_amount = ?'); params.push(Number(body.paid_amount) || 0); }
+    if (body.outstanding_balance !== undefined) {
+      updates.push('outstanding_balance = ?');
+      params.push(Number(body.outstanding_balance) || 0);
+    } else if (body.paid_amount !== undefined || body.grand_total !== undefined) {
+      const pfRow = await db.prepare('SELECT grand_total, paid_amount FROM proforma_invoices WHERE id = ?').get(id);
+      if (pfRow) {
+        const gt = body.grand_total !== undefined ? Number(body.grand_total) : Number(pfRow.grand_total || 0);
+        const pa = body.paid_amount !== undefined ? Number(body.paid_amount) : Number(pfRow.paid_amount || 0);
+        updates.push('outstanding_balance = ?');
+        params.push(Math.max(0, gt - pa));
+      }
+    }
     if (body.tags !== undefined) { updates.push('tags = ?'); params.push(typeof body.tags === 'string' ? body.tags : JSON.stringify(body.tags)); }
+    appendSalesMetaUpdates(body, updates, params, false);
 
     if (updates.length > 0) {
       params.push(id);
@@ -553,14 +655,17 @@ export async function createInvoice(req, res) {
 
     const canvasserId = (body.canvasser_id !== undefined && body.canvasser_id !== null && body.canvasser_id !== '') ? Number(body.canvasser_id) : user.id;
     const canvasserName = body.canvasser_name || user.name || 'Sales Representative';
+    const meta = extractSalesMeta(body);
 
     await db.prepare(`
       INSERT INTO invoices (
         id, quotation_id, proforma_id, visit_id, canvasser_id, canvasser_name,
         school_name, district, contact_person, phone, items,
         subtotal, tax_amount, discount_amount, grand_total,
-        paid_amount, outstanding_balance, payment_status, due_date, tags, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        paid_amount, outstanding_balance, payment_status, due_date, tags, created_at,
+        address, gstin, doc_date, country_of_supply, place_of_supply,
+        extra_charges, delivery_charges, round_up, terms_and_conditions, hide_bank_details, is_inter_state
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       body.quotation_id || null,
@@ -582,7 +687,18 @@ export async function createInvoice(req, res) {
       paymentStatus,
       normalized.dueDate,
       JSON.stringify(body.tags || []),
-      now
+      now,
+      meta.address,
+      meta.gstin,
+      meta.doc_date,
+      meta.country_of_supply,
+      meta.place_of_supply,
+      meta.extra_charges,
+      meta.delivery_charges,
+      meta.round_up,
+      meta.terms_and_conditions,
+      meta.hide_bank_details,
+      meta.is_inter_state
     );
 
     // If linked to a visit, auto-update visit outcome to "Won"
@@ -652,6 +768,7 @@ export async function updateInvoice(req, res) {
     else if (body.status !== undefined) { updates.push('payment_status = ?'); params.push(normalized.status); }
     if (body.due_date !== undefined) { updates.push('due_date = ?'); params.push(normalized.dueDate); }
     if (body.tags !== undefined) { updates.push('tags = ?'); params.push(typeof body.tags === 'string' ? body.tags : JSON.stringify(body.tags)); }
+    appendSalesMetaUpdates(body, updates, params, false);
 
     // If grand_total or paid_amount were provided and outstanding wasn't explicitly set, calculate it
     if ((body.grand_total !== undefined || body.paid_amount !== undefined) && body.outstanding_balance === undefined) {
@@ -1761,6 +1878,11 @@ export async function createPurchase(req, res) {
       subtotal = 0,
       tax_total = 0,
       tax_name = 'GST',
+      tax_type = 'IGST',
+      country_of_supply = 'India',
+      place_of_supply = 'Tamil Nadu (33)',
+      discount_amount = 0,
+      extra_charges = 0,
       status = 'Part Paid',
       expenditure_type = 'Regular',
       petty_expenditure = 'No',
@@ -1800,8 +1922,9 @@ export async function createPurchase(req, res) {
         amount, amount_paid, due_amount, subtotal, tax_total, tax_name, status,
         expenditure_type, petty_expenditure, acceptance_status, email_status,
         reverse_charge, acknowledged, workflow_name, current_assignee, current_stage,
-        current_status, scanned_documents, tags, groups, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        current_status, scanned_documents, tags, groups, notes,
+        tax_type, country_of_supply, place_of_supply, discount_amount, extra_charges
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       newId,
       invoice_number,
@@ -1830,7 +1953,12 @@ export async function createPurchase(req, res) {
       scanned_documents,
       JSON.stringify(tags || []),
       JSON.stringify(groups || []),
-      notes
+      notes,
+      tax_type || 'IGST',
+      country_of_supply || 'India',
+      place_of_supply || 'Tamil Nadu (33)',
+      Number(discount_amount) || 0,
+      Number(extra_charges) || 0
     );
 
     const created = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(newId);
@@ -1870,6 +1998,11 @@ export async function updatePurchase(req, res) {
       subtotal,
       tax_total,
       tax_name,
+      tax_type,
+      country_of_supply,
+      place_of_supply,
+      discount_amount,
+      extra_charges,
       status,
       expenditure_type,
       petty_expenditure,
@@ -1898,6 +2031,11 @@ export async function updatePurchase(req, res) {
     if (due_date !== undefined) { fields.push('due_date = ?'); values.push(cleanDate(due_date)); }
     if (payment_date !== undefined) { fields.push('payment_date = ?'); values.push(cleanDate(payment_date)); }
     if (tax_name !== undefined) { fields.push('tax_name = ?'); values.push(tax_name); }
+    if (tax_type !== undefined) { fields.push('tax_type = ?'); values.push(tax_type); }
+    if (country_of_supply !== undefined) { fields.push('country_of_supply = ?'); values.push(country_of_supply); }
+    if (place_of_supply !== undefined) { fields.push('place_of_supply = ?'); values.push(place_of_supply); }
+    if (discount_amount !== undefined) { fields.push('discount_amount = ?'); values.push(Number(discount_amount) || 0); }
+    if (extra_charges !== undefined) { fields.push('extra_charges = ?'); values.push(Number(extra_charges) || 0); }
     if (status !== undefined) { fields.push('status = ?'); values.push(status); }
     if (expenditure_type !== undefined) { fields.push('expenditure_type = ?'); values.push(expenditure_type); }
     if (petty_expenditure !== undefined) { fields.push('petty_expenditure = ?'); values.push(petty_expenditure); }

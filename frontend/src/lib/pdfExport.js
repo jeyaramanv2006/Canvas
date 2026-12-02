@@ -1,111 +1,113 @@
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
+import pdfMake from 'pdfmake/build/pdfmake';
+import pdfFonts from 'pdfmake/build/vfs_fonts';
+import {
+  buildSalesDocumentPdfDefinition,
+  buildPurchaseBillPdfDefinition,
+  buildLetterheadPdfDefinition
+} from './documentTemplates';
 
-/**
- * Waits for all images inside a DOM element to finish loading (or fail gracefully)
- * so html2canvas captures logos and watermarks cleanly.
- */
-async function waitForImages(root) {
-  const imgs = Array.from(root.querySelectorAll('img'));
-  if (!imgs.length) return;
-  await Promise.all(
-    imgs.map((img) => {
-      if (img.complete) return Promise.resolve();
-      return new Promise((resolve) => {
-        img.onload = resolve;
-        img.onerror = resolve;
-      });
-    })
-  );
-}
+let fontsInitialized = false;
 
-/**
- * Captures a DOM element with html2canvas and writes it directly to an A4 jsPDF
- * with exact aspect-ratio scaling and multi-page support if needed.
- */
-export async function downloadElementAsPdf(target, filename = 'document.pdf') {
-  if (!target) return;
-
-  await waitForImages(target);
-
-  const renderWidth = Math.max(target.offsetWidth || 710, target.scrollWidth || 710, 710);
-
-  const canvas = await html2canvas(target, {
-    scale: 2,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: '#ffffff',
-    logging: false,
-    width: renderWidth,
-    windowWidth: renderWidth,
-    scrollX: 0,
-    scrollY: 0
-  });
-
-  const imgData = canvas.toDataURL('image/png', 1.0);
-  const pdf = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: 'a4',
-    compress: true
-  });
-
-  const pageWidth = pdf.internal.pageSize.getWidth();   // 210mm
-  const pageHeight = pdf.internal.pageSize.getHeight(); // 297mm
-  const marginX = 6;
-  const marginY = 6;
-  const printableWidth = pageWidth - marginX * 2;       // 198mm
-  const printableHeight = pageHeight - marginY * 2;     // 285mm
-
-  const imgHeight = (canvas.height * printableWidth) / canvas.width;
-
-  let heightLeft = imgHeight;
-  let position = marginY;
-
-  pdf.addImage(imgData, 'PNG', marginX, position, printableWidth, imgHeight, undefined, 'FAST');
-  heightLeft -= printableHeight;
-
-  while (heightLeft > 1) {
-    position = marginY - (imgHeight - heightLeft);
-    pdf.addPage();
-    pdf.addImage(imgData, 'PNG', marginX, position, printableWidth, imgHeight, undefined, 'FAST');
-    heightLeft -= printableHeight;
-  }
-
-  pdf.save(filename);
-}
-
-/**
- * Renders an A4 HTML string inside a clean isolated container offscreen and directly
- * downloads it as a PDF file matching the preview 1:1.
- */
-export async function downloadA4HtmlAsPdf(htmlString, filename = 'document.pdf') {
-  if (!htmlString) return;
-  const wrapper = document.createElement('div');
-  wrapper.style.position = 'fixed';
-  wrapper.style.left = '-99999px';
-  wrapper.style.top = '0';
-  wrapper.style.width = '710px';
-  wrapper.style.background = '#ffffff';
-  wrapper.style.margin = '0';
-  wrapper.style.padding = '0';
-  wrapper.style.boxSizing = 'border-box';
-  wrapper.style.zIndex = '-1';
-  wrapper.innerHTML = htmlString;
-  document.body.appendChild(wrapper);
-
-  try {
-    const el = wrapper.firstElementChild || wrapper;
-    await downloadElementAsPdf(el, filename);
-  } finally {
-    if (document.body.contains(wrapper)) {
-      document.body.removeChild(wrapper);
+function ensurePdfMakeFonts() {
+  if (fontsInitialized) return;
+  if (pdfFonts) {
+    if (typeof pdfMake.addVirtualFileSystem === 'function') {
+      pdfMake.addVirtualFileSystem(pdfFonts);
+    } else if (pdfFonts?.pdfMake?.vfs) {
+      pdfMake.vfs = pdfFonts.pdfMake.vfs;
+    } else {
+      pdfMake.vfs = pdfFonts;
     }
   }
+  pdfMake.fonts = {
+    ...(pdfMake.fonts || {}),
+    Roboto: {
+      normal: 'Roboto-Regular.ttf',
+      bold: 'Roboto-Medium.ttf',
+      italics: 'Roboto-Italic.ttf',
+      bolditalics: 'Roboto-MediumItalic.ttf'
+    }
+  };
+  fontsInitialized = true;
+}
+
+const imageDataUrlCache = new Map();
+
+/**
+ * Fetches an image URL (relative asset or CORS-enabled URL) and converts it to a
+ * base64 data URL for safe vector PDF embedding via pdfmake. Returns null on failure.
+ */
+export async function fetchImageAsDataUrl(src) {
+  if (!src || typeof src !== 'string') return null;
+  if (src.startsWith('data:image/')) return src;
+  if (imageDataUrlCache.has(src)) return imageDataUrlCache.get(src);
+
+  try {
+    const response = await fetch(src, { mode: 'cors' });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    const dataUrl = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+    if (dataUrl) imageDataUrlCache.set(src, dataUrl);
+    return dataUrl;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Prints an A4 HTML string cleanly via an isolated hidden iframe.
+ * Generates and downloads a true vector PDF from a pdfmake document definition.
+ */
+export async function downloadPdfDefinition(docDefinition, filename = 'document.pdf') {
+  if (!docDefinition) return;
+  ensurePdfMakeFonts();
+  const safeName = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
+  await pdfMake.createPdf(docDefinition).download(safeName);
+}
+
+/**
+ * Generates and downloads a vector PDF for Quotation, Proforma Invoice, or Tax Invoice.
+ */
+export async function downloadSalesDocAsPdf(doc, docType = 'quote', filename) {
+  if (!doc) return;
+  const logoDataUrl = await fetchImageAsDataUrl('/assets/logo_printing_crop.png');
+  const signatureDataUrl = doc.signature_url ? await fetchImageAsDataUrl(doc.signature_url) : null;
+  const definition = buildSalesDocumentPdfDefinition(doc, docType, { logoDataUrl, signatureDataUrl });
+  const isProforma = docType === 'proforma' || docType === 'proforma_invoice';
+  const prefix = isProforma ? 'Proforma' : docType === 'invoice' ? 'Invoice' : 'Quotation';
+  const targetName = filename || `${prefix}_${doc.id || doc.doc_number || 'Document'}.pdf`;
+  await downloadPdfDefinition(definition, targetName);
+}
+
+/**
+ * Generates and downloads a vector PDF for a Purchase Bill.
+ */
+export async function downloadPurchaseBillAsPdf(bill, vendorsList = [], filename) {
+  if (!bill) return;
+  const logoDataUrl = await fetchImageAsDataUrl('/assets/logo_printing_crop.png');
+  const definition = buildPurchaseBillPdfDefinition(bill, vendorsList, { logoDataUrl });
+  const targetName = filename || `Purchase_${bill.invoiceNumber || bill.id || 'Bill'}.pdf`;
+  await downloadPdfDefinition(definition, targetName);
+}
+
+/**
+ * Generates and downloads a vector PDF for an Official Letterhead.
+ */
+export async function downloadLetterheadAsPdf(form, formattedDate, filename) {
+  if (!form) return;
+  const logoDataUrl = await fetchImageAsDataUrl('/assets/murugan_logo.png');
+  const definition = buildLetterheadPdfDefinition(form, formattedDate, { logoDataUrl });
+  const safeRef = (form.ref_no || 'Letterhead').replace(/[^a-zA-Z0-9-_]/g, '_');
+  await downloadPdfDefinition(definition, filename || `${safeRef}.pdf`);
+}
+
+/**
+ * Prints an A4 HTML string cleanly via an isolated hidden iframe with strict
+ * page-break and repeating table header rules.
  */
 export function printA4Html(htmlString, title = 'Document') {
   if (!htmlString) return;
@@ -129,8 +131,15 @@ export function printA4Html(htmlString, title = 'Document') {
         <title>${title}</title>
         <style>
           @page { size: A4 portrait; margin: 6mm; }
-          * { box-sizing: border-box !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          *, *::before, *::after {
+            box-sizing: border-box !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
           html, body { margin: 0; padding: 0; background: #ffffff; width: 100%; }
+          thead { display: table-header-group; }
+          tfoot { display: table-footer-group; }
+          tr, .no-break { break-inside: avoid; page-break-inside: avoid; }
         </style>
       </head>
       <body>${htmlString}</body>

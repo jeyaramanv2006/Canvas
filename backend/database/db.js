@@ -502,17 +502,40 @@ export async function initDB() {
 
   // Auto-migration for existing SQLite tables
   try {
+    const ensureSalesCols = (tableName, currentCols, includeDueDate = false) => {
+      if (!currentCols.includes('tags')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN tags TEXT DEFAULT '[]';`);
+      if (!currentCols.includes('address')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN address TEXT DEFAULT '';`);
+      if (!currentCols.includes('gstin')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN gstin TEXT DEFAULT '';`);
+      if (!currentCols.includes('doc_date')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN doc_date TEXT;`);
+      if (includeDueDate && !currentCols.includes('due_date')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN due_date TEXT;`);
+      if (!currentCols.includes('country_of_supply')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN country_of_supply TEXT DEFAULT 'India';`);
+      if (!currentCols.includes('place_of_supply')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN place_of_supply TEXT DEFAULT 'Tamil Nadu (33)';`);
+      if (!currentCols.includes('extra_charges')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN extra_charges REAL DEFAULT 0;`);
+      if (!currentCols.includes('delivery_charges')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN delivery_charges REAL DEFAULT 0;`);
+      if (!currentCols.includes('round_up')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN round_up REAL DEFAULT 0;`);
+      if (!currentCols.includes('terms_and_conditions')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN terms_and_conditions TEXT;`);
+      if (!currentCols.includes('hide_bank_details')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN hide_bank_details INTEGER DEFAULT 0;`);
+      if (!currentCols.includes('is_inter_state')) db.exec(`ALTER TABLE ${tableName} ADD COLUMN is_inter_state INTEGER;`);
+    };
+
     const qInfo = db.prepare("PRAGMA table_info(quotations)").all().map(c => c.name);
-    if (!qInfo.includes('tags')) db.exec("ALTER TABLE quotations ADD COLUMN tags TEXT DEFAULT '[]';");
+    ensureSalesCols('quotations', qInfo, true);
 
     const profInfo = db.prepare("PRAGMA table_info(proforma_invoices)").all().map(c => c.name);
-    if (!profInfo.includes('tags')) db.exec("ALTER TABLE proforma_invoices ADD COLUMN tags TEXT DEFAULT '[]';");
+    ensureSalesCols('proforma_invoices', profInfo, false);
     if (!profInfo.includes('paid_amount')) db.exec("ALTER TABLE proforma_invoices ADD COLUMN paid_amount REAL DEFAULT 0;");
     if (!profInfo.includes('outstanding_balance')) db.exec("ALTER TABLE proforma_invoices ADD COLUMN outstanding_balance REAL;");
 
     const invInfo = db.prepare("PRAGMA table_info(invoices)").all().map(c => c.name);
-    if (!invInfo.includes('tags')) db.exec("ALTER TABLE invoices ADD COLUMN tags TEXT DEFAULT '[]';");
+    ensureSalesCols('invoices', invInfo, false);
     if (!invInfo.includes('proforma_id')) db.exec("ALTER TABLE invoices ADD COLUMN proforma_id TEXT;");
+
+    const pbInfo = db.prepare("PRAGMA table_info(purchase_bills)").all().map(c => c.name);
+    if (!pbInfo.includes('tax_type')) db.exec("ALTER TABLE purchase_bills ADD COLUMN tax_type TEXT DEFAULT 'IGST';");
+    if (!pbInfo.includes('country_of_supply')) db.exec("ALTER TABLE purchase_bills ADD COLUMN country_of_supply TEXT DEFAULT 'India';");
+    if (!pbInfo.includes('place_of_supply')) db.exec("ALTER TABLE purchase_bills ADD COLUMN place_of_supply TEXT DEFAULT 'Tamil Nadu (33)';");
+    if (!pbInfo.includes('discount_amount')) db.exec("ALTER TABLE purchase_bills ADD COLUMN discount_amount REAL DEFAULT 0;");
+    if (!pbInfo.includes('extra_charges')) db.exec("ALTER TABLE purchase_bills ADD COLUMN extra_charges REAL DEFAULT 0;");
 
     const payInfo = db.prepare("PRAGMA table_info(payments)").all().map(c => c.name);
     if (!payInfo.includes('notes')) db.exec("ALTER TABLE payments ADD COLUMN notes TEXT;");

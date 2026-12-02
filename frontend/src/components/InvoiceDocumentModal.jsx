@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import { cn, formatAppDate } from '../lib/utils';
-import { downloadA4HtmlAsPdf, printA4Html } from '../lib/pdfExport';
+import { downloadSalesDocAsPdf, printA4Html } from '../lib/pdfExport';
 import { buildSalesDocumentA4Html } from '../lib/documentTemplates';
 import { searchMasterSchoolsLocal } from '../data/masterSchools';
 import AestheticSelect from './AestheticSelect';
@@ -75,11 +75,12 @@ function numberToWordsIndian(num) {
 }
 
 const DEFAULT_TERMS_TEXT = [
-  '01 Delivery charges are additional and will be charged as per distance and logistics.',
-  '02 50% of the document value must be paid in advance before dispatch of goods.',
-  '03 The remaining 50% balance is payable at the time of delivery / before unloading.',
-  '04 Goods will be dispatched only after receipt of advance payment.',
-  '05 Any delay in payment may attract delivery hold or extra logistics charges.'
+  '1. Delivery charges are additional and will be charged as per distance and logistics.',
+  '2. 50% of the invoice value must be paid in advance before dispatch of goods.',
+  '3. Goods will be dispatched only after receipt of advance payment.',
+  '4. The remaining 50% balance is payable at the time of delivery / before unloading.',
+  '5. Any delay in payment may attract delivery hold or extra charges.',
+  '6. ONCE SOLD WILL NOT BE TAKEN BACK'
 ].join('\n');
 
 export default function InvoiceDocumentModal({
@@ -125,6 +126,7 @@ export default function InvoiceDocumentModal({
   const [schoolName, setSchoolName] = useState('');
   const [address, setAddress] = useState('');
   const [district, setDistrict] = useState('');
+  const [clientGstin, setClientGstin] = useState('');
   const [contactPerson, setContactPerson] = useState('');
   const [phone, setPhone] = useState('');
   const [docDate, setDocDate] = useState('');
@@ -140,6 +142,9 @@ export default function InvoiceDocumentModal({
   const [activeItemSuggestIdx, setActiveItemSuggestIdx] = useState(null);
   const [showSizeColumn, setShowSizeColumn] = useState(false);
   const [supplyTypeOverride, setSupplyTypeOverride] = useState(null); // null = auto from district, 'intra' | 'inter'
+  const [countryOfSupply, setCountryOfSupply] = useState('India');
+  const [placeOfSupply, setPlaceOfSupply] = useState('Tamil Nadu (33)');
+  const [hideBankDetails, setHideBankDetails] = useState(false);
 
   // Canvasser Attribution (Credited on Leaderboard)
   const [canvasserId, setCanvasserId] = useState('');
@@ -202,6 +207,9 @@ export default function InvoiceDocumentModal({
     if (school.phone || school.contact_number) {
       setPhone(school.phone || school.contact_number || '');
     }
+    if (school.gstin !== undefined) {
+      setClientGstin(school.gstin || '');
+    }
     setShowSchoolDropdown(false);
   };
 
@@ -257,9 +265,18 @@ export default function InvoiceDocumentModal({
         setSchoolName(data.school_name || '');
         setAddress(data.address || data.area || '');
         setDistrict(data.district || 'Tamil Nadu, India');
+        setClientGstin(data.gstin || '');
+        setCountryOfSupply(data.country_of_supply || 'India');
+        setPlaceOfSupply(data.place_of_supply || 'Tamil Nadu (33)');
+        setHideBankDetails(Boolean(data.hide_bank_details));
+        setSupplyTypeOverride(
+          data.is_inter_state !== undefined && data.is_inter_state !== null
+            ? (Boolean(Number(data.is_inter_state)) ? 'inter' : 'intra')
+            : null
+        );
         setContactPerson(data.contact_person || '');
         setPhone(data.phone || '');
-        setDocDate(formatForDateInput(data.date || data.invoice_date || data.quotation_date || data.created_at || new Date()));
+        setDocDate(formatForDateInput(data.doc_date || data.date || data.invoice_date || data.quotation_date || data.created_at || new Date()));
         
         const rawDueDate = data.due_date || data.valid_until;
         const parsedDueDate = formatForDateInput(rawDueDate || new Date(Date.now() + 86400000 * 15));
@@ -345,6 +362,11 @@ export default function InvoiceDocumentModal({
         setSchoolName('');
         setAddress('');
         setDistrict('Tamil Nadu, India');
+        setClientGstin('');
+        setCountryOfSupply('India');
+        setPlaceOfSupply('Tamil Nadu (33)');
+        setHideBankDetails(false);
+        setSupplyTypeOverride(null);
         setContactPerson('');
         setPhone('');
         setDocDate(formatForDateInput(new Date()));
@@ -566,14 +588,18 @@ export default function InvoiceDocumentModal({
         school_name: schoolName,
         address: address,
         district: district,
+        gstin: clientGstin,
         contact_person: contactPerson,
         phone: phone,
         date: docDate,
+        doc_date: docDate,
         created_at: data?.created_at || new Date().toISOString(),
         [isQuoteType ? 'valid_until' : 'due_date']: dueDate,
         due_date: dueDate,
-        country_of_supply: "India",
-        place_of_supply: isInterState ? (district || "Inter-State") : "Tamil Nadu (33)",
+        country_of_supply: countryOfSupply || "India",
+        place_of_supply: placeOfSupply || (isInterState ? (district || "Inter-State") : "Tamil Nadu (33)"),
+        is_inter_state: isInterState ? 1 : 0,
+        hide_bank_details: hideBankDetails ? 1 : 0,
         items: calculatedItems.map(it => useGroups ? it : { ...it, group_name: '' }),
         subtotal: subtotal,
         taxable_amount: taxableAmount,
@@ -592,7 +618,7 @@ export default function InvoiceDocumentModal({
         status: finalStatus,
         tags: docTags,
         terms_and_conditions: termsAndConditions,
-        ...(isInvoiceType ? {
+        ...((isInvoiceType || isProformaType) ? {
           payment_status: docPaymentStatus,
           paid_amount: Number(docPaidAmount) || 0,
           outstanding_balance: Math.max(0, grandTotal - (Number(docPaidAmount) || 0))
@@ -638,6 +664,7 @@ export default function InvoiceDocumentModal({
     school_name: schoolName,
     address,
     district,
+    gstin: clientGstin,
     contact_person: contactPerson,
     phone,
     doc_date: docDate,
@@ -652,17 +679,21 @@ export default function InvoiceDocumentModal({
     igst_amount: totalIgst,
     is_inter_state: isInterState,
     grand_total: grandTotal,
+    paid_amount: Number(docPaidAmount) || 0,
+    outstanding_balance: Math.max(0, grandTotal - (Number(docPaidAmount) || 0)),
     terms_and_conditions: termsAndConditions,
     status: docStatus,
+    payment_status: docPaymentStatus,
     use_groups: useGroups,
-    place_of_supply: district || 'Tamil Nadu (33)'
+    hide_bank_details: hideBankDetails,
+    country_of_supply: countryOfSupply || 'India',
+    place_of_supply: placeOfSupply || (isInterState ? (district || 'Inter-State') : 'Tamil Nadu (33)')
   });
 
   const handleDownloadPdf = async () => {
     const typeKey = isQuoteType ? 'quote' : isProformaType ? 'proforma' : 'invoice';
     const prefix = isQuoteType ? 'Quotation' : isProformaType ? 'Proforma' : 'Invoice';
-    const html = buildSalesDocumentA4Html(buildPreviewSnapshot(), typeKey);
-    await downloadA4HtmlAsPdf(html, `${prefix}_${docNumber || 'Draft'}.pdf`);
+    await downloadSalesDocAsPdf(buildPreviewSnapshot(), typeKey, `${prefix}_${docNumber || 'Draft'}.pdf`);
   };
 
   // High-Fidelity Isolated Print
@@ -939,8 +970,8 @@ export default function InvoiceDocumentModal({
                   </div>
                 </div>
 
-                {/* If Tax Invoice: Second Row for Payment Status & Paid Amount */}
-                {isInvoiceType && (
+                {/* If Tax Invoice or Proforma: Second Row for Payment Status & Paid Amount */}
+                {(isInvoiceType || isProformaType) && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10">
                     <div>
                       <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
@@ -1017,11 +1048,11 @@ export default function InvoiceDocumentModal({
                         <div className="pt-1 space-y-1 text-[11px]">
                           <div className="flex items-center gap-2">
                             <span className="text-gray-500 w-12 font-medium">GSTIN:</span>
-                            <span className="font-mono font-bold text-gray-200">33KRQPS8169P1ZE</span>
+                            <span className="font-mono font-bold text-gray-200">33KRQPS6169P1ZE</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-gray-500 w-12 font-medium">PAN:</span>
-                            <span className="font-mono font-bold text-gray-200">KRQPS8169P</span>
+                            <span className="font-mono font-bold text-gray-200">KRQPS6169P</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="text-gray-500 w-12 font-medium">Phone:</span>
@@ -1031,8 +1062,25 @@ export default function InvoiceDocumentModal({
                       </div>
                     </div>
 
-                    <div className="pt-3 mt-4 border-t border-white/10 flex items-center justify-end text-[10px] text-gray-400">
-                      <span className="font-mono text-gray-500">State Code: 33 (TN)</span>
+                    <div className="pt-3 mt-4 border-t border-white/10 grid grid-cols-2 gap-2 text-[10px]">
+                      <div>
+                        <label className="block text-[9px] font-bold uppercase text-gray-500 mb-0.5">Country of Supply</label>
+                        <input
+                          type="text"
+                          value={countryOfSupply}
+                          onChange={(e) => setCountryOfSupply(e.target.value)}
+                          className="w-full px-2 py-1 bg-black/40 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[9px] font-bold uppercase text-gray-500 mb-0.5">Place of Supply</label>
+                        <input
+                          type="text"
+                          value={placeOfSupply}
+                          onChange={(e) => setPlaceOfSupply(e.target.value)}
+                          className="w-full px-2 py-1 bg-black/40 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -1114,7 +1162,7 @@ export default function InvoiceDocumentModal({
                         </div>
                       </div>
 
-                      <div className="text-xs">
+                      <div className="text-xs space-y-2">
                         <input
                           type="text"
                           value={address}
@@ -1122,6 +1170,22 @@ export default function InvoiceDocumentModal({
                           placeholder="Street / Area Address"
                           className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
                         />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={district}
+                            onChange={(e) => setDistrict(e.target.value)}
+                            placeholder="District / State"
+                            className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] focus:outline-none focus:border-amber-400"
+                          />
+                          <input
+                            type="text"
+                            value={clientGstin}
+                            onChange={(e) => setClientGstin(e.target.value.toUpperCase())}
+                            placeholder="Client GSTIN (Optional)"
+                            className="w-full px-2.5 py-1.5 bg-black/50 border border-white/10 rounded-lg text-white text-[11px] font-mono focus:outline-none focus:border-amber-400"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -1574,7 +1638,18 @@ export default function InvoiceDocumentModal({
                         <Building2 className="w-3.5 h-3.5 text-blue-400" />
                         <span>Show Bank Account Details (NEFT / IMPS)</span>
                       </span>
-                      <span className="text-[10px] text-emerald-400 font-bold">Active Primary</span>
+                      <button
+                        type="button"
+                        onClick={() => setHideBankDetails(prev => !prev)}
+                        className={cn(
+                          "text-[10px] font-bold px-2.5 py-0.5 rounded-full border transition cursor-pointer",
+                          hideBankDetails
+                            ? "bg-white/5 text-gray-400 border-white/10"
+                            : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                        )}
+                      >
+                        {hideBankDetails ? 'Hidden on PDF' : 'Shown on PDF'}
+                      </button>
                     </div>
                     <div className="text-xs space-y-1 text-gray-300">
                       <div className="font-bold text-white">MURUGAN ENTERPRISES</div>
@@ -1742,12 +1817,12 @@ export default function InvoiceDocumentModal({
               MODE 2: EXACT PRINTABLE A4 COMMERCIAL OUTPUT
              ════════════════════════════════════════════════════════════════════ */}
           {previewTab && (
-            <div className="w-full overflow-x-auto py-2">
+            <div className="w-full overflow-auto py-3 px-2 flex justify-center">
               <div
                 ref={printRef}
                 id="printable-invoice"
-                className="bg-white shadow-2xl rounded-lg overflow-hidden mx-auto"
-                style={{ width: '710px', maxWidth: '100%' }}
+                className="bg-white shadow-2xl rounded-lg mx-auto shrink-0"
+                style={{ width: '794px', minHeight: '1123px' }}
                 dangerouslySetInnerHTML={{
                   __html: buildSalesDocumentA4Html(
                     buildPreviewSnapshot(),
