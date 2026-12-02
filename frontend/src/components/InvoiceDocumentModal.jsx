@@ -1396,7 +1396,7 @@ export default function InvoiceDocumentModal({
                             ? inventorySuggestions.filter(inv => {
                                 const q = (item.name || '').toLowerCase().trim();
                                 return !q || (inv.name || '').toLowerCase().includes(q) || (inv.sku || '').toLowerCase().includes(q);
-                              }).slice(0, 6)
+                              })
                             : [];
 
                           return (
@@ -1420,36 +1420,59 @@ export default function InvoiceDocumentModal({
                                     placeholder="Type item or pick from inventory..."
                                   />
                                   {matchingInv.length > 0 && (
-                                    <div className="absolute left-7 right-0 top-full mt-1 z-50 bg-[#0c0d15]/90 backdrop-blur-2xl border border-amber-400/40 rounded-xl shadow-2xl max-h-48 overflow-y-auto divide-y divide-white/5">
-                                      {matchingInv.map(inv => (
-                                        <button
-                                          key={inv.id}
-                                          type="button"
-                                          onMouseDown={(e) => {
-                                            e.preventDefault();
-                                            setItems(prev => {
-                                              const updated = [...prev];
-                                              updated[idx] = {
-                                                ...updated[idx],
-                                                name: inv.name,
-                                                inventory_id: inv.id,
-                                                hsn: inv.hsn || '',
-                                                unit: inv.unit || 'pcs',
-                                                gst_rate: Number(inv.gst_rate ?? 5),
-                                                unit_rate: inv.sale_price ? String(inv.sale_price) : (inv.purchase_price ? String(inv.purchase_price) : '')
-                                              };
-                                              return updated;
-                                            });
-                                            setActiveItemSuggestIdx(null);
-                                          }}
-                                          className="w-full text-left px-2.5 py-1.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 text-xs cursor-pointer"
-                                        >
-                                          <span className="font-bold text-white truncate">{inv.name}</span>
-                                          <span className="text-[10px] font-mono text-amber-300 shrink-0">
-                                            Stock: {inv.current_stock ?? 0} {inv.unit} · ₹{inv.sale_price || 0}
-                                          </span>
-                                        </button>
-                                      ))}
+                                    <div className="absolute left-7 right-0 top-full mt-1.5 z-[120] bg-black/75 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] max-h-[245px] overflow-y-auto custom-scrollbar divide-y divide-white/[0.06] ui-popover-enter">
+                                      {matchingInv.map(inv => {
+                                        const stockQty = Number(inv.current_stock ?? 0);
+                                        const rateVal = Number(inv.sale_price || inv.purchase_price || 0);
+                                        return (
+                                          <button
+                                            key={inv.id}
+                                            type="button"
+                                            onMouseDown={(e) => {
+                                              e.preventDefault();
+                                              setItems(prev => {
+                                                const updated = [...prev];
+                                                updated[idx] = {
+                                                  ...updated[idx],
+                                                  name: inv.name,
+                                                  inventory_id: inv.id,
+                                                  hsn: inv.hsn || '',
+                                                  unit: inv.unit || 'pcs',
+                                                  gst_rate: Number(inv.gst_rate ?? 5),
+                                                  unit_rate: inv.sale_price ? String(inv.sale_price) : (inv.purchase_price ? String(inv.purchase_price) : '')
+                                                };
+                                                return updated;
+                                              });
+                                              setActiveItemSuggestIdx(null);
+                                            }}
+                                            className="w-full text-left px-3.5 py-2.5 hover:bg-white/[0.08] transition-colors flex items-center justify-between gap-3 text-xs cursor-pointer"
+                                          >
+                                            <div className="min-w-0 flex-1">
+                                              <div className="font-bold text-white truncate">{inv.name}</div>
+                                              {(inv.category || inv.hsn) && (
+                                                <div className="text-[10px] text-gray-400 truncate mt-0.5">
+                                                  {[inv.category, inv.hsn ? `HSN: ${inv.hsn}` : ''].filter(Boolean).join(' · ')}
+                                                </div>
+                                              )}
+                                            </div>
+                                            <div className="flex items-center gap-1.5 shrink-0 font-mono">
+                                              <span className={cn(
+                                                "px-2 py-0.5 rounded-md text-[10px] font-semibold border",
+                                                stockQty <= 0
+                                                  ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                                                  : stockQty <= Number(inv.reorder_level || 10)
+                                                    ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                                    : "bg-sky-400/15 text-sky-300 border-sky-400/30"
+                                              )}>
+                                                Stock: {stockQty} {inv.unit || 'pcs'}
+                                              </span>
+                                              <span className="px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/30 text-[10px] font-bold text-amber-300">
+                                                ₹{rateVal.toLocaleString('en-IN')}
+                                              </span>
+                                            </div>
+                                          </button>
+                                        );
+                                      })}
                                     </div>
                                   )}
                                 </div>

@@ -1419,6 +1419,16 @@ export const mockApi = {
   async getInventoryMovements(id) {
     return (await api.get(`/inventory/${encodeURIComponent(id)}/movements`)) || [];
   },
+  async getAllInventoryMovements() {
+    return (await api.get('/inventory/movements')) || [];
+  },
+  async sendEmail(payload) {
+    return await api.post('/financials/send-email', payload);
+  },
+  async getFinancialAuditLogs(entityType = '') {
+    const qs = entityType && entityType !== 'all' ? `?entity_type=${encodeURIComponent(entityType)}` : '';
+    return (await api.get(`/financials/audit-logs${qs}`)) || [];
+  },
   async addInventoryItem(data) {
     return await api.post('/inventory', data);
   },

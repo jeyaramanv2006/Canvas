@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FileText, Plus, Download, Save, Trash2, Search,
-  Edit3, CheckCircle2, Copy, ArrowUpDown, ChevronDown, ChevronUp
+  Edit3, CheckCircle2, Copy, ArrowUpDown, ChevronDown, ChevronUp, History, X
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import AestheticDatePicker from './AestheticDatePicker';
@@ -23,6 +24,9 @@ export default function LetterheadModule({ currentUser }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState('');
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
 
   // Archive search & sort
   const [searchQuery, setSearchQuery] = useState('');
@@ -186,6 +190,19 @@ export default function LetterheadModule({ currentUser }) {
     }
   };
 
+  const handleOpenAudit = async () => {
+    setAuditOpen(true);
+    setAuditLoading(true);
+    try {
+      const rows = await mockApi.getFinancialAuditLogs('letterhead');
+      setAuditLogs(Array.isArray(rows) ? rows : []);
+    } catch {
+      setAuditLogs([]);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
   const handleDownloadPDF = async () => {
     const safeRef = (form.ref_no || 'Letterhead').replace(/[^a-zA-Z0-9-_]/g, '_');
     await downloadLetterheadAsPdf(form, formattedDate, `${safeRef}.pdf`);
@@ -238,6 +255,15 @@ export default function LetterheadModule({ currentUser }) {
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? 'Saving...' : (editingId ? 'Update Letterhead' : 'Save Letterhead')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenAudit}
+            className="px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Audit</span>
           </button>
 
           <button
@@ -637,6 +663,82 @@ export default function LetterheadModule({ currentUser }) {
         onConfirm={confirmDelete}
         onCancel={() => setDeletingTarget(null)}
       />
+
+      {auditOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 ui-backdrop-enter"
+          onClick={() => setAuditOpen(false)}
+        >
+          <div
+            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl ui-modal-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black">
+                  <History className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-white">Letterhead Audit Trail</h3>
+                  <p className="text-xs text-gray-400">Tracks who created, edited, or deleted letterheads and when</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAuditOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto rounded-2xl border border-white/10 mt-4 custom-scrollbar">
+              {auditLoading ? (
+                <div className="py-12 text-center text-xs text-gray-400">Loading audit logs...</div>
+              ) : auditLogs.length === 0 ? (
+                <div className="py-12 text-center text-xs text-gray-400">No letterhead audit events recorded yet.</div>
+              ) : (
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="sticky top-0 bg-[#141622] border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-400">
+                    <tr>
+                      <th className="py-2.5 px-3">When</th>
+                      <th className="py-2.5 px-3">Who</th>
+                      <th className="py-2.5 px-3">Action</th>
+                      <th className="py-2.5 px-3">Letterhead</th>
+                      <th className="py-2.5 px-3">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {auditLogs.map(log => (
+                      <tr key={log.id} className="hover:bg-white/[0.02]">
+                        <td className="py-2.5 px-3 font-mono text-gray-300 whitespace-nowrap">
+                          {log.created_at ? new Date(log.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <div className="font-semibold text-white">{log.actor_name || 'System'}</div>
+                          {log.actor_role && <div className="text-[9px] uppercase text-gray-500">{log.actor_role}</div>}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className={cn(
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                            log.action === 'CREATE' ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+                            log.action === 'DELETE' ? "bg-rose-500/15 text-rose-300 border-rose-500/30" :
+                            "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                          )}>
+                            {log.action}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 font-mono text-amber-300 whitespace-nowrap">{log.entity_id}</td>
+                        <td className="py-2.5 px-3 text-gray-300">{log.summary}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {toast && (
         <div className="fixed bottom-6 right-6 z-[99999] bg-[#0c0d15] border border-amber-400/60 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2">

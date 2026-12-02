@@ -418,6 +418,18 @@ export async function initPgDB() {
       movement_date VARCHAR(50),
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS financial_audit_logs (
+      id VARCHAR(100) PRIMARY KEY,
+      entity_type VARCHAR(50) NOT NULL,
+      entity_id VARCHAR(100) NOT NULL,
+      action VARCHAR(50) NOT NULL,
+      summary TEXT DEFAULT '',
+      actor_id INTEGER,
+      actor_name VARCHAR(255) DEFAULT 'System',
+      actor_role VARCHAR(100) DEFAULT '',
+      created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   try {
@@ -569,7 +581,9 @@ async function seedPgData(p) {
       "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS country_of_supply VARCHAR(100) DEFAULT 'India'",
       "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS place_of_supply VARCHAR(255) DEFAULT 'Tamil Nadu (33)'",
       "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS discount_amount NUMERIC(15, 2) DEFAULT 0",
-      "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS extra_charges NUMERIC(15, 2) DEFAULT 0"
+      "ALTER TABLE purchase_bills ADD COLUMN IF NOT EXISTS extra_charges NUMERIC(15, 2) DEFAULT 0",
+      "ALTER TABLE inventory_movements ADD COLUMN IF NOT EXISTS actor_name VARCHAR(255) DEFAULT 'System'",
+      "ALTER TABLE inventory_movements ADD COLUMN IF NOT EXISTS actor_role VARCHAR(100) DEFAULT ''"
     ];
     for (const sql of pgDiscoveryCols) {
       await p.query(sql);

@@ -29,6 +29,13 @@ export default function InventoryPanel({
   const [auditDirectionFilter, setAuditDirectionFilter] = useState('ALL');
   const [auditSortBy, setAuditSortBy] = useState('newest');
 
+  const [globalAuditOpen, setGlobalAuditOpen] = useState(false);
+  const [globalAuditMovements, setGlobalAuditMovements] = useState([]);
+  const [globalAuditLoading, setGlobalAuditLoading] = useState(false);
+  const [globalAuditSearch, setGlobalAuditSearch] = useState('');
+  const [globalAuditDir, setGlobalAuditDir] = useState('ALL');
+  const [globalAuditSource, setGlobalAuditSource] = useState('ALL');
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [deletingItem, setDeletingItem] = useState(null);
@@ -93,6 +100,39 @@ export default function InventoryPanel({
       setAuditLoading(false);
     }
   };
+
+  const handleOpenGlobalAudit = async () => {
+    setGlobalAuditOpen(true);
+    setGlobalAuditDir('ALL');
+    setGlobalAuditSource('ALL');
+    setGlobalAuditSearch('');
+    setGlobalAuditLoading(true);
+    try {
+      const rows = await mockApi.getAllInventoryMovements();
+      setGlobalAuditMovements(Array.isArray(rows) ? rows : []);
+    } catch {
+      setGlobalAuditMovements([]);
+    } finally {
+      setGlobalAuditLoading(false);
+    }
+  };
+
+  const filteredGlobalAudit = useMemo(() => {
+    const q = globalAuditSearch.toLowerCase().trim();
+    return globalAuditMovements.filter(m => {
+      if (globalAuditDir !== 'ALL' && m.direction !== globalAuditDir) return false;
+      if (globalAuditSource === 'INVOICE' && m.source_type !== 'INVOICE') return false;
+      if (globalAuditSource === 'PURCHASE' && m.source_type !== 'PURCHASE') return false;
+      if (globalAuditSource === 'MANUAL' && ['INVOICE', 'PURCHASE'].includes(m.source_type)) return false;
+      if (!q) return true;
+      return (
+        (m.item_name || '').toLowerCase().includes(q) ||
+        (m.actor_name || '').toLowerCase().includes(q) ||
+        (m.reference_id || '').toLowerCase().includes(q) ||
+        (m.party_name || '').toLowerCase().includes(q)
+      );
+    });
+  }, [globalAuditMovements, globalAuditDir, globalAuditSource, globalAuditSearch]);
 
   const filteredAuditMovements = useMemo(() => {
     const list = auditMovements.filter(m =>
@@ -357,6 +397,15 @@ export default function InventoryPanel({
             >
               {showActionsColumn ? <EyeOff className="w-3.5 h-3.5 text-amber-400" /> : <Eye className="w-3.5 h-3.5 text-gray-400" />}
               <span>Actions Bar: {showActionsColumn ? 'Visible' : 'Hidden'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenGlobalAudit}
+              className="px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>Audit</span>
             </button>
 
             <button
@@ -783,6 +832,7 @@ export default function InventoryPanel({
                   <thead className="sticky top-0 bg-[#141622] border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-400">
                     <tr>
                       <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3">Who</th>
                       <th className="py-2.5 px-3">Direction</th>
                       <th className="py-2.5 px-3">Source &amp; Ref</th>
                       <th className="py-2.5 px-3">From / To Party</th>
@@ -796,7 +846,12 @@ export default function InventoryPanel({
                       return (
                         <tr key={m.id} className="hover:bg-white/[0.02]">
                           <td className="py-2.5 px-3 font-mono text-gray-300 whitespace-nowrap">
-                            {m.movement_date || (m.created_at ? m.created_at.slice(0, 10) : '-')}
+                            <div>{m.movement_date || (m.created_at ? m.created_at.slice(0, 10) : '-')}</div>
+                            {m.created_at && <div className="text-[9px] text-gray-500">{new Date(m.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>}
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="font-semibold text-white">{m.actor_name || 'System'}</div>
+                            {m.actor_role && <div className="text-[9px] uppercase text-gray-500">{m.actor_role}</div>}
                           </td>
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <span className={cn(
@@ -825,6 +880,167 @@ export default function InventoryPanel({
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
                             {Number(m.balance_after || 0)} {auditItem.unit}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Global Stock Audit Modal (All Movements: Invoices, Bills, Manual) */}
+      {globalAuditOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 ui-backdrop-enter"
+          onClick={() => setGlobalAuditOpen(false)}
+        >
+          <div
+            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl ui-modal-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black font-extrabold">
+                  <History className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-white tracking-tight">Stock Audit Trail</h3>
+                  <p className="text-xs text-gray-400">
+                    Tracks who changed stock and when · Tax Invoices (OUT), Purchase Bills (IN) &amp; Manual Adjustments
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGlobalAuditOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'ALL', label: 'All' },
+                  { id: 'IN', label: 'Stock IN' },
+                  { id: 'OUT', label: 'Stock OUT' }
+                ].map(t => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setGlobalAuditDir(t.id)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer",
+                      globalAuditDir === t.id
+                        ? "bg-amber-400/20 text-amber-300 border-amber-400/40"
+                        : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+                <div className="h-4 w-px bg-white/10 mx-1" />
+                {[
+                  { id: 'ALL', label: 'All Sources' },
+                  { id: 'INVOICE', label: 'Tax Invoices' },
+                  { id: 'PURCHASE', label: 'Purchase Bills' },
+                  { id: 'MANUAL', label: 'Manual' }
+                ].map(s => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setGlobalAuditSource(s.id)}
+                    className={cn(
+                      "px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer",
+                      globalAuditSource === s.id
+                        ? "bg-sky-500/20 text-sky-300 border-sky-400/40"
+                        : "bg-white/5 text-gray-400 border-white/10 hover:text-white"
+                    )}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-56">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search item, user, ref..."
+                  value={globalAuditSearch}
+                  onChange={(e) => setGlobalAuditSearch(e.target.value)}
+                  className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/50"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto rounded-2xl border border-white/10 custom-scrollbar">
+              {globalAuditLoading ? (
+                <div className="py-12 text-center text-xs text-gray-400">Loading full stock audit trail...</div>
+              ) : filteredGlobalAudit.length === 0 ? (
+                <div className="py-12 text-center text-xs text-gray-400">
+                  No matching stock audit records found. Only Tax Invoices, Purchase Bills, and manual stock edits affect inventory.
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="sticky top-0 bg-[#141622] border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-400">
+                    <tr>
+                      <th className="py-2.5 px-3">When</th>
+                      <th className="py-2.5 px-3">Item</th>
+                      <th className="py-2.5 px-3">Who</th>
+                      <th className="py-2.5 px-3">Direction</th>
+                      <th className="py-2.5 px-3">Source &amp; Ref</th>
+                      <th className="py-2.5 px-3">Party / Notes</th>
+                      <th className="py-2.5 px-3 text-right">Qty</th>
+                      <th className="py-2.5 px-3 text-right">Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.05]">
+                    {filteredGlobalAudit.map(m => {
+                      const isIn = m.direction === 'IN';
+                      return (
+                        <tr key={m.id} className="hover:bg-white/[0.02]">
+                          <td className="py-2.5 px-3 font-mono text-gray-300 whitespace-nowrap">
+                            <div>{m.movement_date || (m.created_at ? m.created_at.slice(0, 10) : '-')}</div>
+                            {m.created_at && <div className="text-[9px] text-gray-500">{new Date(m.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>}
+                          </td>
+                          <td className="py-2.5 px-3 font-bold text-white">{m.item_name}</td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="font-semibold text-gray-200">{m.actor_name || 'System'}</div>
+                            {m.actor_role && <div className="text-[9px] uppercase text-gray-500">{m.actor_role}</div>}
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span className={cn(
+                              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                              isIn
+                                ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                            )}>
+                              {isIn ? <ArrowDownLeft className="w-3 h-3" /> : <ArrowUpRight className="w-3 h-3" />}
+                              {isIn ? 'IN' : 'OUT'}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-bold text-white">{m.source_type}</div>
+                            {m.reference_id && <div className="text-[10px] font-mono text-amber-300">{m.reference_id}</div>}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="font-semibold text-gray-200">{m.party_name || '-'}</div>
+                            {m.notes && <div className="text-[10px] text-gray-500">{m.notes}</div>}
+                          </td>
+                          <td className={cn(
+                            "py-2.5 px-3 text-right font-mono font-bold whitespace-nowrap",
+                            isIn ? "text-emerald-400" : "text-rose-400"
+                          )}>
+                            {isIn ? '+' : '-'}{Number(m.quantity || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-white whitespace-nowrap">
+                            {Number(m.balance_after || 0)}
                           </td>
                         </tr>
                       );

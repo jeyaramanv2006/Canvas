@@ -162,10 +162,17 @@ app.delete(['/api/financials/regular-expenses/:id', '/api/regular-expenses/:id']
 
 // Inventory Items (Virtual Digital Stock Ledger)
 app.get(['/api/financials/inventory', '/api/inventory'], authenticateToken, financialsController.getInventoryItems);
+app.get(['/api/financials/inventory/movements', '/api/inventory/movements'], authenticateToken, financialsController.getAllInventoryMovements);
 app.get(['/api/financials/inventory/:id/movements', '/api/inventory/:id/movements'], authenticateToken, financialsController.getInventoryMovements);
 app.post(['/api/financials/inventory', '/api/inventory'], authenticateToken, financialsController.createInventoryItem);
 app.put(['/api/financials/inventory/:id', '/api/inventory/:id'], authenticateToken, financialsController.updateInventoryItem);
 app.delete(['/api/financials/inventory/:id', '/api/inventory/:id'], authenticateToken, financialsController.deleteInventoryItem);
+
+// Direct SMTP Email Sending
+app.post(['/api/financials/send-email', '/api/send-email'], authenticateToken, financialsController.sendDocumentEmail);
+
+// Financial Audit Logs
+app.get(['/api/financials/audit-logs', '/api/audit-logs'], authenticateToken, financialsController.getFinancialAuditLogs);
 
 // Official Letterheads
 app.get('/api/letterheads', authenticateToken, financialsController.getLetterheads);

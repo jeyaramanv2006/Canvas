@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import { db } from '../database/db.js';
 
 // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
@@ -9,6 +10,143 @@ function extractDocumentId(req) {
     return decodeURIComponent(rawId);
   } catch (e) {
     return rawId;
+  }
+}
+
+async function logFinancialAudit({ entityType, entityId, action, summary = '', user = null, createdAt = null }) {
+  try {
+    const id = `AUD-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    if (createdAt) {
+      await db.prepare(`
+        INSERT INTO financial_audit_logs (
+          id, entity_type, entity_id, action, summary, actor_id, actor_name, actor_role, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        String(entityType || ''),
+        String(entityId || ''),
+        String(action || ''),
+        String(summary || ''),
+        user?.id ? Number(user.id) : null,
+        user?.name || 'System',
+        user?.role || '',
+        createdAt
+      );
+    } else {
+      await db.prepare(`
+        INSERT INTO financial_audit_logs (
+          id, entity_type, entity_id, action, summary, actor_id, actor_name, actor_role
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        String(entityType || ''),
+        String(entityId || ''),
+        String(action || ''),
+        String(summary || ''),
+        user?.id ? Number(user.id) : null,
+        user?.name || 'System',
+        user?.role || ''
+      );
+    }
+  } catch (err) {
+    console.error('[Financial Audit] Non-fatal log error:', err.message);
+  }
+}
+
+let auditBaselineSynced = false;
+async function ensureFinancialAuditBaseline() {
+  if (auditBaselineSynced) return;
+  try {
+    const existingLogs = await db.prepare('SELECT entity_type, entity_id FROM financial_audit_logs').all();
+    const seen = new Set((existingLogs || []).map(r => `${r.entity_type}:${r.entity_id}`));
+
+    const seedFrom = async (rows, entityType, buildRow) => {
+      for (const r of (rows || [])) {
+        const key = `${entityType}:${r.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const entry = buildRow(r);
+        await logFinancialAudit({
+          entityType,
+          entityId: r.id,
+          action: 'CREATE',
+          summary: entry.summary,
+          user: { name: entry.actorName || 'System', role: entry.actorRole || '' },
+          createdAt: entry.createdAt || null
+        });
+      }
+    };
+
+    const [quotes, proformas, invoices, payments, vendors, bills, letterheads] = await Promise.all([
+      db.prepare('SELECT id, school_name, grand_total, canvasser_name, created_at FROM quotations').all(),
+      db.prepare('SELECT id, school_name, grand_total, canvasser_name, created_at FROM proforma_invoices').all(),
+      db.prepare('SELECT id, school_name, grand_total, canvasser_name, created_at FROM invoices').all(),
+      db.prepare('SELECT id, invoice_id, school_name, amount, recorded_by_name, recorded_by_role, recorded_at FROM payments').all(),
+      db.prepare('SELECT id, name, gstin, created_at FROM vendors').all(),
+      db.prepare('SELECT id, invoice_number, vendor_name, amount, created_at FROM purchase_bills').all(),
+      db.prepare('SELECT id, ref_no, to_name, subject, created_by, created_at FROM letterheads').all()
+    ]);
+
+    await seedFrom(quotes, 'quotation', r => ({
+      summary: `Created quotation ${r.id} for ${r.school_name} (₹${Number(r.grand_total || 0).toFixed(2)})`,
+      actorName: r.canvasser_name || 'System',
+      createdAt: r.created_at
+    }));
+    await seedFrom(proformas, 'proforma', r => ({
+      summary: `Created proforma ${r.id} for ${r.school_name} (₹${Number(r.grand_total || 0).toFixed(2)})`,
+      actorName: r.canvasser_name || 'System',
+      createdAt: r.created_at
+    }));
+    await seedFrom(invoices, 'invoice', r => ({
+      summary: `Created tax invoice ${r.id} for ${r.school_name} (₹${Number(r.grand_total || 0).toFixed(2)})`,
+      actorName: r.canvasser_name || 'System',
+      createdAt: r.created_at
+    }));
+    await seedFrom(payments, 'payment', r => ({
+      summary: `Recorded payment ${r.id} of ₹${Number(r.amount || 0).toFixed(2)} for invoice ${r.invoice_id} (${r.school_name})`,
+      actorName: r.recorded_by_name || 'System',
+      actorRole: r.recorded_by_role || '',
+      createdAt: r.recorded_at
+    }));
+    await seedFrom(vendors, 'vendor', r => ({
+      summary: `Created vendor ${r.name}${r.gstin ? ` (GSTIN: ${r.gstin})` : ''}`,
+      actorName: 'System',
+      createdAt: r.created_at
+    }));
+    await seedFrom(bills, 'purchase', r => ({
+      summary: `Created purchase bill ${r.invoice_number || r.id} for ${r.vendor_name} (₹${Number(r.amount || 0).toFixed(2)})`,
+      actorName: 'System',
+      createdAt: r.created_at
+    }));
+    await seedFrom(letterheads, 'letterhead', r => ({
+      summary: `Created letterhead ${r.ref_no || r.id}${r.to_name ? ` for ${r.to_name}` : ''}${r.subject ? ` — ${r.subject}` : ''}`,
+      actorName: r.created_by || 'System',
+      createdAt: r.created_at
+    }));
+
+    auditBaselineSynced = true;
+  } catch (err) {
+    console.error('[Financial Audit] Baseline backfill warning:', err.message);
+  }
+}
+
+export async function getFinancialAuditLogs(req, res) {
+  try {
+    await ensureFinancialAuditBaseline();
+    const entityType = req.query?.entity_type ? String(req.query.entity_type).trim() : '';
+    let rows;
+    if (entityType && entityType !== 'all') {
+      rows = await db.prepare(
+        'SELECT * FROM financial_audit_logs WHERE entity_type = ? ORDER BY created_at DESC LIMIT 300'
+      ).all(entityType);
+    } else {
+      rows = await db.prepare(
+        'SELECT * FROM financial_audit_logs ORDER BY created_at DESC LIMIT 300'
+      ).all();
+    }
+    return res.json(rows || []);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
   }
 }
 // ── Products ─────────────────────────────────────────────────────────────
@@ -338,6 +476,13 @@ export async function createQuotation(req, res) {
     }
 
     const created = await db.prepare('SELECT * FROM quotations WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'quotation',
+      entityId: id,
+      action: 'CREATE',
+      summary: `Created Quotation for ${body.school_name || 'Client'} (₹${Number(body.grand_total || 0).toLocaleString('en-IN')})`,
+      user: req.user
+    });
     return res.status(201).json({
       ...created,
       items: JSON.parse(created.items || '[]'),
@@ -380,6 +525,13 @@ export async function updateQuotation(req, res) {
     if (!updated) {
       return res.status(404).json({ error: 'Quotation not found: ' + id });
     }
+    await logFinancialAudit({
+      entityType: 'quotation',
+      entityId: id,
+      action: 'UPDATE',
+      summary: `Updated Quotation for ${updated.school_name || 'Client'} (₹${Number(updated.grand_total || 0).toLocaleString('en-IN')})`,
+      user: req.user
+    });
     return res.json({
       ...updated,
       items: typeof updated.items === 'string' ? JSON.parse(updated.items || '[]') : (updated.items || []),
@@ -393,7 +545,15 @@ export async function updateQuotation(req, res) {
 export async function deleteQuotation(req, res) {
   try {
     const id = extractDocumentId(req);
+    const existing = await db.prepare('SELECT school_name FROM quotations WHERE id = ?').get(id);
     await db.prepare('DELETE FROM quotations WHERE id = ?').run(id);
+    await logFinancialAudit({
+      entityType: 'quotation',
+      entityId: id,
+      action: 'DELETE',
+      summary: `Deleted Quotation${existing?.school_name ? ` for ${existing.school_name}` : ''}`,
+      user: req.user
+    });
 
     return res.json({ success: true, message: 'Quotation deleted' });
   } catch (error) {
@@ -524,6 +684,13 @@ export async function createProformaInvoice(req, res) {
     );
 
     const created = await db.prepare('SELECT * FROM proforma_invoices WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'proforma',
+      entityId: id,
+      action: 'CREATE',
+      summary: `Created Proforma for ${body.school_name || 'Client'} (₹${profGrandTotal.toLocaleString('en-IN')})`,
+      user: req.user
+    });
     return res.status(201).json({
       ...created,
       items: JSON.parse(created.items || '[]'),
@@ -589,6 +756,13 @@ export async function updateProformaInvoice(req, res) {
     if (!updated) {
       return res.status(404).json({ error: 'Proforma Invoice not found: ' + id });
     }
+    await logFinancialAudit({
+      entityType: 'proforma',
+      entityId: id,
+      action: 'UPDATE',
+      summary: `Updated Proforma for ${updated.school_name || 'Client'} (₹${Number(updated.grand_total || 0).toLocaleString('en-IN')})`,
+      user: req.user
+    });
     return res.json({
       ...updated,
       items: typeof updated.items === 'string' ? JSON.parse(updated.items || '[]') : (updated.items || []),
@@ -602,7 +776,15 @@ export async function updateProformaInvoice(req, res) {
 export async function deleteProformaInvoice(req, res) {
   try {
     const id = extractDocumentId(req);
+    const existing = await db.prepare('SELECT school_name FROM proforma_invoices WHERE id = ?').get(id);
     await db.prepare('DELETE FROM proforma_invoices WHERE id = ?').run(id);
+    await logFinancialAudit({
+      entityType: 'proforma',
+      entityId: id,
+      action: 'DELETE',
+      summary: `Deleted Proforma${existing?.school_name ? ` for ${existing.school_name}` : ''}`,
+      user: req.user
+    });
 
     return res.json({ success: true, message: 'Proforma Invoice deleted' });
   } catch (error) {
@@ -719,10 +901,19 @@ export async function createInvoice(req, res) {
     }
 
     const created = await db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'invoice',
+      entityId: id,
+      action: 'CREATE',
+      summary: `Created Tax Invoice for ${body.school_name || 'Client'} (₹${grandTotal.toLocaleString('en-IN')})`,
+      user: req.user
+    });
     await syncInventoryFromLineItems(body.items || [], 1, 'sale', {
       referenceId: id,
       partyName: body.school_name || 'Client',
-      movementDate: body.date || new Date().toISOString().slice(0, 10)
+      movementDate: body.date || new Date().toISOString().slice(0, 10),
+      actorName: user?.name || 'System',
+      actorRole: user?.role || ''
     });
     return res.status(201).json({
       ...created,
@@ -796,19 +987,30 @@ export async function updateInvoice(req, res) {
     if (!updated) {
       return res.status(404).json({ error: 'Invoice not found: ' + id });
     }
+    await logFinancialAudit({
+      entityType: 'invoice',
+      entityId: id,
+      action: 'UPDATE',
+      summary: `Updated Tax Invoice for ${updated.school_name || 'Client'} (₹${Number(updated.grand_total || 0).toLocaleString('en-IN')})`,
+      user: req.user
+    });
     if (body.items !== undefined) {
       if (prevInv?.items) {
         await syncInventoryFromLineItems(prevInv.items, -1, 'sale', {
           referenceId: id,
           partyName: prevInv.school_name || 'Client',
           movementDate: new Date().toISOString().slice(0, 10),
-          notes: 'Invoice edited (previous stock reversed)'
+          notes: 'Invoice edited (previous stock reversed)',
+          actorName: req.user?.name || 'System',
+          actorRole: req.user?.role || ''
         });
       }
       await syncInventoryFromLineItems(body.items, 1, 'sale', {
         referenceId: id,
         partyName: body.school_name || prevInv?.school_name || 'Client',
-        movementDate: body.date || new Date().toISOString().slice(0, 10)
+        movementDate: body.date || new Date().toISOString().slice(0, 10),
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || ''
       });
     }
     return res.json({
@@ -824,15 +1026,24 @@ export async function updateInvoice(req, res) {
 export async function deleteInvoice(req, res) {
   try {
     const id = extractDocumentId(req);
-    const existingInv = await db.prepare('SELECT items FROM invoices WHERE id = ?').get(id);
+    const existingInv = await db.prepare('SELECT items, school_name FROM invoices WHERE id = ?').get(id);
     await db.prepare('DELETE FROM payments WHERE invoice_id = ?').run(id);
     await db.prepare('DELETE FROM invoices WHERE id = ?').run(id);
+    await logFinancialAudit({
+      entityType: 'invoice',
+      entityId: id,
+      action: 'DELETE',
+      summary: `Deleted Tax Invoice${existingInv?.school_name ? ` for ${existingInv.school_name}` : ''}`,
+      user: req.user
+    });
     if (existingInv?.items) {
       await syncInventoryFromLineItems(existingInv.items, -1, 'sale', {
         referenceId: id,
         partyName: existingInv.school_name || 'Client',
         movementDate: new Date().toISOString().slice(0, 10),
-        notes: 'Invoice deleted (stock restored)'
+        notes: 'Invoice deleted (stock restored)',
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || ''
       });
     }
 
@@ -931,6 +1142,13 @@ export async function recordPayment(req, res) {
     );
 
     const updatedInvoice = await db.prepare(`SELECT * FROM ${targetTable} WHERE id = ?`).get(invoiceId);
+    await logFinancialAudit({
+      entityType: 'payment',
+      entityId: paymentId,
+      action: 'CREATE',
+      summary: `Recorded ${payStatus} receipt ₹${payAmt.toLocaleString('en-IN')} against ${invoiceId} (${invoice.school_name || 'Client'})`,
+      user: req.user
+    });
     return res.json({
       success: true,
       payment_id: paymentId,
@@ -1005,6 +1223,13 @@ export async function updatePayment(req, res) {
     }
 
     const updated = await db.prepare('SELECT * FROM payments WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'payment',
+      entityId: id,
+      action: 'UPDATE',
+      summary: `Updated receipt ₹${Number(updated.amount || 0).toLocaleString('en-IN')} · Status: ${updated.status || 'Completed'}`,
+      user: req.user
+    });
     return res.json({
       ...updated,
       tags: typeof updated.tags === 'string' ? JSON.parse(updated.tags || '[]') : (updated.tags || [])
@@ -1031,6 +1256,13 @@ export async function deletePayment(req, res) {
         await applyDocPaymentTotals(targetTable, invoice.id, revertedPaid, Number(invoice.grand_total || 0), 'Sent');
       }
       await db.prepare('DELETE FROM payments WHERE id = ?').run(id);
+      await logFinancialAudit({
+        entityType: 'payment',
+        entityId: id,
+        action: 'DELETE',
+        summary: `Deleted payment receipt ₹${Number(payment.amount || 0).toLocaleString('en-IN')} (${payment.invoice_id || 'Direct'})`,
+        user: req.user
+      });
     }
 
     return res.json({ success: true, message: 'Payment receipt deleted' });
@@ -1499,14 +1731,6 @@ export async function deleteClient(req, res) {
 
     // Check force deletion or archive
     const force = req.query?.force === 'true';
-    if (existing.status !== 'Deleted' && existing.groups) {
-      await syncInventoryFromLineItems(existing.groups, -1, 'purchase', {
-        referenceId: existing.invoice_number || id,
-        partyName: existing.vendor_name || 'Vendor',
-        movementDate: new Date().toISOString().slice(0, 10),
-        notes: 'Purchase bill deleted (stock reversed)'
-      });
-    }
     if (force) {
       await db.prepare('DELETE FROM clients WHERE id = ?').run(id);
       return res.json({ success: true, message: `Client ${id} permanently removed.` });
@@ -1733,6 +1957,13 @@ export async function createVendor(req, res) {
     );
 
     const created = await db.prepare('SELECT * FROM vendors WHERE id = ?').get(newId);
+    await logFinancialAudit({
+      entityType: 'vendor',
+      entityId: newId,
+      action: 'CREATE',
+      summary: `Created vendor ${created?.name || ''}`,
+      user: req.user
+    });
     return res.status(201).json(created);
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -1810,6 +2041,13 @@ export async function updateVendor(req, res) {
     await db.prepare(updateQuery).run(...values);
 
     const updated = await db.prepare('SELECT * FROM vendors WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'vendor',
+      entityId: id,
+      action: 'UPDATE',
+      summary: `Updated vendor ${updated?.name || ''}`,
+      user: req.user
+    });
     return res.json(updated);
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -1826,19 +2064,25 @@ export async function deleteVendor(req, res) {
     }
 
     const force = req.query?.force === 'true';
-    if (existing.status !== 'Deleted' && existing.groups) {
-      await syncInventoryFromLineItems(existing.groups, -1, 'purchase', {
-        referenceId: existing.invoice_number || id,
-        partyName: existing.vendor_name || 'Vendor',
-        movementDate: new Date().toISOString().slice(0, 10),
-        notes: 'Purchase bill deleted (stock reversed)'
-      });
-    }
     if (force) {
       await db.prepare('DELETE FROM vendors WHERE id = ?').run(id);
+      await logFinancialAudit({
+        entityType: 'vendor',
+        entityId: id,
+        action: 'DELETE',
+        summary: `Permanently deleted vendor ${existing.name || id}`,
+        user: req.user
+      });
       return res.json({ success: true, message: `Vendor ${id} permanently removed.` });
     } else {
       await db.prepare("UPDATE vendors SET status = 'Archived', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
+      await logFinancialAudit({
+        entityType: 'vendor',
+        entityId: id,
+        action: 'ARCHIVE',
+        summary: `Archived vendor ${existing.name || id}`,
+        user: req.user
+      });
       return res.json({ success: true, message: `Vendor ${id} archived successfully.` });
     }
   } catch (error) {
@@ -1979,10 +2223,19 @@ export async function createPurchase(req, res) {
     );
 
     const created = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(newId);
+    await logFinancialAudit({
+      entityType: 'purchase',
+      entityId: newId,
+      action: 'CREATE',
+      summary: `Created Purchase Bill for ${vendor_name.trim()} (₹${numAmount.toLocaleString('en-IN')})`,
+      user: req.user
+    });
     await syncInventoryFromLineItems(groups || [], 1, 'purchase', {
       referenceId: invoice_number || newId,
       partyName: vendor_name.trim(),
-      movementDate: expense_date || new Date().toISOString().slice(0, 10)
+      movementDate: expense_date || new Date().toISOString().slice(0, 10),
+      actorName: req.user?.name || 'System',
+      actorRole: req.user?.role || ''
     });
     return res.status(201).json({
       ...created,
@@ -2086,19 +2339,30 @@ export async function updatePurchase(req, res) {
     await db.prepare(updateQuery).run(...values);
 
     const updated = await db.prepare('SELECT * FROM purchase_bills WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'purchase',
+      entityId: id,
+      action: 'UPDATE',
+      summary: `Updated Purchase Bill for ${updated?.vendor_name || 'Vendor'} (₹${Number(updated?.amount || 0).toLocaleString('en-IN')})`,
+      user: req.user
+    });
     if (groups !== undefined) {
       if (existing.groups) {
         await syncInventoryFromLineItems(existing.groups, -1, 'purchase', {
           referenceId: existing.invoice_number || id,
           partyName: existing.vendor_name || 'Vendor',
           movementDate: new Date().toISOString().slice(0, 10),
-          notes: 'Purchase bill edited (previous stock reversed)'
+          notes: 'Purchase bill edited (previous stock reversed)',
+          actorName: req.user?.name || 'System',
+          actorRole: req.user?.role || ''
         });
       }
       await syncInventoryFromLineItems(groups, 1, 'purchase', {
         referenceId: invoice_number || existing.invoice_number || id,
         partyName: (vendor_name || existing.vendor_name || 'Vendor').trim(),
-        movementDate: expense_date || existing.expense_date || new Date().toISOString().slice(0, 10)
+        movementDate: expense_date || existing.expense_date || new Date().toISOString().slice(0, 10),
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || ''
       });
     }
     return res.json({
@@ -2126,14 +2390,30 @@ export async function deletePurchase(req, res) {
         referenceId: existing.invoice_number || id,
         partyName: existing.vendor_name || 'Vendor',
         movementDate: new Date().toISOString().slice(0, 10),
-        notes: 'Purchase bill deleted (stock reversed)'
+        notes: 'Purchase bill deleted (stock reversed)',
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || ''
       });
     }
     if (force) {
       await db.prepare('DELETE FROM purchase_bills WHERE id = ?').run(id);
+      await logFinancialAudit({
+        entityType: 'purchase',
+        entityId: id,
+        action: 'DELETE',
+        summary: `Permanently deleted Purchase Bill (${existing.vendor_name || 'Vendor'})`,
+        user: req.user
+      });
       return res.json({ success: true, message: `Purchase bill ${id} permanently removed.` });
     } else {
       await db.prepare("UPDATE purchase_bills SET status = 'Deleted', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(id);
+      await logFinancialAudit({
+        entityType: 'purchase',
+        entityId: id,
+        action: 'DELETE',
+        summary: `Marked Purchase Bill as deleted (${existing.vendor_name || 'Vendor'})`,
+        user: req.user
+      });
       return res.json({ success: true, message: `Purchase bill ${id} marked as deleted.` });
     }
   } catch (error) {
@@ -2388,15 +2668,17 @@ async function recordInventoryMovement({
   referenceId = '',
   partyName = '',
   notes = '',
-  movementDate = ''
+  movementDate = '',
+  actorName = 'System',
+  actorRole = ''
 }) {
   try {
     const movId = `MOV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     await db.prepare(`
       INSERT INTO inventory_movements (
         id, inventory_id, item_name, direction, quantity, balance_after,
-        source_type, reference_id, party_name, notes, movement_date
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        source_type, reference_id, party_name, notes, movement_date, actor_name, actor_role
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       movId,
       inventoryId,
@@ -2408,7 +2690,9 @@ async function recordInventoryMovement({
       referenceId || '',
       partyName || '',
       notes || '',
-      movementDate || new Date().toISOString().slice(0, 10)
+      movementDate || new Date().toISOString().slice(0, 10),
+      actorName || 'System',
+      actorRole || ''
     );
   } catch (err) {
     console.error('[Inventory Movement] Non-fatal log error:', err.message);
@@ -2478,7 +2762,9 @@ async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode, met
           referenceId: meta.referenceId || '',
           partyName: meta.partyName || '',
           notes: meta.notes || (mode === 'purchase' ? 'Stock received via Purchase Bill' : 'Stock dispatched via Tax Invoice'),
-          movementDate: meta.movementDate || new Date().toISOString().slice(0, 10)
+          movementDate: meta.movementDate || new Date().toISOString().slice(0, 10),
+          actorName: meta.actorName || 'System',
+          actorRole: meta.actorRole || ''
         });
       } else if (deltaSign > 0) {
         // Auto-register new item into virtual inventory
@@ -2520,7 +2806,9 @@ async function syncInventoryFromLineItems(rawItemsOrGroups, deltaSign, mode, met
           referenceId: meta.referenceId || '',
           partyName: meta.partyName || '',
           notes: meta.notes || (mode === 'purchase' ? 'Auto-registered & received via Purchase Bill' : 'Auto-registered & dispatched via Tax Invoice'),
-          movementDate: meta.movementDate || new Date().toISOString().slice(0, 10)
+          movementDate: meta.movementDate || new Date().toISOString().slice(0, 10),
+          actorName: meta.actorName || 'System',
+          actorRole: meta.actorRole || ''
         });
       }
     }
@@ -2784,6 +3072,49 @@ export async function getInventoryItems(req, res) {
   }
 }
 
+export async function getAllInventoryMovements(req, res) {
+  try {
+    let rows = await db.prepare(
+      'SELECT * FROM inventory_movements ORDER BY created_at DESC, movement_date DESC'
+    ).all();
+    if (!rows || rows.length === 0) {
+      const items = await db.prepare('SELECT * FROM inventory_items').all();
+      const today = new Date().toISOString().slice(0, 10);
+      for (const item of (items || [])) {
+        const currentStock = Number(item.opening_stock || 0) + Number(item.purchased_qty || 0) - Number(item.sold_qty || 0);
+        if (Number(item.opening_stock || 0) !== 0 || currentStock !== 0) {
+          const mvId = `MV-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+          await db.prepare(`
+            INSERT INTO inventory_movements (
+              id, inventory_id, item_name, direction, quantity, balance_after, source_type, reference_id, party_name, notes, movement_date, actor_name, actor_role
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).run(
+            mvId,
+            item.id,
+            item.name,
+            'IN',
+            Math.abs(currentStock),
+            currentStock,
+            'opening',
+            item.sku || item.id,
+            'Inventory Baseline',
+            'Initial stock baseline recorded in audit ledger',
+            item.created_at ? String(item.created_at).slice(0, 10) : today,
+            'System',
+            ''
+          );
+        }
+      }
+      rows = await db.prepare(
+        'SELECT * FROM inventory_movements ORDER BY created_at DESC, movement_date DESC'
+      ).all();
+    }
+    return res.json(rows || []);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+}
+
 export async function getInventoryMovements(req, res) {
   try {
     const rawId = req.params.id || req.params[0] || '';
@@ -2842,7 +3173,9 @@ export async function createInventoryItem(req, res) {
         referenceId: id,
         partyName: 'Opening Stock',
         notes: 'Initial opening stock balance',
-        movementDate: new Date().toISOString().slice(0, 10)
+        movementDate: new Date().toISOString().slice(0, 10),
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || ''
       });
     }
     return res.status(201).json(created);
@@ -2902,7 +3235,9 @@ export async function updateInventoryItem(req, res) {
         referenceId: id,
         partyName: 'Manual Stock Adjustment',
         notes: b.notes || 'Stock balance updated manually',
-        movementDate: new Date().toISOString().slice(0, 10)
+        movementDate: new Date().toISOString().slice(0, 10),
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || ''
       });
     }
     return res.json(updated);
@@ -2915,7 +3250,24 @@ export async function deleteInventoryItem(req, res) {
   try {
     const rawId = req.params.id || req.params[0] || '';
     const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT * FROM inventory_items WHERE id = ?').get(id);
     await db.prepare('DELETE FROM inventory_items WHERE id = ?').run(id);
+    if (existing) {
+      await recordInventoryMovement({
+        inventoryId: id,
+        itemName: existing.name,
+        direction: 'OUT',
+        quantity: Math.abs(Number(existing.current_stock || 0)),
+        balanceAfter: 0,
+        sourceType: 'MANUAL_DELETE',
+        referenceId: id,
+        partyName: 'Catalog Item Deleted',
+        notes: 'Inventory item deleted',
+        movementDate: new Date().toISOString().slice(0, 10),
+        actorName: req.user?.name || 'System',
+        actorRole: req.user?.role || ''
+      });
+    }
     return res.json({ success: true, id });
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -2971,6 +3323,13 @@ export async function createLetterhead(req, res) {
     );
 
     const created = await db.prepare('SELECT * FROM letterheads WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'letterhead',
+      entityId: id,
+      action: 'CREATE',
+      summary: `Created Letterhead ${b.ref_no || id}${b.subject ? ` · ${b.subject}` : ''}`,
+      user: req.user
+    });
     return res.status(201).json(created);
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -3013,6 +3372,13 @@ export async function updateLetterhead(req, res) {
     );
 
     const updated = await db.prepare('SELECT * FROM letterheads WHERE id = ?').get(id);
+    await logFinancialAudit({
+      entityType: 'letterhead',
+      entityId: id,
+      action: 'UPDATE',
+      summary: `Updated Letterhead ${updated?.ref_no || id}${updated?.subject ? ` · ${updated.subject}` : ''}`,
+      user: req.user
+    });
     return res.json(updated);
   } catch (error) {
     return res.status(500).json({ error: error.message });
@@ -3023,9 +3389,92 @@ export async function deleteLetterhead(req, res) {
   try {
     const rawId = req.params.id || req.params[0] || '';
     const id = decodeURIComponent(rawId);
+    const existing = await db.prepare('SELECT ref_no, subject FROM letterheads WHERE id = ?').get(id);
     await db.prepare('DELETE FROM letterheads WHERE id = ?').run(id);
+    await logFinancialAudit({
+      entityType: 'letterhead',
+      entityId: id,
+      action: 'DELETE',
+      summary: `Deleted Letterhead ${existing?.ref_no || id}${existing?.subject ? ` · ${existing.subject}` : ''}`,
+      user: req.user
+    });
     return res.json({ success: true, id });
   } catch (error) {
     return res.status(500).json({ error: error.message });
+  }
+}
+
+// ── Direct SMTP Email Dispatch (PDF Attachment) ─────────────────────────────
+export async function sendDocumentEmail(req, res) {
+  try {
+    const { to, subject, body, pdfBase64, filename, docType, docId } = req.body || {};
+    if (!to || !String(to).includes('@')) {
+      return res.status(400).json({ error: 'Please provide a valid recipient email address.' });
+    }
+
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+    if (!smtpUser || !smtpPass) {
+      return res.status(400).json({
+        error: 'SMTP is not configured on the server. Set SMTP_USER and SMTP_PASS (Google App Password) in backend/.env.'
+      });
+    }
+
+    const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+    const smtpPort = Number(process.env.SMTP_PORT || 465);
+    const fromName = process.env.SMTP_FROM_NAME || 'MURUGAN ENTERPRISES';
+
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass
+      }
+    });
+
+    const attachments = [];
+    if (pdfBase64) {
+      const cleanB64 = String(pdfBase64).replace(/^data:application\/pdf;base64,/, '');
+      attachments.push({
+        filename: filename || 'Document.pdf',
+        content: Buffer.from(cleanB64, 'base64'),
+        contentType: 'application/pdf'
+      });
+    }
+
+    const info = await transporter.sendMail({
+      from: `"${fromName}" <${smtpUser}>`,
+      to: String(to).trim(),
+      subject: subject || 'Document from MURUGAN ENTERPRISES',
+      text: body || 'Please find the attached document.',
+      attachments
+    });
+
+    if (docType === 'purchase' && docId) {
+      try {
+        await db.prepare("UPDATE purchase_bills SET email_status = 'Sent' WHERE id = ?").run(docId);
+      } catch (_) {}
+    } else if (docType === 'payout' && docId) {
+      try {
+        await db.prepare("UPDATE payout_receipts SET email_status = 'Sent' WHERE id = ?").run(docId);
+      } catch (_) {}
+    }
+
+    if (docType && docId) {
+      const entityMap = { quote: 'quotation', proforma: 'proforma', invoice: 'invoice', payment: 'payment', purchase: 'purchase' };
+      await logFinancialAudit({
+        entityType: entityMap[docType] || docType,
+        entityId: docId,
+        action: 'SEND_EMAIL',
+        summary: `Emailed PDF to ${String(to).trim()}`,
+        user: req.user
+      });
+    }
+
+    return res.json({ success: true, messageId: info.messageId });
+  } catch (error) {
+    return res.status(500).json({ error: error.message || 'Failed to send email via SMTP.' });
   }
 }

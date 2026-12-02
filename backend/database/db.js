@@ -498,6 +498,19 @@ export async function initDB() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 17. Financial Documents & Entities Audit Log
+    CREATE TABLE IF NOT EXISTS financial_audit_logs (
+      id TEXT PRIMARY KEY,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      action TEXT NOT NULL,
+      summary TEXT DEFAULT '',
+      actor_id INTEGER,
+      actor_name TEXT DEFAULT 'System',
+      actor_role TEXT DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Auto-migration for existing SQLite tables
@@ -536,6 +549,10 @@ export async function initDB() {
     if (!pbInfo.includes('place_of_supply')) db.exec("ALTER TABLE purchase_bills ADD COLUMN place_of_supply TEXT DEFAULT 'Tamil Nadu (33)';");
     if (!pbInfo.includes('discount_amount')) db.exec("ALTER TABLE purchase_bills ADD COLUMN discount_amount REAL DEFAULT 0;");
     if (!pbInfo.includes('extra_charges')) db.exec("ALTER TABLE purchase_bills ADD COLUMN extra_charges REAL DEFAULT 0;");
+
+    const invMovInfo = db.prepare("PRAGMA table_info(inventory_movements)").all().map(c => c.name);
+    if (!invMovInfo.includes('actor_name')) db.exec("ALTER TABLE inventory_movements ADD COLUMN actor_name TEXT DEFAULT 'System';");
+    if (!invMovInfo.includes('actor_role')) db.exec("ALTER TABLE inventory_movements ADD COLUMN actor_role TEXT DEFAULT '';");
 
     const payInfo = db.prepare("PRAGMA table_info(payments)").all().map(c => c.name);
     if (!payInfo.includes('notes')) db.exec("ALTER TABLE payments ADD COLUMN notes TEXT;");

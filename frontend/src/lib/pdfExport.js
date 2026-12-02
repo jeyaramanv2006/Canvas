@@ -70,6 +70,28 @@ export async function downloadPdfDefinition(docDefinition, filename = 'document.
 }
 
 /**
+ * Generates a base64 PDF string for email attachments using pdfmake.
+ */
+export async function generateDocPdfBase64(doc, docType = 'quote', vendorsList = []) {
+  if (!doc) return { base64: null, filename: 'Document.pdf' };
+  ensurePdfMakeFonts();
+  const logoDataUrl = await fetchImageAsDataUrl('/assets/logo_printing_crop.png');
+  if (docType === 'purchase') {
+    const definition = buildPurchaseBillPdfDefinition(doc, vendorsList, { logoDataUrl });
+    const base64 = await pdfMake.createPdf(definition).getBase64();
+    const filename = `Purchase_${doc.invoiceNumber || doc.id || 'Bill'}.pdf`;
+    return { base64, filename };
+  }
+  const signatureDataUrl = doc.signature_url ? await fetchImageAsDataUrl(doc.signature_url) : null;
+  const definition = buildSalesDocumentPdfDefinition(doc, docType, { logoDataUrl, signatureDataUrl });
+  const isProforma = docType === 'proforma' || docType === 'proforma_invoice';
+  const prefix = isProforma ? 'Proforma' : docType === 'invoice' ? 'Invoice' : 'Quotation';
+  const filename = `${prefix}_${doc.id || doc.doc_number || 'Document'}.pdf`;
+  const base64 = await pdfMake.createPdf(definition).getBase64();
+  return { base64, filename };
+}
+
+/**
  * Generates and downloads a vector PDF for Quotation, Proforma Invoice, or Tax Invoice.
  */
 export async function downloadSalesDocAsPdf(doc, docType = 'quote', filename) {

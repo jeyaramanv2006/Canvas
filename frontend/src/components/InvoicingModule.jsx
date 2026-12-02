@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { mockApi } from '../mockApi';
 import { formatAppDate } from '../lib/utils';
-import { downloadSalesDocAsPdf, downloadPurchaseBillAsPdf } from '../lib/pdfExport';
+import { downloadSalesDocAsPdf, downloadPurchaseBillAsPdf, generateDocPdfBase64 } from '../lib/pdfExport';
 import { buildSalesDocumentA4Html, buildPurchaseBillA4Html } from '../lib/documentTemplates';
 import { QuotationModal, ProformaModal, TaxInvoiceModal } from './InvoiceDocumentModal';
 import SchoolPortfolioModal from './SchoolPortfolioModal';
@@ -35,6 +35,7 @@ import {
   TrendingUp,
   PlusCircle,
   Printer,
+  History,
   CheckCircle2,
   Clock,
   AlertTriangle,
@@ -2356,6 +2357,115 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     showToast(`Downloaded ${filename}`);
   };
 
+  const [emailModalData, setEmailModalData] = useState(null);
+  const [emailSending, setEmailSending] = useState(false);
+  const [emailError, setEmailError] = useState(null);
+
+  const [sectionAuditOpen, setSectionAuditOpen] = useState(false);
+  const [sectionAuditType, setSectionAuditType] = useState('quotation');
+  const [sectionAuditLogs, setSectionAuditLogs] = useState([]);
+  const [sectionAuditLoading, setSectionAuditLoading] = useState(false);
+  const [sectionAuditError, setSectionAuditError] = useState(null);
+  const [sectionAuditSearch, setSectionAuditSearch] = useState('');
+
+  const handleOpenSectionAudit = async (tabKey = activeTab) => {
+    const map = {
+      quotes: 'quotation',
+      proforma: 'proforma',
+      invoices: 'invoice',
+      payments: 'payment',
+      vendors: 'vendor',
+      purchases: 'purchase'
+    };
+    const targetType = map[tabKey] || 'quotation';
+    setSectionAuditType(targetType);
+    setSectionAuditSearch('');
+    setSectionAuditError(null);
+    setSectionAuditOpen(true);
+    setSectionAuditLoading(true);
+    try {
+      const rows = await mockApi.getFinancialAuditLogs(targetType);
+      setSectionAuditLogs(Array.isArray(rows) ? rows : []);
+    } catch (err) {
+      setSectionAuditLogs([]);
+      setSectionAuditError(err?.message || 'Unable to load audit logs from server.');
+    } finally {
+      setSectionAuditLoading(false);
+    }
+  };
+
+  const handleOpenSendEmail = (doc, docType) => {
+    if (!doc) return;
+    const labelMap = {
+      quote: 'Quotation',
+      proforma: 'Proforma Invoice',
+      invoice: 'Tax Invoice',
+      purchase: 'Purchase Bill',
+      payment: 'Payment Receipt'
+    };
+    const docLabel = labelMap[docType] || 'Document';
+    const docId = doc.id || doc.doc_number || doc.invoiceNumber || '';
+    const partyName = docType === 'purchase'
+      ? (doc.vendorName || doc.vendor_name || 'Vendor')
+      : (doc.school_name || 'Client');
+    const matchedClient = docType !== 'purchase'
+      ? (displayClients || []).find(c => (c.name || '').toLowerCase() === partyName.toLowerCase())
+      : null;
+    const matchedVendor = docType === 'purchase'
+      ? (displayVendors || []).find(v => (v.name || '').toLowerCase() === partyName.toLowerCase())
+      : null;
+    const defaultTo = doc.email || matchedClient?.email || matchedVendor?.email || '';
+    const amountVal = docType === 'purchase' ? (doc.amount || 0) : docType === 'payment' ? (doc.amount || 0) : (doc.grand_total || 0);
+
+    setEmailError(null);
+    setEmailModalData({
+      doc,
+      docType,
+      docId,
+      to: defaultTo,
+      subject: `${docLabel} ${docId} from MURUGAN ENTERPRISES`,
+      body: `Dear ${partyName},\n\nPlease find attached ${docLabel} ${docId} for ${formatINR(amountVal)} from MURUGAN ENTERPRISES.\n\nRegards,\nMURUGAN ENTERPRISES\n+91 90252 68869`
+    });
+  };
+
+  const handleSendEmailSubmit = async (e) => {
+    e.preventDefault();
+    if (!emailModalData) return;
+    if (!emailModalData.to || !emailModalData.to.includes('@')) {
+      setEmailError('Please enter a valid recipient email address.');
+      return;
+    }
+    setEmailSending(true);
+    setEmailError(null);
+    try {
+      let pdfBase64 = null;
+      let filename = null;
+      if (['quote', 'proforma', 'invoice', 'purchase'].includes(emailModalData.docType)) {
+        const generated = await generateDocPdfBase64(emailModalData.doc, emailModalData.docType, displayVendors);
+        pdfBase64 = generated.base64;
+        filename = generated.filename;
+      }
+      await mockApi.sendEmail({
+        to: emailModalData.to.trim(),
+        subject: emailModalData.subject,
+        body: emailModalData.body,
+        pdfBase64,
+        filename,
+        docType: emailModalData.docType,
+        docId: emailModalData.docId
+      });
+      showToast(`Email sent to ${emailModalData.to.trim()}`);
+      setEmailModalData(null);
+      if (['purchase'].includes(emailModalData.docType)) {
+        await loadAllFinancialData(true);
+      }
+    } catch (err) {
+      setEmailError(err.message || 'Failed to send email. Check SMTP configuration in backend/.env.');
+    } finally {
+      setEmailSending(false);
+    }
+  };
+
   // Document Modal Triggers
   const handleCreateDocument = (type) => {
     setSelectedDoc(null);
@@ -3447,6 +3557,18 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", loading && "animate-spin")} />
               <span>{loading ? "Syncing..." : "Sync"}</span>
             </button>
+
+            {['quotes', 'proforma', 'invoices', 'payments', 'vendors', 'purchases'].includes(activeTab) && (
+              <button
+                type="button"
+                onClick={() => handleOpenSectionAudit(activeTab)}
+                className="px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 active:scale-95"
+                title="View Audit Trail (who made changes and when)"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Audit</span>
+              </button>
+            )}
 
             {/* Direct Create button for the active section (hidden on Regular Expenses & Stock which have their own buttons) */}
             {activeTab !== 'regular_expenses' && activeTab !== 'inventory' && (
@@ -4799,6 +4921,18 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         <span>Download PDF</span>
                                       </button>
 
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuQuoteId(null);
+                                          handleOpenSendEmail(q, 'quote');
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                        <span>Send Email</span>
+                                      </button>
+
                                       <div className="my-1 border-t border-white/[0.06]" />
 
                                       {/* Action 8: Convert to Invoice */}
@@ -5240,6 +5374,18 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                       >
                                         <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                         <span>Download PDF</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuProformaId(null);
+                                          handleOpenSendEmail(p, 'proforma');
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                        <span>Send Email</span>
                                       </button>
 
                                       <div className="my-1 border-t border-white/[0.06]" />
@@ -5695,6 +5841,18 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                         <span>Download PDF</span>
                                       </button>
 
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuInvoiceId(null);
+                                          handleOpenSendEmail(inv, 'invoice');
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                        <span>Send Email</span>
+                                      </button>
+
                                       <div className="my-1 border-t border-white/[0.06]" />
 
                                       {/* Action 17: Convert to Purchase Order */}
@@ -6075,6 +6233,18 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                       >
                                         <Download className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                                         <span>Download PDF</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveActionMenuPaymentId(null);
+                                          handleOpenSendEmail(p, 'payment');
+                                        }}
+                                        className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-gray-200 hover:bg-white/[0.06] hover:text-white font-medium transition-colors"
+                                      >
+                                        <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                        <span>Send Email</span>
                                       </button>
 
                                       <div className="my-1 border-t border-rose-500/20" />
@@ -7234,6 +7404,18 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                           >
                                             <Copy className="w-3.5 h-3.5 text-teal-400" />
                                             <span>Duplicate</span>
+                                          </button>
+
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setActiveActionMenuPurchaseId(null);
+                                              handleOpenSendEmail(pb, 'purchase');
+                                            }}
+                                            className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-white/10 text-white font-medium text-xs flex items-center gap-2 cursor-pointer transition-colors"
+                                          >
+                                            <Mail className="w-3.5 h-3.5 text-sky-400" />
+                                            <span>Send Email</span>
                                           </button>
 
                                           <button
@@ -10969,29 +11151,15 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                       </div>
                     </div>
 
-                    {/* Group Items Input Grid (Full Purchase Item Editor) */}
-                    <div className="space-y-2.5 overflow-x-auto">
-                      {/* Header Strip */}
-                      <div className="hidden lg:grid grid-cols-12 gap-1.5 px-2.5 py-2 rounded-xl bg-[#6d4aff]/25 border border-[#6d4aff]/40 text-[10px] font-bold uppercase tracking-wider text-purple-200">
-                        <div className="col-span-3">Item</div>
-                        <div className="col-span-1 text-center">Size</div>
-                        <div className="col-span-1 text-center">HSN/SAC</div>
-                        <div className="col-span-1 text-center">GST %</div>
-                        <div className="col-span-1 text-right">Qty</div>
-                        <div className="col-span-1 text-center">Unit</div>
-                        <div className="col-span-1 text-right">Rate</div>
-                        <div className="col-span-1 text-right">Amount</div>
-                        <div className="col-span-1 text-right">{(purchaseFormData.tax_type || 'IGST') === 'CGST_SGST' ? 'Tax' : 'IGST'}</div>
-                        <div className="col-span-1 text-right">Total</div>
-                      </div>
-
+                    {/* Group Items Input Cards (Spacious Quotes-style Editor + Inventory Suggestions) */}
+                    <div className="space-y-3">
                       {sec.rows.map(({ item, gIdx, iIdx }) => {
                         const rowKey = `${gIdx}-${iIdx}`;
                         const matchingInv = purchaseSuggestKey === rowKey && inventoryItems.length > 0
                           ? inventoryItems.filter(inv => {
                               const q = (item.description || '').toLowerCase().trim();
-                              return !q || (inv.name || '').toLowerCase().includes(q) || (inv.sku || '').toLowerCase().includes(q);
-                            }).slice(0, 6)
+                              return !q || (inv.name || '').toLowerCase().includes(q) || (inv.sku || '').toLowerCase().includes(q) || (inv.hsn || '').toLowerCase().includes(q);
+                            })
                           : [];
 
                         const qtyNum = Number(item.quantity) || 0;
@@ -11000,6 +11168,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                         const rowAmount = Math.round(qtyNum * rateNum * 100) / 100;
                         const rowTax = Math.round(rowAmount * (gstNum / 100) * 100) / 100;
                         const rowTotal = Math.round((rowAmount + rowTax) * 100) / 100;
+                        const isIgstMode = (purchaseFormData.tax_type || 'IGST') !== 'CGST_SGST';
 
                         const updateItemField = (field, val) => {
                           setPurchaseFormData(prev => {
@@ -11013,50 +11182,161 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                         };
 
                         return (
-                        <div key={rowKey} className="bg-white/[0.02] p-2.5 rounded-xl border border-white/10 space-y-2">
-                          <div className="flex items-center justify-between text-[10px] text-gray-400">
-                            <span className="font-mono font-bold text-amber-300">#{String(iIdx + 1).padStart(2, '0')}</span>
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={iIdx === 0}
-                                onClick={() => {
-                                  if (iIdx === 0) return;
-                                  setPurchaseFormData(prev => {
-                                    const nextGroups = [...prev.groups];
-                                    const itemsCopy = [...nextGroups[gIdx].items];
-                                    const temp = itemsCopy[iIdx - 1];
-                                    itemsCopy[iIdx - 1] = itemsCopy[iIdx];
-                                    itemsCopy[iIdx] = temp;
-                                    nextGroups[gIdx].items = itemsCopy;
-                                    return { ...prev, groups: nextGroups };
-                                  });
+                        <div key={rowKey} className="bg-white/[0.015] p-3.5 rounded-xl border border-white/10 space-y-2.5">
+                          {/* Primary Row: # + Spacious Item Input + Size + Qty + Rate + Total & Controls */}
+                          <div className="grid grid-cols-12 gap-2.5 items-center">
+                            <div className="col-span-12 lg:col-span-5 flex items-center gap-2 relative">
+                              <span className="text-[10px] font-mono text-gray-500 w-5 shrink-0">{iIdx + 1}.</span>
+                              <input
+                                type="text"
+                                value={item.description}
+                                onFocus={() => setPurchaseSuggestKey(rowKey)}
+                                onBlur={() => setTimeout(() => setPurchaseSuggestKey(prev => prev === rowKey ? null : prev), 180)}
+                                onChange={(e) => {
+                                  setPurchaseSuggestKey(rowKey);
+                                  updateItemField('description', e.target.value);
                                 }}
-                                className="p-1 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
-                                title="Move item up"
-                              >
-                                <ChevronUp className="w-3 h-3" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={iIdx === (purchaseFormData.groups[gIdx]?.items.length || 0) - 1}
-                                onClick={() => {
-                                  if (iIdx === (purchaseFormData.groups[gIdx]?.items.length || 0) - 1) return;
-                                  setPurchaseFormData(prev => {
-                                    const nextGroups = [...prev.groups];
-                                    const itemsCopy = [...nextGroups[gIdx].items];
-                                    const temp = itemsCopy[iIdx + 1];
-                                    itemsCopy[iIdx + 1] = itemsCopy[iIdx];
-                                    itemsCopy[iIdx] = temp;
-                                    nextGroups[gIdx].items = itemsCopy;
-                                    return { ...prev, groups: nextGroups };
-                                  });
-                                }}
-                                className="p-1 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
-                                title="Move item down"
-                              >
-                                <ChevronDown className="w-3 h-3" />
-                              </button>
+                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                                placeholder="Type item or pick from inventory..."
+                              />
+                              {matchingInv.length > 0 && (
+                                <div className="absolute left-7 top-full mt-1.5 z-[120] min-w-[360px] w-full max-w-[90vw] sm:w-[460px] bg-black/75 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] max-h-[245px] overflow-y-auto custom-scrollbar divide-y divide-white/[0.06] ui-popover-enter">
+                                  {matchingInv.map(inv => {
+                                    const stockQty = Number(inv.current_stock ?? 0);
+                                    const rateVal = Number(inv.purchase_price || inv.sale_price || 0);
+                                    return (
+                                      <button
+                                        key={inv.id}
+                                        type="button"
+                                        onMouseDown={(e) => {
+                                          e.preventDefault();
+                                          setPurchaseFormData(prev => {
+                                            const nextGroups = [...prev.groups];
+                                            nextGroups[gIdx].items[iIdx] = {
+                                              ...nextGroups[gIdx].items[iIdx],
+                                              description: inv.name,
+                                              inventory_id: inv.id,
+                                              hsn: inv.hsn || '',
+                                              unit: String(inv.unit || 'PRS').toUpperCase(),
+                                              gstRate: Number(inv.gst_rate ?? 5),
+                                              rate: inv.purchase_price ? String(inv.purchase_price) : (inv.sale_price ? String(inv.sale_price) : '')
+                                            };
+                                            return { ...prev, groups: nextGroups };
+                                          });
+                                          setPurchaseSuggestKey(null);
+                                        }}
+                                        className="w-full text-left px-3.5 py-2.5 hover:bg-white/[0.08] transition-colors flex items-center justify-between gap-3 text-xs cursor-pointer"
+                                      >
+                                        <div className="min-w-0 flex-1">
+                                          <div className="font-bold text-white truncate">{inv.name}</div>
+                                          {(inv.category || inv.hsn) && (
+                                            <div className="text-[10px] text-gray-400 truncate mt-0.5">
+                                              {[inv.category, inv.hsn ? `HSN: ${inv.hsn}` : ''].filter(Boolean).join(' · ')}
+                                            </div>
+                                          )}
+                                        </div>
+                                        <div className="flex items-center gap-1.5 shrink-0 font-mono">
+                                          <span className={cn(
+                                            "px-2 py-0.5 rounded-md text-[10px] font-semibold border",
+                                            stockQty <= 0
+                                              ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                                              : stockQty <= Number(inv.reorder_level || 10)
+                                                ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                                : "bg-sky-400/15 text-sky-300 border-sky-400/30"
+                                          )}>
+                                            Stock: {stockQty} {inv.unit || 'pcs'}
+                                          </span>
+                                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-400/10 text-amber-300 border border-amber-400/25">
+                                            ₹{rateVal}
+                                          </span>
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="col-span-3 lg:col-span-1">
+                              <input
+                                type="text"
+                                value={item.size || ''}
+                                onChange={(e) => updateItemField('size', e.target.value)}
+                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-amber-300 font-mono text-center placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                                placeholder="Size"
+                              />
+                            </div>
+
+                            <div className="col-span-4 lg:col-span-2">
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                value={item.quantity}
+                                onChange={(e) => updateItemField('quantity', e.target.value)}
+                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                                placeholder="Qty"
+                              />
+                            </div>
+
+                            <div className="col-span-5 lg:col-span-2">
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                value={item.rate}
+                                onChange={(e) => updateItemField('rate', e.target.value)}
+                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                                placeholder="Rate (₹)"
+                              />
+                            </div>
+
+                            <div className="col-span-12 lg:col-span-2 flex items-center justify-end gap-1">
+                              <span className="font-mono tabular-nums font-black text-amber-300 text-xs mr-1.5" title={formatINR(rowTotal)}>
+                                {formatINR(rowTotal)}
+                              </span>
+                              <div className="flex flex-col gap-0.5">
+                                <button
+                                  type="button"
+                                  disabled={iIdx === 0}
+                                  onClick={() => {
+                                    if (iIdx === 0) return;
+                                    setPurchaseFormData(prev => {
+                                      const nextGroups = [...prev.groups];
+                                      const itemsCopy = [...nextGroups[gIdx].items];
+                                      const temp = itemsCopy[iIdx - 1];
+                                      itemsCopy[iIdx - 1] = itemsCopy[iIdx];
+                                      itemsCopy[iIdx] = temp;
+                                      nextGroups[gIdx].items = itemsCopy;
+                                      return { ...prev, groups: nextGroups };
+                                    });
+                                  }}
+                                  className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                  title="Move item up"
+                                >
+                                  <ChevronUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={iIdx === (purchaseFormData.groups[gIdx]?.items.length || 0) - 1}
+                                  onClick={() => {
+                                    if (iIdx === (purchaseFormData.groups[gIdx]?.items.length || 0) - 1) return;
+                                    setPurchaseFormData(prev => {
+                                      const nextGroups = [...prev.groups];
+                                      const itemsCopy = [...nextGroups[gIdx].items];
+                                      const temp = itemsCopy[iIdx + 1];
+                                      itemsCopy[iIdx + 1] = itemsCopy[iIdx];
+                                      itemsCopy[iIdx] = temp;
+                                      nextGroups[gIdx].items = itemsCopy;
+                                      return { ...prev, groups: nextGroups };
+                                    });
+                                  }}
+                                  className="p-0.5 rounded text-gray-400 hover:text-amber-400 disabled:opacity-20 hover:bg-white/5 transition cursor-pointer"
+                                  title="Move item down"
+                                >
+                                  <ChevronDown className="w-3 h-3" />
+                                </button>
+                              </div>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -11092,104 +11372,39 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-1.5 items-center">
-                            <div className="col-span-2 sm:col-span-4 lg:col-span-3 relative">
-                              <input
-                                type="text"
-                                value={item.description}
-                                onFocus={() => setPurchaseSuggestKey(rowKey)}
-                                onBlur={() => setTimeout(() => setPurchaseSuggestKey(prev => prev === rowKey ? null : prev), 180)}
-                                onChange={(e) => {
-                                  setPurchaseSuggestKey(rowKey);
-                                  updateItemField('description', e.target.value);
-                                }}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white placeholder-gray-500"
-                                placeholder="Item name..."
-                              />
-                              {matchingInv.length > 0 && (
-                                <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-[#0c0d15]/90 backdrop-blur-2xl border border-amber-400/40 rounded-xl shadow-2xl max-h-44 overflow-y-auto divide-y divide-white/5">
-                                  {matchingInv.map(inv => (
-                                    <button
-                                      key={inv.id}
-                                      type="button"
-                                      onMouseDown={(e) => {
-                                        e.preventDefault();
-                                        setPurchaseFormData(prev => {
-                                          const nextGroups = [...prev.groups];
-                                          nextGroups[gIdx].items[iIdx] = {
-                                            ...nextGroups[gIdx].items[iIdx],
-                                            description: inv.name,
-                                            inventory_id: inv.id,
-                                            hsn: inv.hsn || '',
-                                            unit: inv.unit || 'PRS',
-                                            gstRate: Number(inv.gst_rate ?? 5),
-                                            rate: inv.purchase_price ? String(inv.purchase_price) : ''
-                                          };
-                                          return { ...prev, groups: nextGroups };
-                                        });
-                                        setPurchaseSuggestKey(null);
-                                      }}
-                                      className="w-full text-left px-2.5 py-1.5 hover:bg-amber-400/15 flex items-center justify-between gap-2 text-xs cursor-pointer"
-                                    >
-                                      <span className="font-bold text-white truncate">{inv.name}</span>
-                                      <span className="text-[10px] font-mono text-amber-300 shrink-0">
-                                        Stock: {inv.current_stock ?? 0} · ₹{inv.purchase_price || 0}
-                                      </span>
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="lg:col-span-1">
-                              <input
-                                type="text"
-                                value={item.size || ''}
-                                onChange={(e) => updateItemField('size', e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-amber-300 font-mono text-center placeholder-gray-500"
-                                placeholder="Size"
-                              />
-                            </div>
-
-                            <div className="lg:col-span-1">
+                          {/* Secondary Tax & Spec Bar: HSN, GST %, Unit, Base Amount, GST Split */}
+                          <div className="grid grid-cols-12 gap-2 items-center pt-2 pl-7 border-t border-white/5 text-[11px]">
+                            <div className="col-span-4 sm:col-span-2">
                               <input
                                 type="text"
                                 value={item.hsn || ''}
                                 onChange={(e) => updateItemField('hsn', e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-gray-200 font-mono text-center placeholder-gray-500"
-                                placeholder="HSN"
+                                className="w-full px-2 py-1 bg-white/5 border border-white/10 rounded-lg text-white text-center text-[11px] font-mono placeholder-gray-600 focus:outline-none focus:border-amber-400"
+                                placeholder="HSN / SAC"
                               />
                             </div>
 
-                            <div className="lg:col-span-1">
-                              <input
-                                type="number"
-                                step="any"
-                                min="0"
-                                value={item.gstRate ?? 5}
-                                onChange={(e) => updateItemField('gstRate', e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-amber-300 font-mono text-center placeholder-gray-500"
-                                placeholder="GST %"
-                              />
+                            <div className="col-span-4 sm:col-span-2">
+                              <div className="relative flex items-center">
+                                <span className="absolute left-2 text-[10px] text-gray-400 pointer-events-none">GST</span>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  value={item.gstRate ?? 5}
+                                  onChange={(e) => updateItemField('gstRate', e.target.value)}
+                                  className="w-full pl-9 pr-5 py-1 bg-white/5 border border-white/10 rounded-lg text-amber-300 font-mono text-right text-[11px] placeholder-gray-500 focus:outline-none focus:border-amber-400"
+                                  placeholder="5"
+                                />
+                                <span className="absolute right-2 text-[10px] text-gray-400 pointer-events-none">%</span>
+                              </div>
                             </div>
 
-                            <div className="lg:col-span-1">
-                              <input
-                                type="number"
-                                step="any"
-                                min="0"
-                                value={item.quantity}
-                                onChange={(e) => updateItemField('quantity', e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-500"
-                                placeholder="Qty"
-                              />
-                            </div>
-
-                            <div className="lg:col-span-1">
+                            <div className="col-span-4 sm:col-span-2">
                               <select
                                 value={item.unit || 'PRS'}
                                 onChange={(e) => updateItemField('unit', e.target.value)}
-                                className="w-full bg-[#12141e] border border-white/10 rounded-lg px-1.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-amber-400"
+                                className="w-full bg-[#12141e] border border-white/10 rounded-lg px-2 py-1 text-[11px] text-white font-mono focus:outline-none focus:border-amber-400"
                               >
                                 <option value="PRS">PRS</option>
                                 <option value="PCS">PCS</option>
@@ -11201,33 +11416,21 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                               </select>
                             </div>
 
-                            <div className="lg:col-span-1">
-                              <input
-                                type="number"
-                                step="any"
-                                min="0"
-                                value={item.rate}
-                                onChange={(e) => updateItemField('rate', e.target.value)}
-                                className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white font-mono text-right placeholder-gray-500"
-                                placeholder="Rate"
-                              />
-                            </div>
-
-                            <div className="lg:col-span-1 text-right font-mono text-xs text-gray-200 px-1.5 py-1.5 bg-white/[0.03] rounded-lg border border-white/5 truncate" title={formatINR(rowAmount)}>
-                              {rowAmount.toFixed(0)}
-                            </div>
-
-                            <div className="lg:col-span-1 text-right font-mono text-xs text-purple-300 px-1.5 py-1.5 bg-white/[0.03] rounded-lg border border-white/5 truncate" title={formatINR(rowTax)}>
-                              ₹{rowTax.toFixed(2)}
-                            </div>
-
-                            <div className="lg:col-span-1 text-right font-mono text-xs font-bold text-amber-300 px-1.5 py-1.5 bg-amber-400/10 rounded-lg border border-amber-400/20 truncate" title={formatINR(rowTotal)}>
-                              {rowTotal.toFixed(0)}
+                            <div className="col-span-12 sm:col-span-6 flex items-center justify-end gap-4 font-mono text-[11px] text-gray-400">
+                              <span>Base: <strong className="text-gray-200">{formatINR(rowAmount)}</strong></span>
+                              {isIgstMode ? (
+                                <span>IGST ({gstNum}%): <strong className="text-purple-300">{formatINR(rowTax)}</strong></span>
+                              ) : (
+                                <>
+                                  <span>CGST ({gstNum / 2}%): <strong className="text-purple-300">{formatINR(rowTax / 2)}</strong></span>
+                                  <span>SGST ({gstNum / 2}%): <strong className="text-purple-300">{formatINR(rowTax / 2)}</strong></span>
+                                </>
+                              )}
                             </div>
                           </div>
 
                           {/* Sub-row: Optional Description & Purchase Ledger / ITC Eligibility */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 pl-7">
                             <div className="flex items-center gap-2 flex-1 min-w-[200px]">
                               {item.show_description || item.item_description ? (
                                 <input
@@ -11235,7 +11438,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   value={item.item_description || ''}
                                   onChange={(e) => updateItemField('item_description', e.target.value)}
                                   placeholder="Optional item specification / description..."
-                                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-gray-200 placeholder-gray-500"
+                                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1 text-[11px] text-gray-200 placeholder-gray-500 focus:outline-none focus:border-amber-400"
                                 />
                               ) : (
                                 <button
@@ -12684,6 +12887,250 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               </div>
             </form>
           </motion.div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9.5 Direct SMTP Send Email Modal ─────────────────────────────── */}
+      {emailModalData && createPortal(
+        <div
+          className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 ui-backdrop-enter"
+          onClick={() => !emailSending && setEmailModalData(null)}
+        >
+          <div
+            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4 ui-modal-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                  <Mail className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-white">Send Email with PDF</h3>
+                  <p className="text-[11px] text-gray-400">
+                    Document: <span className="font-mono text-amber-300">{emailModalData.docId}</span>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={emailSending}
+                onClick={() => setEmailModalData(null)}
+                className="p-1.5 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {emailError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-300 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{emailError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSendEmailSubmit} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">
+                  Recipient Email <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={emailModalData.to}
+                  onChange={(e) => setEmailModalData(prev => ({ ...prev, to: e.target.value }))}
+                  placeholder="client@example.com"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Subject</label>
+                <input
+                  type="text"
+                  required
+                  value={emailModalData.subject}
+                  onChange={(e) => setEmailModalData(prev => ({ ...prev, subject: e.target.value }))}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-400 mb-1">Message</label>
+                <textarea
+                  rows={5}
+                  value={emailModalData.body}
+                  onChange={(e) => setEmailModalData(prev => ({ ...prev, body: e.target.value }))}
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400 resize-none"
+                />
+              </div>
+
+              {['quote', 'proforma', 'invoice', 'purchase'].includes(emailModalData.docType) && (
+                <div className="px-3 py-2 rounded-xl bg-amber-400/10 border border-amber-400/25 text-[11px] text-amber-200 flex items-center gap-2">
+                  <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>PDF attachment will be generated automatically and attached.</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                <button
+                  type="button"
+                  disabled={emailSending}
+                  onClick={() => setEmailModalData(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={emailSending}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>{emailSending ? 'Sending...' : 'Send Email'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── 9.6 Section Audit Trail Modal (Quotes, Proforma, Tax, Receipts, Vendors, Bills) ── */}
+      {sectionAuditOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[100000] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 ui-backdrop-enter"
+          onClick={() => setSectionAuditOpen(false)}
+        >
+          <div
+            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl ui-modal-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black">
+                  <History className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-white tracking-tight">
+                    {{
+                      quotation: 'Quotations Audit Trail',
+                      proforma: 'Proforma Invoices Audit Trail',
+                      invoice: 'Tax Invoices Audit Trail',
+                      payment: 'Payment Receipts Audit Trail',
+                      vendor: 'Vendors Audit Trail',
+                      purchase: 'Purchase Bills Audit Trail'
+                    }[sectionAuditType] || 'Section Audit Trail'}
+                  </h3>
+                  <p className="text-xs text-gray-400">Tracks who created, edited, emailed, or deleted records in this section and when</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSectionAuditOpen(false)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 py-3 shrink-0">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[11px] font-bold">
+                <span>
+                  {{
+                    quotation: 'Quotations Only',
+                    proforma: 'Proforma Only',
+                    invoice: 'Tax Invoices Only',
+                    payment: 'Receipts Only',
+                    vendor: 'Vendors Only',
+                    purchase: 'Purchase Bills Only'
+                  }[sectionAuditType] || sectionAuditType}
+                </span>
+              </div>
+              <div className="relative w-64">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search user, doc #, summary..."
+                  value={sectionAuditSearch}
+                  onChange={(e) => setSectionAuditSearch(e.target.value)}
+                  className="w-full bg-[#12141c] border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/50"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto rounded-2xl border border-white/10 custom-scrollbar">
+              {sectionAuditLoading ? (
+                <div className="py-12 text-center text-xs text-gray-400">Loading audit logs...</div>
+              ) : sectionAuditError ? (
+                <div className="py-12 text-center space-y-2">
+                  <div className="text-xs text-rose-300 font-semibold">{sectionAuditError}</div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenSectionAudit(activeTab)}
+                    className="px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-bold cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : (() => {
+                const q = sectionAuditSearch.toLowerCase().trim();
+                const visibleLogs = sectionAuditLogs.filter(log => !q || (
+                  (log.actor_name || '').toLowerCase().includes(q) ||
+                  (log.entity_id || '').toLowerCase().includes(q) ||
+                  (log.summary || '').toLowerCase().includes(q) ||
+                  (log.action || '').toLowerCase().includes(q)
+                ));
+                if (visibleLogs.length === 0) {
+                  return (
+                    <div className="py-12 text-center text-xs text-gray-400">
+                      No audit events found for this section. Creates, edits, emails, and deletes are logged automatically.
+                    </div>
+                  );
+                }
+                return (
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="sticky top-0 bg-[#141622] border-b border-white/10 text-[10px] uppercase tracking-wider text-gray-400">
+                      <tr>
+                        <th className="py-2.5 px-3">When</th>
+                        <th className="py-2.5 px-3">Doc / ID</th>
+                        <th className="py-2.5 px-3">Action</th>
+                        <th className="py-2.5 px-3">Who</th>
+                        <th className="py-2.5 px-3">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.05]">
+                      {visibleLogs.map(log => (
+                        <tr key={log.id} className="hover:bg-white/[0.02]">
+                          <td className="py-2.5 px-3 font-mono text-gray-300 whitespace-nowrap">
+                            {log.created_at ? new Date(log.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-amber-300 whitespace-nowrap">{log.entity_id}</td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span className={cn(
+                              "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                              log.action === 'CREATE' ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+                              log.action === 'DELETE' ? "bg-rose-500/15 text-rose-300 border-rose-500/30" :
+                              log.action === 'SEND_EMAIL' ? "bg-sky-500/15 text-sky-300 border-sky-500/30" :
+                              "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                            )}>
+                              {log.action}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <div className="font-semibold text-white">{log.actor_name || 'System'}</div>
+                            {log.actor_role && <div className="text-[9px] uppercase text-gray-500">{log.actor_role}</div>}
+                          </td>
+                          <td className="py-2.5 px-3 text-gray-300">{log.summary}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              })()}
+            </div>
+          </div>
         </div>,
         document.body
       )}
