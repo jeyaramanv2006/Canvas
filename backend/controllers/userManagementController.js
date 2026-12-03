@@ -555,6 +555,42 @@ export async function markMyApprovalsSeen(req, res) {
   }
 }
 
+export async function deleteMyApproval(req, res) {
+  try {
+    const actor = req.user;
+    const actionId = parseInt(req.params.id, 10);
+    if (!Number.isFinite(actionId)) {
+      return res.status(400).json({ error: 'Invalid notification ID' });
+    }
+    const existing = await db.prepare('SELECT id, requested_by_id, status FROM pending_user_actions WHERE id = ?').get(actionId);
+    if (!existing || Number(existing.requested_by_id) !== Number(actor.id)) {
+      return res.status(404).json({ error: 'Notification not found' });
+    }
+    if (!['APPROVED', 'REJECTED'].includes(String(existing.status || '').toUpperCase())) {
+      return res.status(400).json({ error: 'Pending requests cannot be deleted until reviewed by CEO.' });
+    }
+    await db.prepare('DELETE FROM pending_user_actions WHERE id = ? AND requested_by_id = ?').run(actionId, actor.id);
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('deleteMyApproval error:', error);
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function clearDecidedMyApprovals(req, res) {
+  try {
+    const actor = req.user;
+    await db.prepare(`
+      DELETE FROM pending_user_actions
+      WHERE requested_by_id = ? AND status IN ('APPROVED', 'REJECTED')
+    `).run(actor.id);
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('clearDecidedMyApprovals error:', error);
+    return res.status(500).json({ error: error.message });
+  }
+}
+
 // ── 9. Decide Pending Approval (Approve / Reject by CEO) ─────────────────────
 export async function decideApproval(req, res) {
   try {

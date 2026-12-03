@@ -2016,6 +2016,95 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     }
   };
 
+  const handleExportSalesCSV = (tab = activeTab) => {
+    const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const downloadRows = (filename, headers, rows) => {
+      const content = [headers.join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\n');
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    };
+
+    const today = new Date().toISOString().split('T')[0];
+
+    if (tab === 'payments') {
+      const targets = selectedPaymentIds.size > 0
+        ? filteredPayments.filter(p => selectedPaymentIds.has(p.id))
+        : filteredPayments;
+      if (targets.length === 0) return showToast('No payment receipts to export.');
+      const headers = ['Receipt #', 'Date', 'Billed To', 'Linked Invoice #', 'Amount (INR)', 'Payment Type', 'Mode', 'Reference #', 'Status', 'Recorded By', 'Notes', 'Tags'];
+      const rows = targets.map(p => [
+        p.id,
+        formatDate(p.recorded_at || p.date || p.payment_date),
+        p.school_name || '',
+        p.invoice_id || '',
+        Number(p.amount || 0),
+        (p.is_advance || p.payment_type === 'Advance Paid') ? 'Advance Paid' : 'Invoice Payment',
+        p.payment_method || p.mode || '',
+        p.reference_number || p.reference_id || '',
+        p.status || 'Settled',
+        p.recorded_by_name || '',
+        p.notes || '',
+        Array.isArray(p.tags) ? p.tags.join('; ') : ''
+      ]);
+      downloadRows(`Payment_Receipts_${today}.csv`, headers, rows);
+      return showToast(`Exported ${targets.length} payment receipts to CSV.`);
+    }
+
+    const isQuote = tab === 'quotes';
+    const isProforma = tab === 'proforma';
+    const list = isQuote ? filteredQuotes : isProforma ? filteredProformas : filteredInvoices;
+    const selSet = isQuote ? selectedQuoteIds : isProforma ? selectedProformaIds : selectedInvoiceIds;
+    const targets = selSet.size > 0 ? list.filter(d => selSet.has(d.id)) : list;
+    if (targets.length === 0) return showToast(`No ${tab} records to export.`);
+
+    const headers = [
+      'Doc #', 'Date', 'Client / School', 'District', 'Status', 'Item #', 'Item Name', 'Size', 'HSN', 'Qty', 'Unit', 'Rate (INR)', 'GST %', 'Item Total (INR)',
+      'Subtotal (INR)', 'Tax Amount (INR)', 'Discount (INR)', 'Extra Charges (INR)', 'Delivery Charges (INR)', 'Grand Total (INR)', 'Paid / Advance (INR)', 'Outstanding (INR)', 'Canvasser'
+    ];
+    const rows = [];
+    targets.forEach(doc => {
+      const items = Array.isArray(doc.items) && doc.items.length > 0 ? doc.items : [{}];
+      items.forEach((it, idx) => {
+        rows.push([
+          doc.id,
+          formatDate(doc.doc_date || doc.created_at || doc.date),
+          doc.school_name || '',
+          doc.district || '',
+          doc.payment_status || doc.status || '',
+          idx + 1,
+          it.name || it.description || '',
+          it.size || '',
+          it.hsn || '',
+          it.quantity ?? it.qty ?? '',
+          it.unit || '',
+          it.unit_rate ?? it.rate ?? '',
+          it.gst_rate ?? it.gstRate ?? '',
+          it.total ?? it.amount ?? '',
+          doc.subtotal ?? 0,
+          doc.tax_amount ?? 0,
+          doc.discount_amount ?? 0,
+          doc.extra_charges ?? 0,
+          doc.delivery_charges ?? 0,
+          doc.grand_total ?? 0,
+          doc.paid_amount ?? 0,
+          doc.outstanding_balance ?? Math.max(0, Number(doc.grand_total || 0) - Number(doc.paid_amount || 0)),
+          doc.canvasser_name || ''
+        ]);
+      });
+    });
+
+    const prefix = isQuote ? 'Quotations' : isProforma ? 'Proforma_Invoices' : 'Tax_Invoices';
+    downloadRows(`${prefix}_${today}.csv`, headers, rows);
+    showToast(`Exported ${targets.length} ${prefix.replace('_', ' ').toLowerCase()} with line items to CSV.`);
+  };
+
   const handleExportPurchasesCSV = () => {
     const targets = selectedPurchaseIds.size > 0
       ? filteredPurchases.filter(p => selectedPurchaseIds.has(p.id))
@@ -2026,31 +2115,55 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
       return;
     }
 
-    const headers = ['ID', 'Expense Date', 'Invoice #', 'Vendor', 'Amount (INR)', 'Paid (INR)', 'Due (INR)', 'Status', 'Payment Date', 'Expenditure Type', 'Reverse Charge', 'Groups'];
-    const rows = targets.map(p => [
-      p.id,
-      p.expenseDate,
-      `"${p.invoiceNumber}"`,
-      `"${p.vendorName}"`,
-      p.amount,
-      p.amountPaid,
-      p.dueAmount,
-      p.status,
-      p.paymentDate,
-      p.expenditureType,
-      p.reverseCharge,
-      `"${p.groups.map(g => g.name).join(', ')}"`
-    ]);
+    const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = [
+      'Bill ID', 'Expense Date', 'Due Date', 'Vendor Invoice #', 'Vendor', 'Status',
+      'Item #', 'Item Name', 'Size', 'HSN', 'Qty', 'Unit', 'Rate (INR)', 'GST %', 'Item Total (INR)',
+      'Subtotal (INR)', 'Tax Total (INR)', 'Discount (INR)', 'Extra Charges (INR)', 'Bill Total (INR)', 'Paid (INR)', 'Due (INR)'
+    ];
+    const rows = [];
+    targets.forEach(p => {
+      const flatItems = (p.groups || []).flatMap(g => g.items || []);
+      const items = flatItems.length > 0 ? flatItems : [{}];
+      items.forEach((it, idx) => {
+        rows.push([
+          p.id,
+          formatDate(p.expenseDate),
+          formatDate(p.dueDate),
+          p.invoiceNumber || '',
+          p.vendorName || '',
+          p.status || '',
+          idx + 1,
+          it.description || it.name || '',
+          it.size || '',
+          it.hsn || '',
+          it.quantity ?? '',
+          it.unit || '',
+          it.rate ?? '',
+          it.gstRate ?? '',
+          it.total ?? it.amount ?? '',
+          p.subtotal ?? 0,
+          p.tax_total ?? 0,
+          p.discount_amount ?? 0,
+          p.extra_charges ?? 0,
+          p.amount ?? 0,
+          p.amountPaid ?? 0,
+          p.dueAmount ?? 0
+        ]);
+      });
+    });
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const content = [headers.join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\n');
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Purchases_Refrens_Export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.href = url;
+    link.setAttribute('download', `Purchase_Bills_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast(`Exported ${targets.length} purchase bills to CSV.`);
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${targets.length} purchase bills with line items to CSV.`);
   };
 
   const toggleSelectVendor = (id) => {
@@ -4336,6 +4449,19 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               {expandAll ? <Minus className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
               <span>{expandAll ? 'Collapse' : 'Expand Items'}</span>
             </button>
+
+            {/* Export CSV (Quotes / Proforma / Tax Invoices / Payment Receipts) */}
+            {['quotes', 'proforma', 'invoices', 'payments'].includes(activeTab) && (
+              <button
+                type="button"
+                onClick={() => handleExportSalesCSV(activeTab)}
+                className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                title="Download CSV with all current records"
+              >
+                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <span>CSV</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -4589,46 +4715,47 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                       type="checkbox"
                       checked={filteredPayments.length > 0 && selectedPaymentIds.size === filteredPayments.length}
                       onChange={toggleSelectAllPayments}
-                      className="rounded border-white/20 bg-black/40 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                      className="rounded border-white/20 bg-black/40 text-[#CACAAA] focus:ring-[#CACAAA]/50 cursor-pointer"
                       title="Select All Payment Receipts"
                     />
                   </th>
                   <th className="py-3.5 px-2 w-10 text-center shrink-0">#</th>
                   <th
                     onClick={() => handleSort('date')}
-                    className="py-3.5 px-3 min-w-[100px] text-center cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[100px] text-center cursor-pointer hover:text-[#CACAAA] transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Date"
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span>Date</span>
                       {sortField === 'date' && (
-                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-[#CACAAA]" /> : <ArrowDown className="w-3 h-3 text-[#CACAAA]" />
                       )}
                     </div>
                   </th>
                   <th className="py-3.5 px-2 w-8 text-center shrink-0" title="Expand Linked Invoices">+</th>
                   <th
                     onClick={() => handleSort('id')}
-                    className="py-3.5 px-3 min-w-[160px] text-center cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 min-w-[160px] text-center cursor-pointer hover:text-[#CACAAA] transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Receipt Number"
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span>Receipt #</span>
                       {sortField === 'id' && (
-                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-[#CACAAA]" /> : <ArrowDown className="w-3 h-3 text-[#CACAAA]" />
                       )}
                     </div>
                   </th>
                   <th className="py-3.5 px-3 w-[230px] min-w-[230px] max-w-[250px] text-center whitespace-nowrap">Billed To</th>
+                  <th className="py-3.5 px-3 min-w-[150px] text-center whitespace-nowrap">Invoice #</th>
                   <th
                     onClick={() => handleSort('grand_total')}
-                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-emerald-300 transition-colors select-none whitespace-nowrap"
+                    className="py-3.5 px-3 text-center min-w-[110px] cursor-pointer hover:text-[#CACAAA] transition-colors select-none whitespace-nowrap"
                     title="Click to sort by Amount Received"
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span>Amount Received</span>
                       {sortField === 'grand_total' && (
-                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-emerald-400" /> : <ArrowDown className="w-3 h-3 text-emerald-400" />
+                        sortDirection === 'asc' ? <ArrowUp className="w-3 h-3 text-[#CACAAA]" /> : <ArrowDown className="w-3 h-3 text-[#CACAAA]" />
                       )}
                     </div>
                   </th>
@@ -4727,7 +4854,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: q.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{q.school_name}</span>
@@ -5152,7 +5279,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: p.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{p.school_name}</span>
@@ -5614,7 +5741,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: inv.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
+                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{inv.school_name}</span>
@@ -6007,7 +6134,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                       <React.Fragment key={p.id}>
                         <tr className={cn(
                           "hover:bg-white/[0.02] transition-colors group text-xs",
-                          isSelected && "bg-emerald-500/[0.05]",
+                          isSelected && "bg-[#CACAAA]/[0.06]",
                           activeActionMenuPaymentId === p.id && "relative z-[60]"
                         )}>
                           {/* Col 1: Checkbox */}
@@ -6016,7 +6143,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleSelectPayment(p.id)}
-                              className="rounded border-white/20 bg-black/40 text-emerald-400 focus:ring-emerald-400/50 cursor-pointer"
+                              className="rounded border-white/20 bg-black/40 text-[#CACAAA] focus:ring-[#CACAAA]/50 cursor-pointer"
                             />
                           </td>
 
@@ -6036,7 +6163,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                               title={isExpanded ? "Collapse Linked Invoices" : "Expand Linked Invoices"}
                               className={cn(
                                 "p-1 rounded-md transition-colors cursor-pointer inline-flex items-center justify-center",
-                                isExpanded ? "bg-emerald-400/20 text-emerald-400" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
+                                isExpanded ? "bg-[#CACAAA]/20 text-[#CACAAA]" : "bg-white/[0.05] hover:bg-white/10 text-gray-400 hover:text-white"
                               )}
                             >
                               {isExpanded ? <Minus className="w-3 h-3 stroke-[2.5]" /> : <Plus className="w-3 h-3 stroke-[2.5]" />}
@@ -6048,7 +6175,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                             <button
                               type="button"
                               onClick={() => setViewingReceipt(p)}
-                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-emerald-400/10 border border-emerald-400/50 text-emerald-300 hover:bg-emerald-400/20 shadow-sm shadow-emerald-400/10 tracking-wider cursor-pointer group/recnum"
+                              className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-xl font-mono font-black text-xs bg-[#CACAAA]/10 border border-[#CACAAA]/50 text-[#CACAAA] hover:bg-[#CACAAA]/20 shadow-sm shadow-[#CACAAA]/10 tracking-wider cursor-pointer group/recnum"
                               title="Click to Open Official Payment Receipt"
                             >
                               <span>{p.id}</span>
@@ -6068,7 +6195,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   district: p.district
                                 });
                               }}
-                              className="font-bold text-xs text-white hover:text-amber-300 transition-colors uppercase tracking-tight text-center cursor-pointer underline decoration-dotted decoration-amber-400/80 underline-offset-4 block mx-auto"
+                              className="font-bold text-xs text-white hover:text-[#CACAAA] transition-colors uppercase tracking-tight text-center cursor-pointer block mx-auto"
                               title="Click to view School Portfolio"
                             >
                               <span className="line-clamp-2 break-words text-ellipsis">{p.school_name}</span>
@@ -6076,18 +6203,43 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                             <div className="text-[11px] text-gray-400 flex items-center justify-center gap-1.5 mt-1 font-medium">
                               <MapPin className="w-3 h-3 text-gray-500 shrink-0" />
                               <span>{p.district || 'Tamil Nadu'}</span>
-                              {p.invoice_id && (
-                                <>
-                                  <span className="text-gray-600">·</span>
-                                  <span className="text-emerald-400 font-mono font-semibold">Inv: {p.invoice_id}</span>
-                                </>
-                              )}
                             </div>
+                          </td>
+
+                          {/* Col 6b: Linked Invoice # (Light Blue for Tax Invoice, Purple for Proforma) */}
+                          <td className="py-6 px-3 text-center whitespace-nowrap">
+                            {p.invoice_id ? (() => {
+                              const isLinkedProforma = (proformaInvoices || []).some(pf => String(pf.id) === String(p.invoice_id))
+                                || String(p.invoice_id).includes('PR-INV');
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (linkedInv) {
+                                      setQuickPreviewQuote(linkedInv);
+                                      setQuickPreviewDocType(isLinkedProforma ? 'proforma' : 'invoice');
+                                    }
+                                  }}
+                                  className={cn(
+                                    "inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-xl font-mono font-bold text-[11px] border transition-colors",
+                                    linkedInv && "cursor-pointer",
+                                    isLinkedProforma
+                                      ? "bg-purple-500/10 border-purple-500/40 text-purple-300 hover:bg-purple-500/20"
+                                      : "bg-sky-400/10 border-sky-400/40 text-sky-300 hover:bg-sky-400/20"
+                                  )}
+                                  title={isLinkedProforma ? 'Linked Proforma Invoice' : 'Linked Tax Invoice'}
+                                >
+                                  {p.invoice_id}
+                                </button>
+                              );
+                            })() : (
+                              <span className="text-gray-500 font-mono text-xs">—</span>
+                            )}
                           </td>
 
                           {/* Col 7: Amount Received & Remaining Balance */}
                           <td className="py-6 px-3 text-center font-mono whitespace-nowrap text-xs">
-                            <div className="font-black text-emerald-400">{formatINR(p.amount)}</div>
+                            <div className="font-black text-[#CACAAA]">{formatINR(p.amount)}</div>
                             {(p.is_advance || p.payment_type === 'Advance Paid') && (
                               <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[9px] font-bold uppercase tracking-wider">
                                 Advance Paid
@@ -6119,13 +6271,13 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                           <td className="py-6 px-3 text-center whitespace-nowrap">
                             <div className="flex items-center justify-center gap-1">
                               {(p.tags || []).map((t, tIdx) => (
-                                <span key={tIdx} className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 px-1.5 py-0.5 rounded text-[9px] font-bold">
+                                <span key={tIdx} className="inline-flex items-center gap-1 bg-[#CACAAA]/10 text-[#CACAAA] border border-[#CACAAA]/25 px-1.5 py-0.5 rounded text-[9px] font-bold">
                                   <span>{t}</span>
                                   <button
                                     type="button"
                                     onClick={(e) => { e.stopPropagation(); handleRemoveTag(p, 'payment', t); }}
                                     title={`Remove ${t}`}
-                                    className="text-emerald-400 hover:text-rose-400 ml-0.5 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors"
+                                    className="text-[#CACAAA] hover:text-rose-400 ml-0.5 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors"
                                   >
                                     <X className="w-2.5 h-2.5" />
                                   </button>
@@ -6140,16 +6292,16 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                     value={tagInputValue}
                                     onChange={(e) => setTagInputValue(e.target.value)}
                                     onKeyDown={(e) => { if (e.key === 'Enter') handleAddTag(p, 'payment'); }}
-                                    className="w-16 bg-black border border-emerald-400 px-1 py-0.5 text-[9px] text-white rounded"
+                                    className="w-16 bg-black border border-[#CACAAA] px-1 py-0.5 text-[9px] text-white rounded"
                                   />
-                                  <button onClick={() => handleAddTag(p, 'payment')} className="text-emerald-400 hover:text-emerald-300 cursor-pointer"><Check className="w-3 h-3" /></button>
+                                  <button onClick={() => handleAddTag(p, 'payment')} className="text-[#CACAAA] hover:text-white cursor-pointer"><Check className="w-3 h-3" /></button>
                                   <button onClick={() => setTagInputDocId(null)} className="text-gray-400 hover:text-white cursor-pointer"><X className="w-3 h-3" /></button>
                                 </div>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => { setTagInputDocId(p.id); setTagInputValue(''); }}
-                                  className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-0.5 cursor-pointer"
+                                  className="text-[10px] text-[#CACAAA] hover:text-[#e3e3cd] font-bold flex items-center gap-0.5 cursor-pointer"
                                 >
                                   + Add Tags
                                 </button>
@@ -6577,21 +6729,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   document.body.removeChild(link);
                   showToast(`Exported ${toExport.length} vendors to CSV.`);
                 }}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/70 hover:text-white border border-white/[0.08] hover:border-white/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                 title="Download CSV"
               >
                 <Download className="w-3.5 h-3.5 text-amber-400" />
-                <span>Download CSV</span>
-              </button>
-
-              {/* Primary + Add Vendor Button */}
-              <button
-                type="button"
-                onClick={handleOpenAddVendor}
-                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 transition-all cursor-pointer shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Add Vendor</span>
+                <span>CSV</span>
               </button>
             </div>
           </div>
@@ -7096,11 +7238,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <button
                   type="button"
                   onClick={handleExportPurchasesCSV}
-                  className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  title="Download CSV with line items"
                 >
                   <Download className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Download As</span>
-                  <ChevronDown className="w-3 h-3 text-white/40" />
+                  <span>CSV</span>
                 </button>
                 <button
                   type="button"
@@ -7119,14 +7261,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                       <span>Expand All Items</span>
                     </>
                   )}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOpenAddPurchase}
-                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs flex items-center gap-1.5 shadow-md shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>Add Expense</span>
                 </button>
               </div>
             </div>
@@ -7966,20 +8100,11 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <button
                   type="button"
                   onClick={handleExportPayoutsCSV}
-                  className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   title="Export Payout Records to CSV"
                 >
                   <Download className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Download CSV</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleOpenAddPayout}
-                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-amber-400/20 active:scale-95 transition-all cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  <span>+ Create Payout Receipt</span>
+                  <span>CSV</span>
                 </button>
               </div>
             </div>

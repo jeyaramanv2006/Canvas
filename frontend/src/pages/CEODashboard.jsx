@@ -12,7 +12,8 @@ import {
   CheckCircle2,
   XCircle,
   ShieldCheck,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 
 import { AuthContext } from '../App';
@@ -617,6 +618,21 @@ export default function CEODashboard() {
                     <span className="text-xs font-extrabold text-white">Submitted Requests ({myApprovalsList.length})</span>
                   </div>
                   <div className="flex items-center gap-1.5">
+                    {myApprovalsList.some(x => x.status === 'APPROVED' || x.status === 'REJECTED') && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await mockApi.clearDecidedMyApprovals();
+                            setMyApprovalsList(prev => prev.filter(x => x.status === 'PENDING'));
+                          } catch { }
+                        }}
+                        className="text-[10px] font-bold text-rose-300 hover:text-rose-200 px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/25 cursor-pointer"
+                        title="Remove all accepted/rejected notifications"
+                      >
+                        Clear decided
+                      </button>
+                    )}
                     {unreadSubmissionCount > 0 && (
                       <button
                         type="button"
@@ -668,14 +684,32 @@ export default function CEODashboard() {
                               {isUnread && <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" title="Unread" />}
                               <span className="text-xs font-bold text-white leading-snug truncate">{item.title}</span>
                             </div>
-                            <span className={cn(
-                              "px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
-                              isAccepted ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
-                              isRejected ? "bg-rose-500/15 text-rose-300 border-rose-500/30" :
-                              "bg-amber-400/15 text-amber-300 border-amber-400/30"
-                            )}>
-                              {isAccepted ? 'Accepted' : isRejected ? 'Rejected' : 'Unseen / Pending'}
-                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className={cn(
+                                "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                                isAccepted ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+                                isRejected ? "bg-rose-500/15 text-rose-300 border-rose-500/30" :
+                                "bg-amber-400/15 text-amber-300 border-amber-400/30"
+                              )}>
+                                {isAccepted ? 'Accepted' : isRejected ? 'Rejected' : 'Unseen / Pending'}
+                              </span>
+                              {(isAccepted || isRejected) && (
+                                <button
+                                  type="button"
+                                  onClick={async (e) => {
+                                    e.stopPropagation();
+                                    try {
+                                      await mockApi.deleteMyApproval(item.id);
+                                      setMyApprovalsList(prev => prev.filter(x => x.id !== item.id));
+                                    } catch { }
+                                  }}
+                                  className="p-1 rounded-lg text-gray-400 hover:text-rose-400 hover:bg-rose-500/15 transition cursor-pointer"
+                                  title="Delete notification"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
                           </div>
                           <div className="text-[10px] text-gray-400 flex items-center justify-between font-mono">
                             <span>#{item.id}</span>
@@ -764,6 +798,44 @@ export default function CEODashboard() {
 
       {/* Isolated Below-Navbar Content Stage (never unmounts outer shell so navbar stays rock-steady) */}
       <main className="flex-1 w-full max-w-none px-3 sm:px-5 lg:px-7 py-5 sm:py-6 pb-32 md:pb-10 [overflow-anchor:none]">
+        {!contentSection && (() => {
+          const firstName = String(user?.name || 'there').trim().split(/\s+/)[0] || 'there';
+          const welcomeText = `Welcome ${firstName}`;
+          return (
+            <div className="min-h-[72vh] flex flex-col items-center justify-center text-center select-none px-4">
+              <motion.h1
+                key={welcomeText}
+                style={{ fontFamily: "'Google Sans', 'Plus Jakarta Sans', 'Inter', sans-serif" }}
+                className="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white flex flex-wrap justify-center"
+                initial="hidden"
+                animate="visible"
+              >
+                {welcomeText.split('').map((ch, idx) => (
+                  <motion.span
+                    key={`${ch}-${idx}`}
+                    initial={{ opacity: 0, y: 12, filter: 'blur(4px)' }}
+                    animate={{
+                      opacity: [0, 1, 1, 0],
+                      y: [12, 0, 0, -6],
+                      filter: ['blur(4px)', 'blur(0px)', 'blur(0px)', 'blur(3px)']
+                    }}
+                    transition={{
+                      duration: 3.4,
+                      times: [0, 0.14, 0.84, 1],
+                      delay: idx * 0.032,
+                      repeat: Infinity,
+                      repeatDelay: 0.45,
+                      ease: [0.22, 1, 0.36, 1]
+                    }}
+                    className={idx >= 8 ? "text-amber-300" : "text-white"}
+                  >
+                    {ch === ' ' ? '\u00A0' : ch}
+                  </motion.span>
+                ))}
+              </motion.h1>
+            </div>
+          );
+        })()}
         {contentSection && (
           <div
             className={cn(

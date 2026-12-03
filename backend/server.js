@@ -54,6 +54,8 @@ app.post('/api/users/:id/reset-password', authenticateToken, requireAdmin, userM
 app.get('/api/approvals', authenticateToken, requireCEO, userManagementController.getPendingApprovals);
 app.get('/api/approvals/my', authenticateToken, requireAdmin, userManagementController.getMyApprovals);
 app.post('/api/approvals/my/mark-seen', authenticateToken, requireAdmin, userManagementController.markMyApprovalsSeen);
+app.delete('/api/approvals/my/:id', authenticateToken, requireAdmin, userManagementController.deleteMyApproval);
+app.delete('/api/approvals/my', authenticateToken, requireAdmin, userManagementController.clearDecidedMyApprovals);
 app.post('/api/approvals/:id/decide', authenticateToken, requireCEO, userManagementController.decideApproval);
 app.post('/api/approvals/:id/decision', authenticateToken, requireCEO, userManagementController.decideApproval);
 

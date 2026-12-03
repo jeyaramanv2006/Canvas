@@ -504,10 +504,6 @@ export default function ActivityCalendarModule({ onNavigateActivity = null }) {
               <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
                 {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               </h2>
-              <span className="text-white/25">·</span>
-              <span className="text-xs font-mono text-amber-400 font-bold">
-                {monthSummary.totalEvents} Events across {monthSummary.activeDays} Days
-              </span>
             </div>
             <p className="text-xs text-white/50 mt-0.5">
               Unified timeline of invoices, quotations, purchases, regular expenses, stock movements, field visits, and letterheads.

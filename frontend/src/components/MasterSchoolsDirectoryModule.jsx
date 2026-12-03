@@ -330,21 +330,20 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
               <Building2 className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
                   Tamil Nadu Master Schools Catalog
                 </h2>
-                <span className="text-white/25">·</span>
-                <span className={cn(
-                  "text-[11px] uppercase font-bold tracking-wide font-mono",
-                  isCEO ? "text-amber-400/90" : "text-blue-300"
-                )}>
-                  {isCEO ? "CEO Master Control" : `${currentUser?.roleTitle || (currentUser?.role || 'Executive').toUpperCase()} · View & Request`}
+                <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] font-mono font-bold text-gray-300">
+                  {availableDistricts.length} Districts
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] font-mono font-bold text-gray-300">
+                  {filteredSchools.length.toLocaleString('en-IN')} Matching
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] font-mono font-bold text-gray-400">
+                  {schoolList.length.toLocaleString('en-IN')} Total
                 </span>
               </div>
-              <p className="text-xs text-white/50 mt-0.5 leading-relaxed">
-                Verified institutional registry across <strong className="text-white font-mono">{availableDistricts.length}</strong> districts · <strong className="text-white font-mono">{schoolList.length.toLocaleString('en-IN')}</strong> schools total · <strong className="text-emerald-400 font-mono">{filteredSchools.length.toLocaleString('en-IN')}</strong> matching view
-              </p>
             </div>
           </div>
 

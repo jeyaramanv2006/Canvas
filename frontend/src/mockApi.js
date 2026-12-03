@@ -251,6 +251,14 @@ export const mockApi = {
     return await api.post('/approvals/my/mark-seen', {});
   },
 
+  async deleteMyApproval(actionId) {
+    return await api.delete(`/approvals/my/${actionId}`);
+  },
+
+  async clearDecidedMyApprovals() {
+    return await api.delete('/approvals/my');
+  },
+
   async decideApproval(actionId, decision, notes = '') {
     return await api.post(`/approvals/${actionId}/decide`, {
       decision,

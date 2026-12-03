@@ -814,7 +814,7 @@ export default function RegularExpensesPanel({
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-500/20 via-sky-500/20 to-purple-500/20 border border-white/10 flex items-center justify-center text-amber-400 shrink-0 shadow-inner">
+            <div className="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
               <BarChart3 className="w-4 h-4" />
             </div>
             <div>
@@ -822,32 +822,31 @@ export default function RegularExpensesPanel({
                 <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
                   Fleet Trends &amp; Multi-Canvasser Intelligence
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/25">
-                  {metrics.canvassersList.length} Canvassers Fleet
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white/[0.06] text-gray-300 border border-white/10">
+                  {metrics.canvassersList.length} Canvassers
                 </span>
               </div>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                Comparing spend allocation, field visit efficiency (ROI), daily burn rates &amp; itemized other costs
+              <p className="text-[11px] text-white/50 mt-0.5">
+                Spend allocation, cost per visit, daily burn rates &amp; itemized costs
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5 self-end sm:self-auto">
-            {/* Quick overview pills when collapsed */}
             {!showCharts && metrics.canvassersList.length > 0 && (
-              <div className="hidden md:flex items-center gap-2 text-[11px] font-mono mr-1">
-                <span className="px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06] text-gray-300">
-                  Fleet ROI: <strong className="text-emerald-400 font-bold">{metrics.fleetCostPerVisit > 0 ? `₹${formatINR(metrics.fleetCostPerVisit)}/visit` : '—'}</strong>
+              <div className="hidden md:flex items-center gap-2 text-[11px] font-mono">
+                <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-gray-300">
+                  ROI: <strong className="text-amber-300 font-bold">{metrics.fleetCostPerVisit > 0 ? `${formatINR(metrics.fleetCostPerVisit)}/visit` : '—'}</strong>
                 </span>
-                <span className="px-2.5 py-1 rounded-xl bg-white/[0.04] border border-white/[0.06] text-gray-300">
-                  Burn: <strong className="text-sky-400 font-bold">₹{formatINR(metrics.fleetDailyBurnRate)}/day</strong>
+                <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-gray-300">
+                  Burn: <strong className="text-white font-bold">{formatINR(metrics.fleetDailyBurnRate)}/day</strong>
                 </span>
               </div>
             )}
             <button
               type="button"
               onClick={() => setShowCharts(!showCharts)}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/15 to-amber-500/5 hover:from-amber-500/25 hover:to-amber-500/15 border border-amber-500/30 text-amber-300 hover:text-amber-200 text-xs font-bold transition-all cursor-pointer shadow-sm active:scale-95"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/15 hover:border-amber-400/40 text-amber-300 text-xs font-bold transition-all cursor-pointer active:scale-95"
             >
               <span>{showCharts ? 'Collapse Trends' : 'Analyze Fleet Trends'}</span>
               {showCharts ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -857,63 +856,63 @@ export default function RegularExpensesPanel({
 
         {/* Expanded Trends Content */}
         {showCharts && (
-          <div className="mt-5 space-y-5 pt-4 border-t border-white/[0.06]">
-            {/* 4 Fleet Intelligence Badges */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+          <div className="mt-5 space-y-5 pt-4 border-t border-white/[0.08]">
+            {/* 4 Fleet Intelligence Cards (Unified Dark-Glass + Amber Theme) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-white/[0.025] border border-white/10 rounded-2xl p-4">
                 <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
-                  <span>Fleet Cost Per Visit (ROI)</span>
-                  <Target className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Fleet Cost Per Visit</span>
+                  <Target className="w-3.5 h-3.5 text-amber-400" />
                 </div>
-                <div className="text-lg font-black font-mono text-emerald-300 mt-1">
-                  {metrics.fleetCostPerVisit > 0 ? `${formatINR(metrics.fleetCostPerVisit)}` : '—'}
+                <div className="text-lg font-black font-mono text-white mt-1.5">
+                  {metrics.fleetCostPerVisit > 0 ? formatINR(metrics.fleetCostPerVisit) : '—'}
                   <span className="text-[11px] font-normal text-gray-400 ml-1">/ visit</span>
                 </div>
-                <div className="text-[10px] text-gray-400 mt-0.5 truncate">
-                  {metrics.fleetTotalVisits} total visits across {formatINR(metrics.fleetTotalSpend)} spend
+                <div className="text-[10px] text-gray-400 mt-1 truncate">
+                  {metrics.fleetTotalVisits} visits · {formatINR(metrics.fleetTotalSpend)} spend
                 </div>
               </div>
 
-              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+              <div className="bg-white/[0.025] border border-white/10 rounded-2xl p-4">
                 <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
                   <span>Daily Team Burn Rate</span>
-                  <Zap className="w-3.5 h-3.5 text-sky-400" />
+                  <Zap className="w-3.5 h-3.5 text-amber-400" />
                 </div>
-                <div className="text-lg font-black font-mono text-sky-300 mt-1">
+                <div className="text-lg font-black font-mono text-white mt-1.5">
                   {formatINR(metrics.fleetDailyBurnRate)}
                   <span className="text-[11px] font-normal text-gray-400 ml-1">/ active day</span>
                 </div>
-                <div className="text-[10px] text-gray-400 mt-0.5 truncate">
-                  Across {metrics.totalPersonDays} canvasser field days
+                <div className="text-[10px] text-gray-400 mt-1 truncate">
+                  Across {metrics.totalPersonDays} field days
                 </div>
               </div>
 
-              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+              <div className="bg-white/[0.025] border border-white/10 rounded-2xl p-4">
                 <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
                   <span>Most Cost-Efficient</span>
                   <Award className="w-3.5 h-3.5 text-amber-400" />
                 </div>
-                <div className="text-sm font-black text-white mt-1 truncate">
+                <div className="text-sm font-black text-white mt-1.5 truncate">
                   {metrics.mostEfficient ? metrics.mostEfficient.name : '—'}
                 </div>
-                <div className="text-[10px] text-amber-400 font-mono mt-0.5 truncate">
+                <div className="text-[10px] text-amber-300 font-mono mt-1 truncate">
                   {metrics.mostEfficient
-                    ? `${formatINR(metrics.mostEfficient.costPerVisit)}/visit (${metrics.mostEfficient.visits} visits)`
+                    ? `${formatINR(metrics.mostEfficient.costPerVisit)}/visit · ${metrics.mostEfficient.visits} visits`
                     : 'Awaiting visit logs'}
                 </div>
               </div>
 
-              <div className="bg-gradient-to-b from-white/[0.04] to-white/[0.01] border border-white/[0.07] rounded-2xl p-3.5 relative overflow-hidden">
+              <div className="bg-white/[0.025] border border-white/10 rounded-2xl p-4">
                 <div className="flex items-center justify-between text-gray-400 text-[10px] font-bold uppercase tracking-wider">
                   <span>Top Field Explorer</span>
-                  <Users className="w-3.5 h-3.5 text-purple-400" />
+                  <Users className="w-3.5 h-3.5 text-amber-400" />
                 </div>
-                <div className="text-sm font-black text-white mt-1 truncate">
+                <div className="text-sm font-black text-white mt-1.5 truncate">
                   {metrics.topVisitsCanvasser ? metrics.topVisitsCanvasser.name : '—'}
                 </div>
-                <div className="text-[10px] text-purple-300 font-mono mt-0.5 truncate">
+                <div className="text-[10px] text-amber-300 font-mono mt-1 truncate">
                   {metrics.topVisitsCanvasser && metrics.topVisitsCanvasser.visits > 0
-                    ? `${metrics.topVisitsCanvasser.visits} visits (${formatINR(metrics.topVisitsCanvasser.total)} spend)`
+                    ? `${metrics.topVisitsCanvasser.visits} visits · ${formatINR(metrics.topVisitsCanvasser.total)}`
                     : 'Awaiting visit logs'}
                 </div>
               </div>

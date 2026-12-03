@@ -210,7 +210,7 @@ export default function CanvasserLeaderboard({ currentUser }) {
                 <div className="flex items-center gap-2.5 mt-1 flex-wrap text-xs text-white/60">
                   <span className="font-semibold text-amber-300 text-[11px] flex items-center gap-1">
                     <Gift className="w-3 h-3 text-amber-400" />
-                    {myRank.slabLabel || (Number(myRank.performanceIncentive) > 0 ? `+${myRank.formattedPerformanceIncentive} Slab` : '₹0 (< ₹2.5L)')}
+                    {myRank.slabLabel || (Number(myRank.performanceIncentive) > 0 ? `+${myRank.formattedPerformanceIncentive} Slab` : '₹0 · Slab < ₹2.5L')}
                   </span>
                   {Number(myRank.newSchoolIncentive) > 0 && (
                     <>
@@ -558,7 +558,7 @@ export default function CanvasserLeaderboard({ currentUser }) {
                     {/* Col 5-7: Clean Typographic Slab Milestone + New School Bonus */}
                     <div className="lg:col-span-3 flex flex-col justify-center text-xs">
                       <span className="font-semibold text-amber-300 font-mono">
-                        {canvasser.slabLabel || (Number(canvasser.performanceIncentive) > 0 ? `+${canvasser.formattedPerformanceIncentive}` : 'Base (< ₹2.5L)')}
+                        {canvasser.slabLabel || (Number(canvasser.performanceIncentive) > 0 ? `+${canvasser.formattedPerformanceIncentive}` : 'Base · Slab < ₹2.5L')}
                       </span>
                       {Number(canvasser.newSchoolIncentive) > 0 && canViewPay ? (
                         <span className="text-[11px] font-medium text-cyan-300/90 font-mono mt-0.5">

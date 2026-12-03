@@ -242,12 +242,17 @@ export default function FieldVisitRegistry({ currentUser }) {
               <History className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
-                Central Field Visit Registry
-              </h3>
-              <p className="text-xs text-white/50 mt-0.5">
-                Showing <strong className="text-white font-mono">{filteredVisits.length}</strong> visits matching filters (<strong className="text-white/80 font-mono">{visits.length}</strong> total)
-              </p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                  Central Field Visit Registry
+                </h3>
+                <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] font-mono font-bold text-gray-300">
+                  {filteredVisits.length} Matching
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] font-mono font-bold text-gray-400">
+                  {visits.length} Total
+                </span>
+              </div>
             </div>
           </div>
 
