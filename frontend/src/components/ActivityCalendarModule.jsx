@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CalendarDays, ChevronLeft, ChevronRight, RefreshCw, FileText, Receipt,
-  CreditCard, ShoppingBag, Package, Wallet, MapPin, Mail, Clock, ArrowDownLeft, ArrowUpRight
+  CreditCard, ShoppingBag, Package, Wallet, MapPin, Mail, Clock, ArrowDownLeft, ArrowUpRight,
+  X, ExternalLink, User
 } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import { cn, formatAppDate } from '../lib/utils';
@@ -48,10 +50,11 @@ function formatINR(val) {
   return `₹${num.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 }
 
-export default function ActivityCalendarModule() {
+export default function ActivityCalendarModule({ onNavigateActivity = null }) {
   const [loading, setLoading] = useState(true);
   const [events, setEvents] = useState([]);
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [selectedEvent, setSelectedEvent] = useState(null);
 
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const today = new Date();
@@ -103,26 +106,42 @@ export default function ActivityCalendarModule() {
       const all = [];
 
       (invoices || []).forEach(inv => {
-        const d = toLocalYMD(inv.invoice_date || inv.created_at);
+        const d = toLocalYMD(inv.invoice_date || inv.doc_date || inv.created_at);
         if (!d) return;
         all.push({
           id: `inv-${inv.id}`,
+          recordId: inv.id,
+          targetSection: 'sales',
+          targetSub: 'invoices',
+          targetLabel: 'Tax Invoices',
           date: d,
           category: 'sales',
           typeLabel: 'Tax Invoice',
           icon: Receipt,
           title: `${inv.invoice_number || inv.id} · ${inv.client_name || inv.school_name || 'Client'}`,
-          meta: [inv.status, inv.canvasser_name ? `by ${inv.canvasser_name}` : ''].filter(Boolean).join(' · '),
+          meta: [inv.payment_status || inv.status, inv.canvasser_name ? `by ${inv.canvasser_name}` : ''].filter(Boolean).join(' · '),
           amount: Number(inv.grand_total || inv.total_amount || 0),
-          amountFormatted: formatINR(inv.grand_total || inv.total_amount || 0)
+          amountFormatted: formatINR(inv.grand_total || inv.total_amount || 0),
+          details: [
+            { label: 'Invoice #', value: inv.invoice_number || inv.id },
+            { label: 'Client / School', value: inv.client_name || inv.school_name || '-' },
+            { label: 'District', value: inv.district || '-' },
+            { label: 'Status', value: inv.payment_status || inv.status || 'Issued' },
+            { label: 'Paid / Due', value: `${formatINR(inv.paid_amount || 0)} / ${formatINR(inv.outstanding_balance ?? 0)}` },
+            { label: 'Created By', value: inv.canvasser_name || 'Staff' }
+          ]
         });
       });
 
       (quotes || []).forEach(q => {
-        const d = toLocalYMD(q.quote_date || q.created_at);
+        const d = toLocalYMD(q.quote_date || q.doc_date || q.created_at);
         if (!d) return;
         all.push({
           id: `quote-${q.id}`,
+          recordId: q.id,
+          targetSection: 'sales',
+          targetSub: 'quotes',
+          targetLabel: 'Quotations',
           date: d,
           category: 'sales',
           typeLabel: 'Quotation',
@@ -130,15 +149,27 @@ export default function ActivityCalendarModule() {
           title: `${q.quote_number || q.id} · ${q.client_name || q.school_name || 'Prospect'}`,
           meta: [q.status, q.canvasser_name ? `by ${q.canvasser_name}` : ''].filter(Boolean).join(' · '),
           amount: Number(q.grand_total || q.total_amount || 0),
-          amountFormatted: formatINR(q.grand_total || q.total_amount || 0)
+          amountFormatted: formatINR(q.grand_total || q.total_amount || 0),
+          details: [
+            { label: 'Quotation #', value: q.quote_number || q.id },
+            { label: 'Client / School', value: q.client_name || q.school_name || '-' },
+            { label: 'District', value: q.district || '-' },
+            { label: 'Status', value: q.status || 'Sent' },
+            { label: 'Items', value: `${Array.isArray(q.items) ? q.items.length : 0} item(s)` },
+            { label: 'Created By', value: q.canvasser_name || 'Staff' }
+          ]
         });
       });
 
       (proformas || []).forEach(pf => {
-        const d = toLocalYMD(pf.proforma_date || pf.created_at);
+        const d = toLocalYMD(pf.proforma_date || pf.doc_date || pf.created_at);
         if (!d) return;
         all.push({
           id: `pf-${pf.id}`,
+          recordId: pf.id,
+          targetSection: 'sales',
+          targetSub: 'proforma',
+          targetLabel: 'Proforma Invoices',
           date: d,
           category: 'sales',
           typeLabel: 'Proforma Invoice',
@@ -146,55 +177,94 @@ export default function ActivityCalendarModule() {
           title: `${pf.proforma_number || pf.id} · ${pf.client_name || pf.school_name || 'Client'}`,
           meta: pf.status || 'Issued',
           amount: Number(pf.grand_total || pf.total_amount || 0),
-          amountFormatted: formatINR(pf.grand_total || pf.total_amount || 0)
+          amountFormatted: formatINR(pf.grand_total || pf.total_amount || 0),
+          details: [
+            { label: 'Proforma #', value: pf.proforma_number || pf.id },
+            { label: 'Client / School', value: pf.client_name || pf.school_name || '-' },
+            { label: 'Status', value: pf.payment_status || pf.status || 'Issued' },
+            { label: 'Advance / Paid', value: formatINR(pf.paid_amount || 0) },
+            { label: 'Created By', value: pf.canvasser_name || 'Staff' }
+          ]
         });
       });
 
       (payments || []).forEach(pay => {
-        const d = toLocalYMD(pay.payment_date || pay.created_at);
+        const d = toLocalYMD(pay.payment_date || pay.recorded_at || pay.created_at);
         if (!d) return;
         all.push({
           id: `pay-${pay.id}`,
+          recordId: pay.id,
+          targetSection: 'sales',
+          targetSub: 'payments',
+          targetLabel: 'Payment Receipts',
           date: d,
           category: 'sales',
-          typeLabel: 'Payment Receipt',
+          typeLabel: (pay.is_advance || pay.payment_type === 'Advance Paid') ? 'Advance Receipt' : 'Payment Receipt',
           icon: CreditCard,
           title: `${pay.receipt_number || pay.id} · ${pay.client_name || pay.school_name || 'Received'}`,
-          meta: pay.payment_mode || 'Settled',
+          meta: [pay.payment_method || pay.payment_mode || 'Settled', pay.invoice_id ? `Ref: ${pay.invoice_id}` : ''].filter(Boolean).join(' · '),
           amount: Number(pay.amount || pay.paid_amount || 0),
-          amountFormatted: formatINR(pay.amount || pay.paid_amount || 0)
+          amountFormatted: formatINR(pay.amount || pay.paid_amount || 0),
+          details: [
+            { label: 'Receipt #', value: pay.receipt_number || pay.id },
+            { label: 'Received From', value: pay.client_name || pay.school_name || '-' },
+            { label: 'Against Doc', value: pay.invoice_id || 'Direct' },
+            { label: 'Mode', value: pay.payment_method || pay.payment_mode || 'Transfer' },
+            { label: 'Type', value: (pay.is_advance || pay.payment_type === 'Advance Paid') ? 'Advance Paid' : 'Invoice Payment' },
+            { label: 'Recorded By', value: pay.recorded_by_name || 'Finance' }
+          ]
         });
       });
 
       (purchases || []).forEach(pur => {
-        const d = toLocalYMD(pur.purchase_date || pur.bill_date || pur.created_at);
+        const d = toLocalYMD(pur.purchase_date || pur.expense_date || pur.bill_date || pur.created_at);
         if (!d) return;
         all.push({
           id: `pur-${pur.id}`,
+          recordId: pur.id,
+          targetSection: 'purchases',
+          targetSub: 'purchases',
+          targetLabel: 'Purchase Bills',
           date: d,
           category: 'purchases',
           typeLabel: 'Purchase Bill',
           icon: ShoppingBag,
-          title: `${pur.bill_number || pur.id} · ${pur.vendor_name || 'Vendor'}`,
+          title: `${pur.bill_number || pur.id} · ${pur.vendor_name || pur.vendorName || 'Vendor'}`,
           meta: pur.status || 'Recorded',
-          amount: Number(pur.grand_total || pur.total_amount || 0),
-          amountFormatted: formatINR(pur.grand_total || pur.total_amount || 0)
+          amount: Number(pur.grand_total || pur.amount || pur.total_amount || 0),
+          amountFormatted: formatINR(pur.grand_total || pur.amount || pur.total_amount || 0),
+          details: [
+            { label: 'Bill #', value: pur.bill_number || pur.id },
+            { label: 'Vendor', value: pur.vendor_name || pur.vendorName || '-' },
+            { label: 'Status', value: pur.status || 'Pending' },
+            { label: 'Paid / Due', value: `${formatINR(pur.amount_paid || 0)} / ${formatINR(pur.due_amount || 0)}` }
+          ]
         });
       });
 
       (payouts || []).forEach(po => {
-        const d = toLocalYMD(po.payout_date || po.created_at);
+        const d = toLocalYMD(po.payout_date || po.date || po.created_at);
         if (!d) return;
         all.push({
           id: `po-${po.id}`,
+          recordId: po.id,
+          targetSection: 'purchases',
+          targetSub: 'payouts',
+          targetLabel: 'Vendor Payouts',
           date: d,
           category: 'purchases',
           typeLabel: 'Vendor Payout',
           icon: CreditCard,
-          title: `${po.payout_number || po.id} · ${po.vendor_name || 'Vendor'}`,
-          meta: po.payment_mode || 'Paid',
+          title: `${po.payout_number || po.receipt_no || po.id} · ${po.vendor_name || 'Vendor'}`,
+          meta: po.payment_mode || po.status || 'Paid',
           amount: Number(po.amount || 0),
-          amountFormatted: formatINR(po.amount || 0)
+          amountFormatted: formatINR(po.amount || 0),
+          details: [
+            { label: 'Payout #', value: po.payout_number || po.receipt_no || po.id },
+            { label: 'Vendor', value: po.vendor_name || '-' },
+            { label: 'Mode', value: po.payment_mode || 'Bank Transfer' },
+            { label: 'Status', value: po.status || 'Settled' }
+          ]
         });
       });
 
@@ -203,14 +273,24 @@ export default function ActivityCalendarModule() {
         if (!d) return;
         all.push({
           id: `exp-${exp.id}`,
+          recordId: exp.id,
+          targetSection: 'field',
+          targetSub: 'expenses',
+          targetLabel: 'Regular Expenses',
           date: d,
           category: 'expenses',
           typeLabel: 'Regular Expense',
           icon: Wallet,
-          title: `${exp.canvasser_name || 'Field Team'} · ${exp.district || 'Daily Log'}`,
+          title: `${exp.canvasser_name || 'Field Team'} · ${exp.district || exp.category || 'Daily Log'}`,
           meta: exp.notes || 'Petrol / Food / Misc',
           amount: Number(exp.amount || 0),
-          amountFormatted: formatINR(exp.amount || 0)
+          amountFormatted: formatINR(exp.amount || 0),
+          details: [
+            { label: 'Logged By', value: exp.canvasser_name || 'Field Team' },
+            { label: 'Category', value: exp.category || 'Daily Log' },
+            { label: 'Petrol / Food', value: `${formatINR(exp.petrol_amount || 0)} / ${formatINR(exp.food_amount || 0)}` },
+            { label: 'Notes', value: exp.notes || '—' }
+          ]
         });
       });
 
@@ -220,14 +300,26 @@ export default function ActivityCalendarModule() {
         const isIn = m.direction === 'IN';
         all.push({
           id: `stk-${m.id}-${m._itemName}`,
+          recordId: m.inventory_id,
+          targetSection: 'purchases',
+          targetSub: 'inventory',
+          targetLabel: 'Stock & Inventory',
           date: d,
           category: 'stock',
           typeLabel: isIn ? 'Stock In' : 'Stock Out',
           icon: Package,
           subIcon: isIn ? ArrowDownLeft : ArrowUpRight,
           title: `${m._itemName} (${isIn ? '+' : '-'}${m.quantity} ${m._unit})`,
-          meta: [m.reference_no || m.source_type, m.party_name].filter(Boolean).join(' · '),
-          amountFormatted: `${isIn ? '+' : '-'}${m.quantity} ${m._unit}`
+          meta: [m.reference_id || m.reference_no || m.source_type, m.party_name].filter(Boolean).join(' · '),
+          amountFormatted: `${isIn ? '+' : '-'}${m.quantity} ${m._unit}`,
+          details: [
+            { label: 'Item', value: m._itemName },
+            { label: 'Direction', value: `${m.direction} (${m.source_type})` },
+            { label: 'Reference', value: m.reference_id || m.reference_no || '-' },
+            { label: 'Party', value: m.party_name || '-' },
+            { label: 'Balance After', value: `${m.balance_after ?? '-'} ${m._unit}` },
+            { label: 'Actor', value: m.actor_name || 'System' }
+          ]
         });
       });
 
@@ -236,24 +328,47 @@ export default function ActivityCalendarModule() {
         if (d) {
           all.push({
             id: `vis-${v.id}`,
+            recordId: v.id,
+            targetSection: 'field',
+            targetSub: 'logs',
+            targetLabel: 'Field Visit Logs',
             date: d,
             category: 'field',
             typeLabel: 'Field Visit',
             icon: MapPin,
             title: `${v.school_name || 'School'} (${v.district || 'TN'})`,
-            meta: [v.interest_level, v.outcome_status, v.canvasser_name ? `by ${v.canvasser_name}` : ''].filter(Boolean).join(' · ')
+            meta: [v.interest_level, v.outcome_status, v.canvasser_name ? `by ${v.canvasser_name}` : ''].filter(Boolean).join(' · '),
+            details: [
+              { label: 'School', value: v.school_name || '-' },
+              { label: 'District', value: v.district || '-' },
+              { label: 'Contact', value: [v.contact_person, v.phone].filter(Boolean).join(' · ') || '-' },
+              { label: 'Interest / Outcome', value: [v.interest_level, v.outcome_status].filter(Boolean).join(' · ') || '-' },
+              { label: 'Canvasser', value: v.canvasser_name || '-' },
+              { label: 'Notes', value: v.notes || '—' }
+            ]
           });
         }
         const fDate = toLocalYMD(v.follow_up_date);
         if (fDate) {
           all.push({
             id: `fu-${v.id}`,
+            recordId: v.id,
+            targetSection: 'field',
+            targetSub: 'followups',
+            targetLabel: 'Follow-ups Pipeline',
             date: fDate,
             category: 'field',
             typeLabel: 'Follow-up Due',
             icon: Clock,
             title: `${v.school_name || 'School'} Callback`,
-            meta: [v.contact_person || 'Management', v.canvasser_name ? `by ${v.canvasser_name}` : ''].filter(Boolean).join(' · ')
+            meta: [v.contact_person || 'Management', v.canvasser_name ? `by ${v.canvasser_name}` : ''].filter(Boolean).join(' · '),
+            details: [
+              { label: 'School', value: v.school_name || '-' },
+              { label: 'Contact', value: [v.contact_person, v.phone].filter(Boolean).join(' · ') || '-' },
+              { label: 'Interest', value: v.interest_level || '-' },
+              { label: 'Canvasser', value: v.canvasser_name || '-' },
+              { label: 'Notes', value: v.notes || '—' }
+            ]
           });
         }
       });
@@ -263,12 +378,22 @@ export default function ActivityCalendarModule() {
         if (!d) return;
         all.push({
           id: `lh-${lh.id}`,
+          recordId: lh.id,
+          targetSection: 'pulse',
+          targetSub: 'letterhead',
+          targetLabel: 'Letterheads',
           date: d,
           category: 'letterhead',
           typeLabel: 'Letterhead',
           icon: Mail,
           title: `${lh.ref_no || lh.id} · ${lh.subject || lh.to_name || 'Official Letter'}`,
-          meta: lh.to_name ? `To: ${lh.to_name}` : 'Official Correspondence'
+          meta: lh.to_name ? `To: ${lh.to_name}` : 'Official Correspondence',
+          details: [
+            { label: 'Ref #', value: lh.ref_no || lh.id },
+            { label: 'Recipient', value: lh.to_name || '-' },
+            { label: 'Subject', value: lh.subject || '-' },
+            { label: 'Created By', value: lh.created_by || 'Staff' }
+          ]
         });
       });
 
@@ -584,32 +709,111 @@ export default function ActivityCalendarModule() {
                 const Icon = ev.icon || FileText;
                 const st = CATEGORY_STYLE[ev.category] || CATEGORY_STYLE.sales;
                 return (
-                  <div
+                  <button
                     key={ev.id}
-                    className="p-3 rounded-xl bg-black/35 border border-white/[0.07] hover:border-white/15 transition space-y-1"
+                    type="button"
+                    onClick={() => setSelectedEvent(ev)}
+                    className="w-full text-left p-3 rounded-xl bg-black/35 border border-white/[0.07] hover:bg-white/[0.04] hover:border-amber-400/35 transition space-y-1 cursor-pointer group"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className={cn("inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide", st.text)}>
                         <Icon className="w-3 h-3 shrink-0" />
                         <span>{ev.typeLabel}</span>
                       </span>
-                      {ev.amountFormatted && (
-                        <span className="text-xs font-mono font-black text-white">
-                          {ev.amountFormatted}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {ev.amountFormatted && (
+                          <span className="text-xs font-mono font-black text-white">
+                            {ev.amountFormatted}
+                          </span>
+                        )}
+                        <ExternalLink className="w-3 h-3 text-white/30 group-hover:text-amber-400 transition-colors" />
+                      </div>
                     </div>
                     <p className="text-xs font-bold text-white leading-snug">{ev.title}</p>
                     {ev.meta && (
                       <p className="text-[11px] text-white/50 truncate">{ev.meta}</p>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
           )}
         </div>
       </div>
+
+      {/* Activity Drill-Down Detail Modal */}
+      {selectedEvent && createPortal(
+        <div
+          className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 ui-backdrop-enter"
+          onClick={() => setSelectedEvent(null)}
+        >
+          <div
+            className="bg-[#0e1018] border border-white/15 rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-4 ui-modal-enter"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
+              <div className="space-y-1">
+                <span className={cn(
+                  "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border",
+                  (CATEGORY_STYLE[selectedEvent.category] || CATEGORY_STYLE.sales).badge
+                )}>
+                  {selectedEvent.typeLabel}
+                </span>
+                <h3 className="text-base font-black text-white leading-snug">{selectedEvent.title}</h3>
+                <p className="text-xs text-gray-400 font-mono">{formatAppDate(selectedEvent.date)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedEvent(null)}
+                className="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {selectedEvent.amountFormatted && (
+              <div className="p-3.5 rounded-2xl bg-amber-400/10 border border-amber-400/25 flex items-center justify-between">
+                <span className="text-xs font-bold text-amber-200">Value / Quantity</span>
+                <span className="text-lg font-black font-mono text-amber-300">{selectedEvent.amountFormatted}</span>
+              </div>
+            )}
+
+            <div className="space-y-2 bg-white/[0.02] border border-white/10 rounded-2xl p-3.5">
+              {(selectedEvent.details || []).map((row, idx) => (
+                <div key={idx} className="flex items-start justify-between gap-4 text-xs py-1 border-b border-white/[0.05] last:border-b-0">
+                  <span className="text-gray-400 shrink-0">{row.label}</span>
+                  <span className="text-white font-semibold text-right break-words">{row.value}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setSelectedEvent(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 hover:text-white hover:bg-white/5 cursor-pointer"
+              >
+                Close
+              </button>
+              {onNavigateActivity && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = selectedEvent;
+                    setSelectedEvent(null);
+                    onNavigateActivity(target);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs flex items-center gap-1.5 shadow-lg shadow-amber-400/20 cursor-pointer"
+                >
+                  <span>Go to {selectedEvent.targetLabel || 'Module'}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

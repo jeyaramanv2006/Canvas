@@ -95,37 +95,21 @@ export default function UserManagementModule({ currentUser }) {
       const selectedRoleObj = ROLE_OPTIONS.find(r => r.value === newRole);
       const generatedUsername = formatUsername(newName, newRole);
 
+      const res = await mockApi.createUser({
+        name: newName,
+        username: generatedUsername,
+        role: newRole,
+        role_title: selectedRoleObj?.roleTitle || 'Staff',
+        roleTitle: selectedRoleObj?.roleTitle || 'Staff',
+        password: newPassword,
+        initial_password: newPassword
+      });
+
       if (isCEO) {
-        await mockApi.createUser({
-          name: newName,
-          username: generatedUsername,
-          role: newRole,
-          roleTitle: selectedRoleObj?.roleTitle || 'Staff',
-          password: newPassword,
-          initial_password: newPassword
-        });
         showSuccess(`User "${newName}" (${generatedUsername}) provisioned successfully!`);
       } else {
-        // Admin submits request to CEO approval queue
-        const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-        const newApproval = {
-          id: `APP-${Date.now().toString().slice(-4)}`,
-          type: "USER_CREATION",
-          title: `New User Provisioning: ${newName} (${generatedUsername})`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (Admin)` : "Admin Executive",
-          requestedAt: new Date().toISOString(),
-          details: {
-            name: newName,
-            username: generatedUsername,
-            role: newRole,
-            roleTitle: selectedRoleObj?.roleTitle,
-            initial_password: newPassword
-          },
-          status: "PENDING"
-        };
-        storedApprovals.unshift(newApproval);
-        localStorage.setItem('mg_pending_approvals', JSON.stringify(storedApprovals));
-        showSuccess(`User creation request for "${generatedUsername}" submitted to CEO for approval!`);
+        showSuccess(res?.message || `User creation request for "${generatedUsername}" submitted to CEO for approval!`);
+        window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
       }
 
       setCreateModalOpen(false);
@@ -152,36 +136,17 @@ export default function UserManagementModule({ currentUser }) {
     setSubmitting(true);
     try {
       const selectedRoleObj = ROLE_OPTIONS.find(r => r.value === updatedRole);
-      const generatedUsername = formatUsername(selectedUser.name, updatedRole);
+      const res = await mockApi.updateUserRole(
+        selectedUser.id,
+        updatedRole,
+        selectedRoleObj?.roleTitle || 'Staff'
+      );
 
       if (isCEO) {
-        await mockApi.updateUser(selectedUser.id, {
-          role: updatedRole,
-          roleTitle: selectedRoleObj?.roleTitle || 'Staff',
-          username: generatedUsername
-        });
         showSuccess(`Role for "${selectedUser.name}" updated to ${selectedRoleObj?.label}!`);
       } else {
-        const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-        const newApproval = {
-          id: `APP-${Date.now().toString().slice(-4)}`,
-          type: "ROLE_CHANGE",
-          title: `Role Change: ${selectedUser.name} → ${selectedRoleObj?.label}`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (Admin)` : "Admin Executive",
-          requestedAt: new Date().toISOString(),
-          details: {
-            userId: selectedUser.id,
-            name: selectedUser.name,
-            oldRole: selectedUser.role,
-            newRole: updatedRole,
-            roleTitle: selectedRoleObj?.roleTitle,
-            newUsername: generatedUsername
-          },
-          status: "PENDING"
-        };
-        storedApprovals.unshift(newApproval);
-        localStorage.setItem('mg_pending_approvals', JSON.stringify(storedApprovals));
-        showSuccess(`Role change request for "${selectedUser.name}" submitted to CEO for approval!`);
+        showSuccess(res?.message || `Role change request for "${selectedUser.name}" submitted to CEO for approval!`);
+        window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
       }
 
       setEditRoleModalOpen(false);
@@ -198,28 +163,12 @@ export default function UserManagementModule({ currentUser }) {
   const handlePauseUser = async (u) => {
     setSubmitting(true);
     try {
+      const res = await mockApi.pauseUser(u.id);
       if (isCEO) {
-        await mockApi.pauseUser(u.id);
         showSuccess(`Account for "${u.name}" has been paused. Login is disabled.`);
       } else {
-        const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-        const newApproval = {
-          id: `APP-${Date.now().toString().slice(-4)}`,
-          type: "USER_PAUSE",
-          title: `Pause User Access: ${u.name} (${u.username})`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (Admin)` : "Admin Executive",
-          requestedAt: new Date().toISOString(),
-          details: {
-            userId: u.id,
-            name: u.name,
-            username: u.username,
-            role: u.role
-          },
-          status: "PENDING"
-        };
-        storedApprovals.unshift(newApproval);
-        localStorage.setItem('mg_pending_approvals', JSON.stringify(storedApprovals));
-        showSuccess(`Pause request for "${u.username || u.name}" submitted to CEO for approval!`);
+        showSuccess(res?.message || `Pause request for "${u.username || u.name}" submitted to CEO for approval!`);
+        window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
       }
       setConfirmModal(null);
       await loadUsers();
@@ -234,28 +183,12 @@ export default function UserManagementModule({ currentUser }) {
   const handleResumeUser = async (u) => {
     setSubmitting(true);
     try {
+      const res = await mockApi.resumeUser(u.id);
       if (isCEO) {
-        await mockApi.resumeUser(u.id);
         showSuccess(`Account for "${u.name}" has been resumed. Login re-enabled.`);
       } else {
-        const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-        const newApproval = {
-          id: `APP-${Date.now().toString().slice(-4)}`,
-          type: "USER_RESUME",
-          title: `Resume User Access: ${u.name} (${u.username})`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (Admin)` : "Admin Executive",
-          requestedAt: new Date().toISOString(),
-          details: {
-            userId: u.id,
-            name: u.name,
-            username: u.username,
-            role: u.role
-          },
-          status: "PENDING"
-        };
-        storedApprovals.unshift(newApproval);
-        localStorage.setItem('mg_pending_approvals', JSON.stringify(storedApprovals));
-        showSuccess(`Resume request for "${u.username || u.name}" submitted to CEO for approval!`);
+        showSuccess(res?.message || `Resume request for "${u.username || u.name}" submitted to CEO for approval!`);
+        window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
       }
       setConfirmModal(null);
       await loadUsers();
@@ -270,28 +203,12 @@ export default function UserManagementModule({ currentUser }) {
   const handleDeleteUser = async (u) => {
     setSubmitting(true);
     try {
+      const res = await mockApi.deleteUser(u.id);
       if (isCEO) {
-        await mockApi.deleteUser(u.id);
         showSuccess(`User "${u.name}" completely deleted from system.`);
       } else {
-        const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-        const newApproval = {
-          id: `APP-${Date.now().toString().slice(-4)}`,
-          type: "USER_DELETION",
-          title: `Delete User: ${u.name} (${u.username})`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (Admin)` : "Admin Executive",
-          requestedAt: new Date().toISOString(),
-          details: {
-            userId: u.id,
-            name: u.name,
-            username: u.username,
-            role: u.role
-          },
-          status: "PENDING"
-        };
-        storedApprovals.unshift(newApproval);
-        localStorage.setItem('mg_pending_approvals', JSON.stringify(storedApprovals));
-        showSuccess(`Deletion request for "${u.username || u.name}" submitted to CEO for approval!`);
+        showSuccess(res?.message || `Deletion request for "${u.username || u.name}" submitted to CEO for approval!`);
+        window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
       }
       setConfirmModal(null);
       await loadUsers();

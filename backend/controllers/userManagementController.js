@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { db } from '../database/db.js';
+import { invalidateSchoolsCache } from './masterSchoolsController.js';
 
 /**
  * Format username as <name>@<role>
@@ -493,12 +494,63 @@ export async function getPendingApprovals(req, res) {
       requested_by_name: r.requested_by_name,
       requested_by_role: r.requested_by_role,
       status: r.status,
+      requester_seen: Boolean(r.requester_seen),
       created_at: r.created_at
     }));
 
     return res.json(formatted);
   } catch (error) {
     console.error('getPendingApprovals error:', error);
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+// ── 8b. List My Submitted Approvals & Proposals (Admin/CFO/CCO/CSO) ──────────
+export async function getMyApprovals(req, res) {
+  try {
+    const actor = req.user;
+    const rows = await db.prepare(`
+      SELECT * FROM pending_user_actions
+      WHERE requested_by_id = ?
+      ORDER BY COALESCE(reviewed_at, created_at) DESC, created_at DESC
+      LIMIT 60
+    `).all(actor.id);
+
+    const formatted = (rows || []).map(r => ({
+      id: r.id,
+      action_type: r.action_type,
+      target_user_id: r.target_user_id,
+      target_user_data: typeof r.target_user_data === 'string'
+        ? JSON.parse(r.target_user_data || '{}')
+        : (r.target_user_data || {}),
+      requested_by_id: r.requested_by_id,
+      requested_by_name: r.requested_by_name,
+      requested_by_role: r.requested_by_role,
+      status: r.status || 'PENDING',
+      reviewed_by_name: r.reviewed_by_name || null,
+      reviewed_at: r.reviewed_at || null,
+      notes: r.notes || '',
+      requester_seen: Boolean(r.requester_seen),
+      created_at: r.created_at
+    }));
+
+    return res.json(formatted);
+  } catch (error) {
+    console.error('getMyApprovals error:', error);
+    return res.status(500).json({ error: error.message });
+  }
+}
+
+export async function markMyApprovalsSeen(req, res) {
+  try {
+    const actor = req.user;
+    await db.prepare(`
+      UPDATE pending_user_actions SET requester_seen = 1
+      WHERE requested_by_id = ? AND (requester_seen IS NULL OR requester_seen = 0)
+    `).run(actor.id);
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('markMyApprovalsSeen error:', error);
     return res.status(500).json({ error: error.message });
   }
 }
@@ -531,20 +583,22 @@ export async function decideApproval(req, res) {
     if (decision === 'REJECT') {
       await db.prepare(`
         UPDATE pending_user_actions SET 
-          status = 'REJECTED', reviewed_by_id = ?, reviewed_by_name = ?, reviewed_at = CURRENT_TIMESTAMP, notes = ?
+          status = 'REJECTED', reviewed_by_id = ?, reviewed_by_name = ?, reviewed_at = CURRENT_TIMESTAMP, notes = ?, requester_seen = 0
         WHERE id = ?
       `).run(actor.id, actor.name || 'CEO', notes, actionId);
 
-      await db.prepare(`
-        INSERT INTO audit_logs (actor_id, actor_name, actor_role, action, changed_fields, timestamp)
-        VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-      `).run(
-        actor.id,
-        actor.name || 'CEO',
-        'CEO',
-        'UPDATE',
-        JSON.stringify([{ field: 'Approval Decision', from: `Pending ${action.action_type}`, to: `REJECTED by CEO (${notes || 'No note'})` }])
-      );
+      try {
+        await db.prepare(`
+          INSERT INTO audit_logs (actor_id, actor_name, actor_role, action, changed_fields, timestamp)
+          VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        `).run(
+          actor.id,
+          actor.name || 'CEO',
+          'CEO',
+          'UPDATE',
+          JSON.stringify([{ field: 'Approval Decision', from: `Pending ${action.action_type}`, to: `REJECTED by CEO (${notes || 'No note'})` }])
+        );
+      } catch (_) {}
 
       return res.json({
         status: 'REJECTED',
@@ -579,12 +633,12 @@ export async function decideApproval(req, res) {
       `).run(targetData.new_username, targetData.new_role, targetData.new_role_title, targetData.user_id);
     } else if (action.action_type === 'DELETE') {
       await db.prepare('DELETE FROM users WHERE id = ?').run(targetData.user_id);
-      await db.prepare('DELETE FROM pending_user_actions WHERE target_user_id = ?').run(targetData.user_id);
+      await db.prepare("DELETE FROM pending_user_actions WHERE target_user_id = ? AND id != ? AND status = 'PENDING'").run(targetData.user_id, actionId);
     } else if (action.action_type === 'PAUSE') {
       await db.prepare(`UPDATE users SET status = 'PAUSED', updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(targetData.user_id);
     } else if (action.action_type === 'RESUME') {
       await db.prepare(`UPDATE users SET status = 'ACTIVE', updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(targetData.user_id);
-    } else if (action.action_type === 'SCHOOL_CREATE') {
+    } else if (action.action_type === 'SCHOOL_CREATE' || action.action_type === 'SCHOOL_CREATION') {
       await db.prepare(`
         INSERT INTO master_schools 
         (id, school_name, district, block_or_cluster, zone, board, area, student_strength, contact_person, phone, priority, status)
@@ -602,7 +656,11 @@ export async function decideApproval(req, res) {
         targetData.phone || null,
         targetData.priority || 'Medium'
       );
+      invalidateSchoolsCache();
     } else if (action.action_type === 'SCHOOL_EDIT') {
+      const parsedStrength = (targetData.student_strength !== undefined && targetData.student_strength !== '' && targetData.student_strength !== null && !Number.isNaN(Number(targetData.student_strength)))
+        ? parseInt(targetData.student_strength, 10)
+        : null;
       await db.prepare(`
         UPDATE master_schools SET
           school_name = COALESCE(?, school_name),
@@ -619,41 +677,45 @@ export async function decideApproval(req, res) {
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(
-        targetData.school_name,
-        targetData.district,
-        targetData.block_or_cluster,
-        targetData.zone,
-        targetData.board,
-        targetData.area,
-        targetData.student_strength,
-        targetData.contact_person,
-        targetData.phone,
-        targetData.priority,
-        targetData.status,
+        targetData.school_name ?? null,
+        targetData.district ?? null,
+        targetData.block_or_cluster ?? null,
+        targetData.zone ?? null,
+        targetData.board ?? null,
+        targetData.area ?? null,
+        parsedStrength,
+        targetData.contact_person ?? null,
+        targetData.phone ?? null,
+        targetData.priority ?? null,
+        targetData.status ?? null,
         targetData.id
       );
+      invalidateSchoolsCache();
     } else if (action.action_type === 'SCHOOL_DELETE') {
       await db.prepare(`DELETE FROM master_schools WHERE id = ?`).run(targetData.id);
+      invalidateSchoolsCache();
     }
 
-    // Update pending action record to APPROVED
+    // Update pending action record to APPROVED and mark unread for submitter
     await db.prepare(`
       UPDATE pending_user_actions SET 
-        status = 'APPROVED', reviewed_by_id = ?, reviewed_by_name = ?, reviewed_at = CURRENT_TIMESTAMP, notes = ?
+        status = 'APPROVED', reviewed_by_id = ?, reviewed_by_name = ?, reviewed_at = CURRENT_TIMESTAMP, notes = ?, requester_seen = 0
       WHERE id = ?
     `).run(actor.id, actor.name || 'CEO', notes, actionId);
 
-    // Record in AuditLogs
-    await db.prepare(`
-      INSERT INTO audit_logs (actor_id, actor_name, actor_role, action, changed_fields, timestamp)
-      VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-    `).run(
-      actor.id,
-      actor.name || 'CEO',
-      'CEO',
-      action.action_type,
-      JSON.stringify([{ field: 'CEO Approval Executed', from: `Pending ${action.action_type}`, to: `APPROVED & Applied to Database` }])
-    );
+    // Record in AuditLogs (non-fatal)
+    try {
+      await db.prepare(`
+        INSERT INTO audit_logs (actor_id, actor_name, actor_role, action, changed_fields, timestamp)
+        VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      `).run(
+        actor.id,
+        actor.name || 'CEO',
+        'CEO',
+        action.action_type,
+        JSON.stringify([{ field: 'CEO Approval Executed', from: `Pending ${action.action_type}`, to: `APPROVED & Applied to Database` }])
+      );
+    } catch (_) {}
 
     return res.json({
       status: 'APPROVED',

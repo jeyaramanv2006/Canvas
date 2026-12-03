@@ -50,8 +50,10 @@ app.post('/api/users/:id/pause', authenticateToken, requireAdmin, userManagement
 app.post('/api/users/:id/resume', authenticateToken, requireAdmin, userManagementController.resumeUser);
 app.post('/api/users/:id/reset-password', authenticateToken, requireAdmin, userManagementController.triggerPasswordReset);
 
-// CEO Pending Approval Queue
+// CEO Pending Approval Queue & Submitter Notifications
 app.get('/api/approvals', authenticateToken, requireCEO, userManagementController.getPendingApprovals);
+app.get('/api/approvals/my', authenticateToken, requireAdmin, userManagementController.getMyApprovals);
+app.post('/api/approvals/my/mark-seen', authenticateToken, requireAdmin, userManagementController.markMyApprovalsSeen);
 app.post('/api/approvals/:id/decide', authenticateToken, requireCEO, userManagementController.decideApproval);
 app.post('/api/approvals/:id/decision', authenticateToken, requireCEO, userManagementController.decideApproval);
 

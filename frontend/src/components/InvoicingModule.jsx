@@ -2198,6 +2198,41 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [createMenuOpen]);
 
+  // Calendar Drill-Down Focus Listener ("Go to" redirect from ActivityCalendarModule)
+  useEffect(() => {
+    const handleFocusRecord = (e) => {
+      const { sub, id } = e?.detail || {};
+      if (!id) return;
+      if (sub === 'quotes') {
+        const match = (quotations || []).find(q => String(q.id) === String(id));
+        if (match) {
+          setQuickPreviewQuote(match);
+          setQuickPreviewDocType('quote');
+        }
+      } else if (sub === 'proforma') {
+        const match = (proformaInvoices || []).find(p => String(p.id) === String(id));
+        if (match) {
+          setQuickPreviewQuote(match);
+          setQuickPreviewDocType('proforma');
+        }
+      } else if (sub === 'invoices') {
+        const match = (invoices || []).find(i => String(i.id) === String(id));
+        if (match) {
+          setQuickPreviewQuote(match);
+          setQuickPreviewDocType('invoice');
+        }
+      } else if (sub === 'payments') {
+        const match = (payments || []).find(p => String(p.id) === String(id));
+        if (match) setViewingReceipt(match);
+      } else if (sub === 'purchases') {
+        const match = (displayPurchases || []).find(pb => String(pb.id) === String(id));
+        if (match) setQuickPreviewPurchase(match);
+      }
+    };
+    window.addEventListener('mg-focus-record', handleFocusRecord);
+    return () => window.removeEventListener('mg-focus-record', handleFocusRecord);
+  }, [quotations, proformaInvoices, invoices, payments, displayPurchases]);
+
   // Lock body scroll when modals are open & handle Escape key
   useEffect(() => {
     if (payModalOpen || deleteModalOpen || viewingReceipt) {

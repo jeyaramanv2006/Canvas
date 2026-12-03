@@ -143,6 +143,7 @@ export async function initDB() {
       reviewed_by_name TEXT,
       reviewed_at DATETIME,
       notes TEXT,
+      requester_seen INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
   `);
@@ -553,6 +554,9 @@ export async function initDB() {
     const invMovInfo = db.prepare("PRAGMA table_info(inventory_movements)").all().map(c => c.name);
     if (!invMovInfo.includes('actor_name')) db.exec("ALTER TABLE inventory_movements ADD COLUMN actor_name TEXT DEFAULT 'System';");
     if (!invMovInfo.includes('actor_role')) db.exec("ALTER TABLE inventory_movements ADD COLUMN actor_role TEXT DEFAULT '';");
+
+    const puaInfo = db.prepare("PRAGMA table_info(pending_user_actions)").all().map(c => c.name);
+    if (!puaInfo.includes('requester_seen')) db.exec("ALTER TABLE pending_user_actions ADD COLUMN requester_seen INTEGER DEFAULT 0;");
 
     const payInfo = db.prepare("PRAGMA table_info(payments)").all().map(c => c.name);
     if (!payInfo.includes('notes')) db.exec("ALTER TABLE payments ADD COLUMN notes TEXT;");

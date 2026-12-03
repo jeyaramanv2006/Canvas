@@ -43,14 +43,15 @@ export function authenticateToken(req, res, next) {
 
 export function requireAdmin(req, res, next) {
   const adminRoles = ['admin', 'admin_exec', 'manager', 'ceo', 'cfo', 'cco', 'cso'];
-  if (!req.user || !adminRoles.includes(req.user.role)) {
+  const role = String(req.user?.role || '').toLowerCase();
+  if (!req.user || !adminRoles.includes(role)) {
     return res.status(403).json({ error: 'Access denied: Executive / Admin role required' });
   }
   next();
 }
 
 export function requireCEO(req, res, next) {
-  if (!req.user || req.user.role !== 'ceo') {
+  if (!req.user || String(req.user.role || '').toLowerCase() !== 'ceo') {
     return res.status(403).json({ error: 'Access denied: CEO authority required' });
   }
   next();

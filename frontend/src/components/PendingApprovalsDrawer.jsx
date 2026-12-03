@@ -48,7 +48,7 @@ export default function PendingApprovalsDrawer({ isOpen, onClose, currentUser, o
       title = `Create User: ${data.name || data.username || 'New User'} (${data.role || 'canvasser'})`;
     } else if (actionType === 'ROLE_CHANGE') {
       type = 'ROLE_CHANGE';
-      title = `Role Change: ${data.name || r.target_user_id || ''} → ${data.requested_role || ''}`;
+      title = `Role Change: ${data.name || data.user_name || r.target_user_id || ''} → ${data.new_role || data.requested_role || ''}`;
     } else if (actionType === 'PAUSE') {
       type = 'USER_PAUSE';
       title = `Pause User: ${data.name || r.target_user_id || ''}`;

@@ -107,7 +107,7 @@ function formatBackendApproval(r) {
     title = `Create User: ${data.name || data.username || 'New User'} (${data.role || 'canvasser'})`;
   } else if (actionType === 'ROLE_CHANGE') {
     type = 'ROLE_CHANGE';
-    title = `Role Change: ${data.name || r.target_user_id || ''} → ${data.requested_role || ''}`;
+    title = `Role Change: ${data.name || data.user_name || r.target_user_id || ''} → ${data.new_role || data.requested_role || ''}`;
   } else if (actionType === 'PAUSE') {
     type = 'USER_PAUSE';
     title = `Pause User: ${data.name || r.target_user_id || ''}`;
@@ -136,6 +136,10 @@ function formatBackendApproval(r) {
       ? `${r.requested_by_name}${r.requested_by_role ? ` (${r.requested_by_role})` : ''}`
       : 'Admin Executive',
     requestedAt: r.created_at || new Date().toISOString(),
+    reviewedAt: r.reviewed_at || null,
+    reviewedBy: r.reviewed_by_name || 'CEO',
+    notes: r.notes || '',
+    requesterSeen: Boolean(r.requester_seen),
     status: r.status || 'PENDING',
     details: data
   };
@@ -162,6 +166,7 @@ export default function CEODashboard() {
   const { user, setUser, setNavDimmed } = useContext(AuthContext);
   const userRole = String(user?.role || '').toLowerCase();
   const isCEO = userRole === 'ceo';
+  const canSubmitApprovals = !isCEO && ['admin', 'admin_exec', 'manager', 'cfo', 'cco', 'cso'].includes(userRole);
   const canAccessUserDirectory = ['ceo', 'admin', 'manager', 'admin_exec'].includes(userRole);
 
   const navSections = useMemo(() => {
@@ -249,6 +254,9 @@ export default function CEODashboard() {
   const [approvalsLoading, setApprovalsLoading] = useState(false);
   const [processingId, setProcessingId] = useState(null);
   const [approvalError, setApprovalError] = useState(null);
+  const [myApprovalsList, setMyApprovalsList] = useState([]);
+  const [myApprovalsLoading, setMyApprovalsLoading] = useState(false);
+  const [unseenHighlightIds, setUnseenHighlightIds] = useState(() => new Set());
   const bellRef = useRef(null);
 
   const handleContentReady = useCallback((viewKey) => {
@@ -342,12 +350,15 @@ export default function CEODashboard() {
     setApprovalsLoading(true);
     try {
       let backendList = [];
+      let fetchFailedMsg = null;
       try {
         const res = await mockApi.getPendingApprovals();
         if (Array.isArray(res)) {
           backendList = res.filter(a => a.status === 'PENDING').map(formatBackendApproval);
         }
-      } catch { }
+      } catch (err) {
+        fetchFailedMsg = err?.message || 'Unable to fetch approval requests';
+      }
 
       const stored = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
       const localPending = Array.isArray(stored)
@@ -355,6 +366,8 @@ export default function CEODashboard() {
         : [];
 
       setApprovalsList([...backendList, ...localPending]);
+      if (fetchFailedMsg) setApprovalError(fetchFailedMsg);
+      else setApprovalError(null);
     } catch {
       setApprovalsList([]);
     } finally {
@@ -362,16 +375,56 @@ export default function CEODashboard() {
     }
   }, []);
 
+  const loadMyApprovals = React.useCallback(async () => {
+    setMyApprovalsLoading(true);
+    try {
+      const res = await mockApi.getMyApprovals();
+      const mapped = Array.isArray(res) ? res.map(formatBackendApproval) : [];
+      setMyApprovalsList(mapped);
+    } catch {
+      // keep existing state on transient error
+    } finally {
+      setMyApprovalsLoading(false);
+    }
+  }, []);
+
+  const handleOpenSubmitterBell = async () => {
+    const nextOpen = !approvalsOpen;
+    setApprovalsOpen(nextOpen);
+    if (nextOpen) {
+      await loadMyApprovals();
+      const unreadIds = new Set(myApprovalsList.filter(a => !a.requesterSeen).map(a => a.id));
+      if (unreadIds.size > 0) {
+        setUnseenHighlightIds(unreadIds);
+        try {
+          await mockApi.markMyApprovalsSeen();
+          setMyApprovalsList(prev => prev.map(item => ({ ...item, requesterSeen: true })));
+        } catch { }
+      }
+    }
+  };
+
   useEffect(() => {
-    if (!isCEO) return;
-    loadApprovals();
-    window.addEventListener('storage', loadApprovals);
-    const interval = setInterval(loadApprovals, 8000);
-    return () => {
-      window.removeEventListener('storage', loadApprovals);
-      clearInterval(interval);
-    };
-  }, [isCEO, loadApprovals]);
+    if (isCEO) {
+      loadApprovals();
+      window.addEventListener('storage', loadApprovals);
+      window.addEventListener('mg-approvals-updated', loadApprovals);
+      const interval = setInterval(loadApprovals, 8000);
+      return () => {
+        window.removeEventListener('storage', loadApprovals);
+        window.removeEventListener('mg-approvals-updated', loadApprovals);
+        clearInterval(interval);
+      };
+    } else if (canSubmitApprovals) {
+      loadMyApprovals();
+      window.addEventListener('mg-approvals-updated', loadMyApprovals);
+      const interval = setInterval(loadMyApprovals, 10000);
+      return () => {
+        window.removeEventListener('mg-approvals-updated', loadMyApprovals);
+        clearInterval(interval);
+      };
+    }
+  }, [isCEO, canSubmitApprovals, loadApprovals, loadMyApprovals]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -419,6 +472,8 @@ export default function CEODashboard() {
   };
 
   const pendingCount = approvalsList.length;
+  const unreadSubmissionCount = myApprovalsList.filter(a => !a.requesterSeen).length;
+  const badgeCount = isCEO ? pendingCount : unreadSubmissionCount;
 
   // Routes handled directly by InvoicingModule (without its Refrens Suite left sidebar)
   const invoicingTab =
@@ -433,24 +488,32 @@ export default function CEODashboard() {
 
   const rightActions = (
     <div className="flex items-center gap-2 relative" ref={bellRef}>
-      {/* Bell Icon Alone + Pending Badge (CEO only) */}
-      {isCEO && (
+      {/* Bell Icon + Badge (CEO reviews pending; Admin/CFO/CCO/CSO see submitted request statuses) */}
+      {(isCEO || canSubmitApprovals) && (
         <button
           type="button"
           onClick={() => {
-            setApprovalsOpen(prev => {
-              if (!prev) loadApprovals();
-              return !prev;
-            });
+            if (isCEO) {
+              setApprovalsOpen(prev => {
+                if (!prev) loadApprovals();
+                return !prev;
+              });
+            } else {
+              handleOpenSubmitterBell();
+            }
           }}
           className="nav-icon-btn"
-          title={pendingCount > 0 ? `${pendingCount} approvals pending` : 'Approvals'}
-          aria-label="Approvals"
+          title={
+            isCEO
+              ? (pendingCount > 0 ? `${pendingCount} approvals pending` : 'Approvals')
+              : (unreadSubmissionCount > 0 ? `${unreadSubmissionCount} unread approval updates` : 'My Submitted Requests')
+          }
+          aria-label={isCEO ? 'Approvals' : 'Approval Notifications'}
         >
           <Bell className="w-4 h-4" />
-          {pendingCount > 0 && (
+          {badgeCount > 0 && (
             <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#14151a] shadow-md">
-              {pendingCount > 99 ? '99+' : pendingCount}
+              {badgeCount > 99 ? '99+' : badgeCount}
             </span>
           )}
         </button>
@@ -467,7 +530,7 @@ export default function CEODashboard() {
         <LogOut className="w-4 h-4" />
       </button>
 
-      {/* Clean Approvals Dropdown */}
+      {/* Clean Approvals / Notifications Dropdown */}
       <AnimatePresence>
         {approvalsOpen && (
           <motion.div
@@ -477,72 +540,161 @@ export default function CEODashboard() {
             transition={{ duration: 0.16 }}
             className="absolute right-0 top-[calc(100%+14px)] w-80 sm:w-96 bg-[#10121a] border border-white/15 rounded-2xl shadow-2xl overflow-hidden z-[90]"
           >
-            <div className="px-4 py-3 bg-[#151722] border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-amber-400" />
-                <span className="text-xs font-extrabold text-white">Pending Approvals ({pendingCount})</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setApprovalsOpen(false)}
-                className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {approvalError && (
-              <div className="mx-3 mt-3 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-300 font-semibold">
-                {approvalError}
-              </div>
-            )}
-
-            <div className="max-h-80 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
-              {approvalsLoading && approvalsList.length === 0 ? (
-                <div className="py-8 text-center text-xs text-gray-400">Checking queue...</div>
-              ) : approvalsList.length === 0 ? (
-                <div className="py-8 text-center space-y-1.5">
-                  <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
-                  <p className="text-xs font-bold text-white">All Clear</p>
-                  <p className="text-[11px] text-gray-400">No pending approval requests.</p>
-                </div>
-              ) : (
-                approvalsList.map(item => (
-                  <div key={item.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-bold text-white leading-snug">{item.title}</span>
-                      <span className="text-[10px] font-mono text-amber-300 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/25 shrink-0">
-                        #{item.id}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-gray-400 flex items-center justify-between">
-                      <span>By {item.requestedBy}</span>
-                      <span className="font-mono">{formatAppDate(item.requestedAt)}</span>
-                    </div>
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        type="button"
-                        disabled={processingId === item.id}
-                        onClick={() => handleDecide(item, 'APPROVE')}
-                        className="flex-1 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
-                      >
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={processingId === item.id}
-                        onClick={() => handleDecide(item, 'REJECT')}
-                        className="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-gray-300 hover:text-rose-300 border border-white/10 font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
-                      >
-                        <XCircle className="w-3 h-3" />
-                        <span>Reject</span>
-                      </button>
-                    </div>
+            {isCEO ? (
+              <>
+                <div className="px-4 py-3 bg-[#151722] border-b border-white/10 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-amber-400" />
+                    <span className="text-xs font-extrabold text-white">Pending Approvals ({pendingCount})</span>
                   </div>
-                ))
-              )}
-            </div>
+                  <button
+                    type="button"
+                    onClick={() => setApprovalsOpen(false)}
+                    className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {approvalError && (
+                  <div className="mx-3 mt-3 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-300 font-semibold">
+                    {approvalError}
+                  </div>
+                )}
+
+                <div className="max-h-80 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
+                  {approvalsLoading && approvalsList.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-gray-400">Checking queue...</div>
+                  ) : approvalsList.length === 0 ? (
+                    <div className="py-8 text-center space-y-1.5">
+                      <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto" />
+                      <p className="text-xs font-bold text-white">All Clear</p>
+                      <p className="text-[11px] text-gray-400">No pending approval requests.</p>
+                    </div>
+                  ) : (
+                    approvalsList.map(item => (
+                      <div key={item.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-xs font-bold text-white leading-snug">{item.title}</span>
+                          <span className="text-[10px] font-mono text-amber-300 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/25 shrink-0">
+                            #{item.id}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-gray-400 flex items-center justify-between">
+                          <span>By {item.requestedBy}</span>
+                          <span className="font-mono">{formatAppDate(item.requestedAt)}</span>
+                        </div>
+                        <div className="flex gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={processingId === item.id}
+                            onClick={() => handleDecide(item, 'APPROVE')}
+                            className="flex-1 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Approve</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={processingId === item.id}
+                            onClick={() => handleDecide(item, 'REJECT')}
+                            className="flex-1 py-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-gray-300 hover:text-rose-300 border border-white/10 font-bold text-[11px] flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
+                          >
+                            <XCircle className="w-3 h-3" />
+                            <span>Reject</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="px-4 py-3 bg-[#151722] border-b border-white/10 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Bell className="w-4 h-4 text-amber-400" />
+                    <span className="text-xs font-extrabold text-white">Submitted Requests ({myApprovalsList.length})</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {unreadSubmissionCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await mockApi.markMyApprovalsSeen();
+                            setMyApprovalsList(prev => prev.map(x => ({ ...x, requesterSeen: true })));
+                          } catch { }
+                        }}
+                        className="text-[10px] font-bold text-amber-300 hover:text-amber-200 px-2 py-0.5 rounded bg-amber-400/10 border border-amber-400/25 cursor-pointer"
+                      >
+                        Mark read
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setApprovalsOpen(false)}
+                      className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="max-h-80 overflow-y-auto p-3 space-y-2.5 custom-scrollbar">
+                  {myApprovalsLoading && myApprovalsList.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-gray-400">Loading your requests...</div>
+                  ) : myApprovalsList.length === 0 ? (
+                    <div className="py-8 text-center space-y-1.5">
+                      <Bell className="w-7 h-7 text-white/30 mx-auto" />
+                      <p className="text-xs font-bold text-white">No Requests Submitted</p>
+                      <p className="text-[11px] text-gray-400">Proposals and requests you submit to CEO will appear here.</p>
+                    </div>
+                  ) : (
+                    myApprovalsList.map(item => {
+                      const isAccepted = item.status === 'APPROVED';
+                      const isRejected = item.status === 'REJECTED';
+                      const isUnread = !item.requesterSeen || unseenHighlightIds.has(item.id);
+                      return (
+                        <div
+                          key={item.id}
+                          className={cn(
+                            "p-3 rounded-xl border space-y-1.5 transition-colors",
+                            isUnread ? "bg-amber-400/[0.06] border-amber-400/30" : "bg-white/[0.03] border-white/10"
+                          )}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {isUnread && <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" title="Unread" />}
+                              <span className="text-xs font-bold text-white leading-snug truncate">{item.title}</span>
+                            </div>
+                            <span className={cn(
+                              "px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
+                              isAccepted ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
+                              isRejected ? "bg-rose-500/15 text-rose-300 border-rose-500/30" :
+                              "bg-amber-400/15 text-amber-300 border-amber-400/30"
+                            )}>
+                              {isAccepted ? 'Accepted' : isRejected ? 'Rejected' : 'Unseen / Pending'}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-gray-400 flex items-center justify-between font-mono">
+                            <span>#{item.id}</span>
+                            <span>
+                              {item.reviewedAt ? `Reviewed ${formatAppDate(item.reviewedAt)}` : `Submitted ${formatAppDate(item.requestedAt)}`}
+                            </span>
+                          </div>
+                          {item.notes && (
+                            <div className="text-[10px] text-gray-300 italic pt-0.5">
+                              Note: {item.notes}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -651,7 +803,21 @@ export default function CEODashboard() {
               {visitedViews.has('pulse:calendar') && (
                 <div className={contentSection === 'pulse' && contentSub === 'calendar' ? 'block' : 'hidden'}>
                   <ErrorBoundary>
-                    <ActivityCalendarModule />
+                    <ActivityCalendarModule
+                      onNavigateActivity={(ev) => {
+                        handleSelectNav(ev.targetSection, ev.targetSub);
+                        setTimeout(() => {
+                          window.dispatchEvent(new CustomEvent('mg-focus-record', {
+                            detail: {
+                              section: ev.targetSection,
+                              sub: ev.targetSub,
+                              id: ev.recordId,
+                              typeLabel: ev.typeLabel
+                            }
+                          }));
+                        }, 360);
+                      }}
+                    />
                   </ErrorBoundary>
                 </div>
               )}

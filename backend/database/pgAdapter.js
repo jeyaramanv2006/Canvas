@@ -123,6 +123,7 @@ export async function initPgDB() {
       reviewed_by_name VARCHAR(255),
       reviewed_at TIMESTAMPTZ,
       notes TEXT,
+      requester_seen INTEGER DEFAULT 0,
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -433,6 +434,7 @@ export async function initPgDB() {
   `);
 
   try {
+    await p.query("ALTER TABLE pending_user_actions ADD COLUMN IF NOT EXISTS requester_seen INTEGER DEFAULT 0");
     await p.query("ALTER TABLE quotations ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
     await p.query("ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS tags TEXT DEFAULT '[]'");
     await p.query("ALTER TABLE proforma_invoices ADD COLUMN IF NOT EXISTS paid_amount NUMERIC DEFAULT 0");
@@ -518,7 +520,7 @@ async function seedPgData(p) {
   // 1. Purge legacy soft-deleted user records so they are completely erased from the database
   try {
     await p.query("DELETE FROM users WHERE status = 'DELETED'");
-    await p.query("DELETE FROM pending_user_actions WHERE target_user_id NOT IN (SELECT id FROM users)");
+    await p.query("DELETE FROM pending_user_actions WHERE target_user_id IS NOT NULL AND status = 'PENDING' AND target_user_id NOT IN (SELECT id FROM users)");
   } catch (err) {
     console.warn("Could not clean up legacy deleted users:", err.message);
   }

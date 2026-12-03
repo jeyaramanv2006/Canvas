@@ -238,9 +238,17 @@ export const mockApi = {
     return await api.post(`/users/${userId}/reset-password`, {});
   },
 
-  // ── Approvals (CEO) ────────────────────────────────────────────────────────
+  // ── Approvals (CEO & Submitted Notifications) ───────────────────────────────
   async getPendingApprovals() {
     return await api.get('/approvals');
+  },
+
+  async getMyApprovals() {
+    return await api.get('/approvals/my');
+  },
+
+  async markMyApprovalsSeen() {
+    return await api.post('/approvals/my/mark-seen', {});
   },
 
   async decideApproval(actionId, decision, notes = '') {

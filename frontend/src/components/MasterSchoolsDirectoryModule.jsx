@@ -46,7 +46,8 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
 
-  const isCEO = currentUser?.role === 'ceo';
+  const isCEO = String(currentUser?.role || '').toLowerCase() === 'ceo';
+  const isCanvasser = ['canvasser', 'cvs'].includes(String(currentUser?.role || '').toLowerCase());
 
   useEffect(() => {
     if (modalOpen || deleteModalOpen) {
@@ -258,32 +259,22 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
     setSubmitting(true);
 
     try {
-      if (isCEO) {
-        if (editingSchool) {
-          await mockApi.updateMasterSchool(editingSchool.id, formData);
+      if (editingSchool) {
+        const res = await mockApi.updateMasterSchool(editingSchool.id, formData);
+        if (isCEO || res?.requiresApproval === false) {
           showSuccess(`School "${formData.school_name}" updated directly in Master Catalog!`);
         } else {
-          await mockApi.createMasterSchool(formData);
-          showSuccess(`New school "${formData.school_name}" added to Master Catalog!`);
+          showSuccess(res?.message || `School submission for "${formData.school_name}" submitted to CEO for approval!`);
+          window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
         }
       } else {
-        const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-        const newApproval = {
-          id: `APP-${Date.now().toString().slice(-4)}`,
-          type: editingSchool ? "SCHOOL_EDIT" : "SCHOOL_CREATE",
-          title: editingSchool ? `School Update: ${formData.school_name}` : `New School Addition: ${formData.school_name}`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (${currentUser.roleTitle || (currentUser.role || 'Executive').toUpperCase()})` : (currentUser?.role || 'Executive').toUpperCase(),
-          requestedAt: new Date().toISOString(),
-          details: {
-            ...formData,
-            id: editingSchool ? editingSchool.id : undefined,
-            target_school_id: editingSchool ? editingSchool.id : undefined
-          },
-          status: "PENDING"
-        };
-        storedApprovals.unshift(newApproval);
-        localStorage.setItem('mg_pending_approvals', JSON.stringify(storedApprovals));
-        showSuccess(`School submission for "${formData.school_name}" submitted to CEO for approval!`);
+        const res = await mockApi.createMasterSchool(formData);
+        if (isCEO || res?.requiresApproval === false) {
+          showSuccess(`New school "${formData.school_name}" added to Master Catalog!`);
+        } else {
+          showSuccess(res?.message || `School submission for "${formData.school_name}" submitted to CEO for approval!`);
+          window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
+        }
       }
 
       setModalOpen(false);
@@ -307,28 +298,12 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
     setSubmitting(true);
 
     try {
-      if (isCEO) {
-        await mockApi.deleteMasterSchool(targetSchool.id);
+      const res = await mockApi.deleteMasterSchool(targetSchool.id);
+      if (isCEO || res?.requiresApproval === false) {
         showSuccess(`School "${targetSchool.school_name}" deleted directly from Master Catalog.`);
       } else {
-        const storedApprovals = JSON.parse(localStorage.getItem('mg_pending_approvals') || '[]');
-        const newApproval = {
-          id: `APP-${Date.now().toString().slice(-4)}`,
-          type: "SCHOOL_DELETE",
-          title: `School Deletion Request: ${targetSchool.school_name}`,
-          requestedBy: currentUser?.name ? `${currentUser.name} (${currentUser.roleTitle || (currentUser.role || 'Executive').toUpperCase()})` : (currentUser?.role || 'Executive').toUpperCase(),
-          requestedAt: new Date().toISOString(),
-          details: {
-            id: targetSchool.id,
-            target_school_id: targetSchool.id,
-            school_name: targetSchool.school_name,
-            district: targetSchool.district
-          },
-          status: "PENDING"
-        };
-        storedApprovals.unshift(newApproval);
-        localStorage.setItem('mg_pending_approvals', JSON.stringify(storedApprovals));
-        showSuccess(`Deletion request for "${targetSchool.school_name}" submitted to CEO for approval!`);
+        showSuccess(res?.message || `Deletion request for "${targetSchool.school_name}" submitted to CEO for approval!`);
+        window.dispatchEvent(new CustomEvent('mg-approvals-updated'));
       }
 
       setDeleteModalOpen(false);
@@ -572,15 +547,21 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                       {/* Name & Muted Code */}
                       <td className="py-3.5 px-5">
                         <div>
-                          <button
-                            type="button"
-                            onClick={() => setPortfolioSchool(s)}
-                            className="font-bold text-white text-[13px] hover:text-amber-400 text-left transition inline-flex items-center gap-1.5 cursor-pointer leading-snug group/name"
-                            title="Click to view institutional portfolio (visits, quotes, invoices)"
-                          >
-                            <span className="group-hover/name:underline">{s.school_name}</span>
-                            <Briefcase className="w-3 h-3 text-emerald-400 opacity-50 group-hover/name:opacity-100 shrink-0 transition" />
-                          </button>
+                          {isCanvasser ? (
+                            <span className="font-bold text-white text-[13px] leading-snug inline-block">
+                              {s.school_name}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setPortfolioSchool(s)}
+                              className="font-bold text-white text-[13px] hover:text-amber-400 text-left transition inline-flex items-center gap-1.5 cursor-pointer leading-snug group/name"
+                              title="Click to view institutional portfolio (visits, quotes, invoices)"
+                            >
+                              <span className="group-hover/name:underline">{s.school_name}</span>
+                              <Briefcase className="w-3 h-3 text-emerald-400 opacity-50 group-hover/name:opacity-100 shrink-0 transition" />
+                            </button>
+                          )}
                           <div className="flex items-center gap-1.5 text-[11px] text-white/40 mt-0.5">
                             <span className="font-mono text-amber-400/75">#{s.id}</span>
                             {s.area && (
@@ -641,14 +622,16 @@ export default function MasterSchoolsDirectoryModule({ currentUser }) {
                       {/* Actions */}
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => setPortfolioSchool(s)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 text-[11px] font-semibold transition inline-flex items-center gap-1 cursor-pointer"
-                            title="View school activity portfolio"
-                          >
-                            <Briefcase className="w-3 h-3 text-emerald-400" />
-                            <span>Portfolio</span>
-                          </button>
+                          {!isCanvasser && (
+                            <button
+                              onClick={() => setPortfolioSchool(s)}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 text-[11px] font-semibold transition inline-flex items-center gap-1 cursor-pointer"
+                              title="View school activity portfolio"
+                            >
+                              <Briefcase className="w-3 h-3 text-emerald-400" />
+                              <span>Portfolio</span>
+                            </button>
+                          )}
 
                           <button
                             onClick={() => handleOpenEdit(s)}

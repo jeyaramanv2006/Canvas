@@ -388,7 +388,7 @@ export async function createMasterSchool(req, res) {
     };
 
     // If CEO, insert directly
-    if (req.user.role === 'ceo') {
+    if (String(req.user?.role || '').toLowerCase() === 'ceo') {
       await db.prepare(`
         INSERT INTO master_schools 
         (id, school_name, district, block_or_cluster, zone, board, area, student_strength, contact_person, phone, priority, status)
@@ -467,7 +467,9 @@ export async function updateMasterSchool(req, res) {
       zone: zone !== undefined ? zone.trim() : existing.zone,
       board: board !== undefined ? board.trim() : existing.board,
       area: area !== undefined ? area.trim() : existing.area,
-      student_strength: student_strength !== undefined ? parseInt(student_strength, 10) : existing.student_strength,
+      student_strength: (student_strength !== undefined && student_strength !== '' && student_strength !== null)
+        ? (parseInt(student_strength, 10) || null)
+        : existing.student_strength,
       contact_person: contact_person !== undefined ? contact_person.trim() : existing.contact_person,
       phone: phone !== undefined ? phone.trim() : existing.phone,
       priority: priority !== undefined ? priority : existing.priority,
@@ -476,7 +478,7 @@ export async function updateMasterSchool(req, res) {
     };
 
     // If CEO, update directly
-    if (req.user.role === 'ceo') {
+    if (String(req.user?.role || '').toLowerCase() === 'ceo') {
       await db.prepare(`
         UPDATE master_schools SET
           school_name = ?,
@@ -558,7 +560,7 @@ export async function deleteMasterSchool(req, res) {
     }
 
     // If CEO, delete directly
-    if (req.user.role === 'ceo') {
+    if (String(req.user?.role || '').toLowerCase() === 'ceo') {
       await db.prepare('DELETE FROM master_schools WHERE id = ?').run(id);
       invalidateSchoolsCache();
       return res.json({
