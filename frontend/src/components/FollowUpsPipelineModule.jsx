@@ -747,9 +747,9 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
           onClose={() => setEditingVisit(null)}
           visit={editingVisit}
           isManager={!isCanvasser}
-          onSave={async (updatedData) => {
+          onSave={async (visitId, updatedData) => {
             try {
-              await mockApi.updateVisit(editingVisit.id, updatedData, currentUser);
+              await mockApi.updateVisit(visitId || editingVisit.id, updatedData);
               setActionSuccessMsg('Visit details updated successfully');
               setTimeout(() => setActionSuccessMsg(null), 3000);
               setEditingVisit(null);
@@ -757,6 +757,7 @@ export default function FollowUpsPipelineModule({ currentUser, canvasserScoped =
             } catch (err) {
               setActionSuccessMsg(err.message || 'Failed to update visit');
               setTimeout(() => setActionSuccessMsg(null), 4000);
+              throw err;
             }
           }}
           onDelete={async (visitId) => {
