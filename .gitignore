@@ -28,6 +28,7 @@ config/credentials.json
 gst_keys/
 banking_keys/
 smtp_keys/
+.freebuff
 
 # Local media extractions & production DB dumps (kept on disk, excluded from repository)
 Visit_120_Bharat_Vidya_Mandir_photo.jpg
@@ -47,5 +48,7 @@ Thumbs.db
 refrens/
 pdf_pages/
 *.pdf
-notes/csvtoimport
-
+notes/
+docs/
+README.md
+backups
