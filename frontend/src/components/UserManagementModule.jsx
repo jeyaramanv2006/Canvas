@@ -240,8 +240,7 @@ export default function UserManagementModule({ currentUser }) {
       const matchesSearch = !q ||
         (u.name || '').toLowerCase().includes(q) ||
         (u.username || '').toLowerCase().includes(q) ||
-        (u.role || '').toLowerCase().includes(q) ||
-        (u.email || '').toLowerCase().includes(q);
+        (u.role || '').toLowerCase().includes(q);
       
       const matchesRole = roleFilter === 'all' || u.role === roleFilter;
       const matchesStatus = statusFilter === 'all' || (u.status || 'ACTIVE') === statusFilter;
@@ -357,7 +356,7 @@ export default function UserManagementModule({ currentUser }) {
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
             <input
               type="text"
-              placeholder="Search by name, username (<name>@<role>), or email..."
+              placeholder="Search by name, username (<name>@<role>), or role..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               className="w-full min-h-[44px] bg-black/40 border border-white/[0.1] hover:border-white/20 focus:border-amber-400/80 rounded-xl pl-10 pr-9 text-xs text-white placeholder:text-white/40 focus:outline-none transition-colors shadow-inner"
@@ -726,7 +725,7 @@ export default function UserManagementModule({ currentUser }) {
             <form onSubmit={handleUpdateRole} className="space-y-3.5 text-xs">
               <div className="p-3 bg-white/[0.04] rounded-xl border border-white/[0.08] space-y-1">
                 <p className="text-white/50">Current Role: <strong className="text-white font-mono">{selectedUser.role?.toUpperCase()}</strong></p>
-                <p className="text-white/50">Current Identifier: <span className="font-mono text-amber-300">{selectedUser.username || selectedUser.email}</span></p>
+                <p className="text-white/50">Current Identifier: <span className="font-mono text-amber-300">{selectedUser.username}</span></p>
               </div>
 
               <div>

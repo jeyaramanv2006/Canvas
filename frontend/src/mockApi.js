@@ -1,5 +1,7 @@
 import { isAdmin, isCanvasser, getRoleConfig } from './lib/rbac';
 import { api, setToken, getToken, BASE_URL } from './api/client';
+import { isDemoMode } from './demo/demoState';
+import { demoApi } from './demo/demoApi';
 
 // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
 export const HIDE_REFRENS_FOR_PRESENTATION = false;
@@ -161,7 +163,7 @@ async function cachedGet(key, fetcher, forceRefresh = false) {
   return result;
 }
 
-export const mockApi = {
+const rawMockApi = {
   clearCache(prefix) {
     invalidateSessionCache(prefix);
   },
@@ -1489,5 +1491,14 @@ export const mockApi = {
     return await api.post('/upload/image', { image, fileName, schoolName, visitId });
   }
 };
+
+export const mockApi = new Proxy(rawMockApi, {
+  get(target, prop) {
+    if (isDemoMode()) {
+      return demoApi[prop];
+    }
+    return target[prop];
+  }
+});
 
 export default mockApi;

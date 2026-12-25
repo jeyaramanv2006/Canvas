@@ -1,5 +1,10 @@
 import assert from 'node:assert';
-import app from '../server.js';
+if (!process.env.TEST_DATABASE_URL) {
+  console.error('❌ Refusing to run tests without TEST_DATABASE_URL pointing to an isolated Neon test branch.');
+  process.exit(1);
+}
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+const { default: app } = await import('../server.js');
 
 const PORT = 5057;
 process.env.NODE_ENV = 'test';

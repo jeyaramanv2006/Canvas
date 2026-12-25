@@ -1,6 +1,3 @@
-import bcrypt from 'bcryptjs';
-import { loadAndParseSchoolsFromCSVs } from './seedSchools.js';
-
 let pool = null;
 
 export async function getPgPool() {
@@ -16,7 +13,7 @@ export async function getPgPool() {
     });
 
     pool.on('error', (err) => {
-      console.error('Unexpected Supabase PostgreSQL Pool Error:', err);
+      console.error('Unexpected Neon PostgreSQL Pool Error:', err);
     });
   }
   return pool;
@@ -73,7 +70,7 @@ export async function initPgDB() {
   const p = await getPgPool();
   if (!p) return;
 
-  console.log('🔗 Connecting to Supabase PostgreSQL...');
+  console.log('🔗 Connecting to Neon PostgreSQL...');
 
   // Create Tables
   await p.query(`
@@ -479,44 +476,11 @@ export async function initPgDB() {
     // Migration check silent fallback
   }
 
-  await seedPgData(p);
-  try {
-    const existingQuotes = await p.query('SELECT 1 FROM quotations LIMIT 1');
-    if (existingQuotes.rows.length === 0) {
-      const { seedRefrensData } = await import('./seedRefrens.js');
-      await seedRefrensData(pgDb);
-
-      // Unlink Gokul from historical Refrens records in Postgres
-      try {
-        const sysUserRes = await p.query('SELECT id FROM users WHERE id = 99');
-        if (sysUserRes.rows.length === 0) {
-          await p.query(`
-            INSERT INTO users (id, username, email, password_hash, name, role, role_title, status)
-            VALUES (99, 'refrens@system', 'refrens@murugan.com', 'SYSTEM_ACCOUNT', 'Refrens Import', 'system', 'Historical Refrens Data', 'ACTIVE')
-            ON CONFLICT (id) DO NOTHING
-          `);
-        }
-        for (const tbl of ['quotations', 'proforma_invoices', 'invoices']) {
-          await p.query(`
-            UPDATE ${tbl} 
-            SET canvasser_id = 99, canvasser_name = 'Refrens Import' 
-            WHERE (id LIKE 'A%' OR tags LIKE '%Refrens Import%') 
-              AND (canvasser_id = 1 OR canvasser_name = 'Gokul')
-          `);
-        }
-      } catch (ulErr) {
-        console.warn('Postgres Refrens Gokul unlink notice:', ulErr.message);
-      }
-    }
-  } catch (err) {
-    console.warn('Refrens seed on Postgres skipped/errored:', err.message);
-  }
-  console.log('✅ Supabase PostgreSQL schema initialized and verified.');
+  await runPgMigrations(p);
+  console.log('✅ Neon PostgreSQL schema initialized and verified.');
 }
 
-async function seedPgData(p) {
-  const defaultPasswordHash = bcrypt.hashSync('password', 10);
-
+async function runPgMigrations(p) {
   // 1. Purge legacy soft-deleted user records so they are completely erased from the database
   try {
     await p.query("DELETE FROM users WHERE status = 'DELETED'");
@@ -525,50 +489,7 @@ async function seedPgData(p) {
     console.warn("Could not clean up legacy deleted users:", err.message);
   }
 
-  // 2. Check if users table already has data
-  const userCountRes = await p.query('SELECT COUNT(*) as count FROM users');
-  const userCount = Number(userCountRes.rows[0]?.count || 0);
-
-  if (userCount === 0) {
-    // Only seed initial users if database is brand new and completely empty
-    const seedUsers = [
-      { id: 10, username: 'sudhan@ceo', email: 'sudhan@murugan.com', name: 'Sudhan', role: 'ceo', role_title: 'Chief Executive Officer' },
-      { id: 11, username: 'abhishek@cfo', email: 'abhishek@murugan.com', name: 'Abhishek', role: 'cfo', role_title: 'Chief Financial Officer' },
-      { id: 12, username: 'varshini@cco', email: 'varshini@murugan.com', name: 'Varshini', role: 'cco', role_title: 'Chief Coordinating Officer' },
-      { id: 13, username: 'shamita@cso', email: 'shamita@murugan.com', name: 'Shamita', role: 'cso', role_title: 'Chief Strategy Officer' },
-      { id: 4, username: 'admin@admin', email: 'admin@murugan.com', name: 'Admin', role: 'admin', role_title: 'Admin Executive' },
-      { id: 1, username: 'gokul@cvs', email: 'gokul@murugan.com', name: 'Gokul', role: 'cvs', role_title: 'Senior Canvasser' }
-    ];
-
-    for (const u of seedUsers) {
-      await p.query(
-        `INSERT INTO users (id, username, email, password_hash, name, role, role_title, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'ACTIVE')
-         ON CONFLICT (id) DO NOTHING`,
-        [u.id, u.username, u.email, defaultPasswordHash, u.name, u.role, u.role_title]
-      );
-    }
-  } else {
-    // Ensure essential management accounts exist if missing
-    const essentialUsers = [
-      { id: 10, username: 'sudhan@ceo', email: 'sudhan@murugan.com', name: 'Sudhan', role: 'ceo', role_title: 'Chief Executive Officer' },
-      { id: 4, username: 'admin@admin', email: 'admin@murugan.com', name: 'Admin', role: 'admin', role_title: 'Admin Executive' },
-      { id: 13, username: 'shamita@cso', email: 'shamita@murugan.com', name: 'Shamita', role: 'cso', role_title: 'Chief Strategy Officer' }
-    ];
-    for (const u of essentialUsers) {
-      const existing = await p.query('SELECT id FROM users WHERE username = $1', [u.username]);
-      if (existing.rows.length === 0) {
-        await p.query(
-          `INSERT INTO users (username, email, password_hash, name, role, role_title, status)
-           VALUES ($1, $2, $3, $4, $5, $6, 'ACTIVE')
-           ON CONFLICT DO NOTHING`,
-          [u.username, u.email, defaultPasswordHash, u.name, u.role, u.role_title]
-        );
-      }
-    }
-  }
-
-  // Auto-migrate usernames from @canvasser to @cvs on PostgreSQL/Neon
+  // 2. Auto-migrate usernames from @canvasser to @cvs and ensure discovery/financial columns exist
   try {
     await p.query(`
       UPDATE users 
@@ -579,7 +500,6 @@ async function seedPgData(p) {
       WHERE username LIKE '%@adminexec';
     `);
 
-    // Auto-migrate discovery & financial columns for PostgreSQL
     const pgDiscoveryCols = [
       "ALTER TABLE visits ADD COLUMN IF NOT EXISTS discovery_status VARCHAR(50) DEFAULT 'NOT_APPLICABLE'",
       "ALTER TABLE visits ADD COLUMN IF NOT EXISTS discovery_bonus_awarded INTEGER DEFAULT 0",
@@ -619,72 +539,5 @@ async function seedPgData(p) {
     }
   } catch (e) {
     console.warn("PostgreSQL migration check:", e.message);
-  }
-
-  // 2. Seed Master Schools Catalog (2,561 Schools)
-  const countRes = await p.query('SELECT COUNT(*) as count FROM master_schools');
-  const currentCount = parseInt(countRes.rows[0].count, 10) || 0;
-
-  if (currentCount < 2500) {
-    console.log(`📥 Seeding 2,561 Master Schools into Supabase PostgreSQL...`);
-    const schools = loadAndParseSchoolsFromCSVs();
-    
-    const batchSize = 200;
-    for (let i = 0; i < schools.length; i += batchSize) {
-      const batch = schools.slice(i, i + batchSize);
-      const valueStrings = [];
-      const values = [];
-      let valIdx = 1;
-
-      for (const s of batch) {
-        valueStrings.push(`($${valIdx}, $${valIdx+1}, $${valIdx+2}, $${valIdx+3}, $${valIdx+4}, $${valIdx+5}, $${valIdx+6}, $${valIdx+7}, $${valIdx+8}, $${valIdx+9}, $${valIdx+10}, 'ACTIVE')`);
-        values.push(
-          s.id,
-          s.school_name,
-          s.district,
-          s.block_or_cluster || null,
-          s.zone || null,
-          s.board || null,
-          s.area || null,
-          s.student_strength || null,
-          s.contact_person || null,
-          s.phone || null,
-          s.priority || 'Medium'
-        );
-        valIdx += 11;
-      }
-
-      if (valueStrings.length > 0) {
-        const insertSql = `
-          INSERT INTO master_schools (
-            id, school_name, district, block_or_cluster, zone, board, area,
-            student_strength, contact_person, phone, priority, status
-          ) VALUES ${valueStrings.join(', ')}
-          ON CONFLICT (id) DO NOTHING
-        `;
-        await p.query(insertSql, values);
-      }
-    }
-    console.log(`🎉 Master Schools seeding to Supabase complete.`);
-  }
-
-  // 3. Seed Products
-  const prodRes = await p.query('SELECT COUNT(*) as count FROM products');
-  if (parseInt(prodRes.rows[0].count, 10) === 0) {
-    const products = [
-      ['Socks (Cotton Combed)', 'Hosiery', 38.00, 'pair', '611595', 18.0],
-      ['School Uniform (Shirt + Trouser/Skirt)', 'Apparel', 480.00, 'set', '620342', 18.0],
-      ['School Belts with Metal Crest', 'Accessories', 55.00, 'pcs', '392690', 18.0],
-      ['School Tie (Sublimation Crest)', 'Accessories', 42.00, 'pcs', '621510', 18.0],
-      ['Sports Shoes (Non-marking Rubber Sole)', 'Footwear', 360.00, 'pair', '640411', 18.0],
-      ['School Backpack / College Bags', 'Bags', 310.00, 'pcs', '420212', 18.0],
-      ['Track Pants with Side Stripes', 'Sportswear', 210.00, 'pcs', '610343', 18.0]
-    ];
-    for (const prod of products) {
-      await p.query(
-        'INSERT INTO products (name, category, unit_price, unit, hsn, gst_rate) VALUES ($1, $2, $3, $4, $5, $6)',
-        prod
-      );
-    }
   }
 }

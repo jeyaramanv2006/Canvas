@@ -18,7 +18,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Initialize database schema and seeds (SQLite or PostgreSQL / Neon)
+// Initialize database schema (Neon PostgreSQL)
 await initDB();
 
 // Middlewares
@@ -88,7 +88,7 @@ app.get('/api/leaderboard', authenticateToken, dashboardController.getCanvasserL
 app.get('/api/ceo/executive-mis', authenticateToken, dashboardController.getCEOExecutiveMIS);
 app.get('/api/ceo/mis', authenticateToken, dashboardController.getCEOExecutiveMIS);
 
-// ── Master Schools Institutional Catalog (SQLite) ───────────────────────────
+// ── Master Schools Institutional Catalog (Neon PostgreSQL) ──────────────────
 app.get('/api/master-schools', authenticateToken, masterSchoolsController.getMasterSchools);
 app.get('/api/master-schools/export', authenticateToken, masterSchoolsController.exportMasterSchoolsCSV);
 app.get('/api/master-schools/districts', authenticateToken, masterSchoolsController.getSchoolDistricts);

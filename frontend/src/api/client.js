@@ -1,4 +1,4 @@
-export const BASE_URL = import.meta.env.VITE_API_URL || 'https://canvas-98qs.onrender.com/api';
+export const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export function getToken() {
   return localStorage.getItem('mg_auth_token') || '';
