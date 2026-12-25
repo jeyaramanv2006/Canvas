@@ -3,7 +3,6 @@ import { api, setToken, getToken, BASE_URL } from './api/client';
 import { isDemoMode } from './demo/demoState';
 import { demoApi } from './demo/demoApi';
 
-// [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
 export const HIDE_REFRENS_FOR_PRESENTATION = false;
 
 export const isRefrensRecord = (item) => {
@@ -237,6 +236,7 @@ const rawMockApi = {
   },
 
   async triggerPasswordReset(userId) {
+    invalidateSessionCache('users');
     return await api.post(`/users/${userId}/reset-password`, {});
   },
 

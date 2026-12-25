@@ -10,7 +10,6 @@ import CSODashboard from './pages/CSODashboard';
 import ForcePasswordResetModal from './components/ForcePasswordResetModal';
 import TopographicBackground from './components/TopographicBackground';
 import LoginTopographicBackground from './components/LoginTopographicBackground';
-import DynamicDotGridBackground from './components/DynamicDotGridBackground';
 import { getHomeRoute } from './lib/rbac';
 import { getToken, setToken } from './api/client';
 import { mockApi } from './mockApi';

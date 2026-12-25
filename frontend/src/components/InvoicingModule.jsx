@@ -307,7 +307,6 @@ const INITIAL_VENDORS = [];
 const INITIAL_PURCHASE_BILLS = [];
 const INITIAL_PAYOUTS = [];
 
-// ── Dynamic Sub-Tabs Configuration per Refrens Specification (PDF Pages 16-18) ─────
 const SUB_TABS_CONFIG = {
   quotes: [
     { id: 'overview', label: 'Overview' },
@@ -739,14 +738,12 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState('overview');
 
-  // Refrens Filter Bar Dropdown State (PDF Pages 16-18)
   const [filterClientVendor, setFilterClientVendor] = useState('All');
   const [filterContact, setFilterContact] = useState('All');
   const [filterDateRange, setFilterDateRange] = useState('All');
   const [filterExpenditureType, setFilterExpenditureType] = useState('All');
   const [filterAcknowledgement, setFilterAcknowledgement] = useState('All');
 
-  // ── Batch 3: Clients & Prospects CRM State (PDF Pages 1-4) ──────────────
   const [clients, setClients] = useState([]);
   const [viewClientDrawerData, setViewClientDrawerData] = useState(null);
   const [clientDrawerTab, setClientDrawerTab] = useState('details'); // 'details' | 'contacts' | 'invoices'
@@ -781,7 +778,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     notes: ''
   });
 
-  // ── Batch 6: Vendors & Suppliers State (PDF Pages 11-13) ──────────────────
   const [vendors, setVendors] = useState([]);
   const [viewVendorDrawerData, setViewVendorDrawerData] = useState(null);
   const [vendorDrawerTab, setVendorDrawerTab] = useState('details'); // 'details' | 'contacts' | 'purchases'
@@ -819,7 +815,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const [expandedRows, setExpandedRows] = useState(new Set());
   const [expandAll, setExpandAll] = useState(false);
 
-  // Batch 2: Refrens Quotations Module State
   const [selectedQuoteIds, setSelectedQuoteIds] = useState(new Set());
   const [quickPreviewQuote, setQuickPreviewQuote] = useState(null);
   const [quickPreviewDocType, setQuickPreviewDocType] = useState('quote'); // 'quote' | 'proforma' | 'invoice'
@@ -827,14 +822,12 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const [actionMenuCoords, setActionMenuCoords] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
-  // Batch 4: Proforma & Tax Invoices Enhancement State (PDF Pages 6-10)
   const [selectedProformaIds, setSelectedProformaIds] = useState(new Set());
   const [activeActionMenuProformaId, setActiveActionMenuProformaId] = useState(null);
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState(new Set());
   const [activeActionMenuInvoiceId, setActiveActionMenuInvoiceId] = useState(null);
   const [showInvoiceSummary, setShowInvoiceSummary] = useState(false);
 
-  // Batch 5: Payment Receipts (Sales Inward) State (PDF Pages 10-11 & 18)
   const [selectedPaymentIds, setSelectedPaymentIds] = useState(new Set());
   const [activeActionMenuPaymentId, setActiveActionMenuPaymentId] = useState(null);
   const [showPaymentSummary, setShowPaymentSummary] = useState(false);
@@ -936,7 +929,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     });
   };
 
-  // ── Batch 7: Purchases & Expenses Register & Grouped Items State (PDF Pages 13-16) ──
   const [purchases, setPurchases] = useState([]);
   const [selectedPurchaseIds, setSelectedPurchaseIds] = useState(new Set());
   const [expandedPurchaseIds, setExpandedPurchaseIds] = useState(new Set());
@@ -1008,7 +1000,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     });
   };
 
-  // ── Batch 8: Payout Receipts & Reconciliation State (PDF Pages 15-16) ──────
   const [payouts, setPayouts] = useState([]);
   const [selectedPayoutIds, setSelectedPayoutIds] = useState(new Set());
   const [expandedPayoutIds, setExpandedPayoutIds] = useState(new Set());
@@ -1183,7 +1174,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     });
   }, [displayClients, clientTypeFilter, clientStatusFilter, clientSearchTerm]);
 
-  // ── Computed Vendors Directory (Batch 6 Purchases Suite) ──────────────────
   const displayVendors = useMemo(() => {
     if (vendors && vendors.length > 0) return vendors;
     return INITIAL_VENDORS;
@@ -1216,7 +1206,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     });
   }, [displayVendors, activeSubTab, vendorStatusFilter, vendorSearchTerm, sortField]);
 
-  // ── Computed Purchases Directory & Grouped Items (Batch 7 Purchases Suite) ─
   const displayPurchases = useMemo(() => {
     if (purchases && purchases.length > 0) {
       return purchases.map(b => {
@@ -1336,7 +1325,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     };
   }, [displayPurchases]);
 
-  // ── Computed Payout Receipts Directory (Batch 8 Refrens Payouts Suite) ────
   const displayPayouts = useMemo(() => {
     if (payouts && payouts.length > 0) {
       return payouts.map(p => {
@@ -2716,7 +2704,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     }
   };
 
-  // ── Batch 3: Client & Prospect Action Handlers (PDF Pages 1-4) ────────────
   const handleOpenAddClient = () => {
     setEditingClient(null);
     setClientFormData({
@@ -2897,7 +2884,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     }
   };
 
-  // Batch 2: Refrens Quotation KPIs (PDF Pages 4 & 17)
   const quoteKPIs = useMemo(() => {
     const totalVal = quotations.reduce((acc, q) => acc + Number(q.grand_total || 0), 0);
     const sentCount = quotations.filter(q => {
@@ -3082,7 +3068,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
   const proformaOverdue = proformaInvoices.filter(p => p.status === 'Overdue').reduce((s, p) => s + (Number(p.grand_total) || 0), 0);
   const proformaPending = proformaTotal - proformaPaid;
 
-  // Batch 4: Calculate Tax Invoice Summary & KPIs (PDF Pages 8 & 17)
   const invoiceTotal = useMemo(() => invoices.reduce((s, i) => s + (Number(i.grand_total) || 0), 0), [invoices]);
   const invoicePaid = useMemo(() => invoices.reduce((s, i) => s + (Number(i.paid_amount) || (i.status === 'Paid' || i.payment_status === 'Fully Paid' ? Number(i.grand_total) || 0 : 0)), 0), [invoices]);
   const invoiceOutstanding = useMemo(() => invoices.reduce((s, i) => s + (Number(i.outstanding_balance) || 0), 0), [invoices]);
@@ -3092,7 +3077,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     }).reduce((s, i) => s + (Number(i.outstanding_balance) || Number(i.grand_total) || 0), 0);
   }, [invoices]);
 
-  // Batch 5: Payment Receipts Summary & KPIs (PDF Pages 10-11 & 18)
   const paymentsTotal = useMemo(() => payments.reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
   const paymentsSettled = useMemo(() => payments.filter(p => !p.status || ['Settled', 'Completed', 'Received', 'Cleared', 'Reconciled'].includes(p.status)).reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
   const paymentsPending = useMemo(() => payments.filter(p => ['Pending Clearance', 'Pending Verification', 'Payment To Be Made'].includes(p.status)).reduce((s, p) => s + (Number(p.amount) || 0), 0), [payments]);
@@ -3620,7 +3604,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               />
             </div>
 
-            {/* Contact Filter (PDF Pages 16-18) */}
             <div className="w-36 relative z-30">
               <AestheticSelect
                 value={filterContact}
@@ -3649,7 +3632,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               />
             </div>
 
-            {/* Batch 7: Purchases Specific Filters (PDF Page 16) */}
             {activeTab === 'purchases' && (
               <>
                 <div className="w-40 relative z-30">
@@ -4045,7 +4027,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         </div>
       )}
 
-      {/* ── 2c. PAYMENT RECEIPT COLLAPSIBLE ANALYTICS (PDF Pages 11 & 18) ───── */}
       {activeTab === 'payments' && (
         <div className="space-y-3 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -4813,7 +4794,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
 
-                              {/* ── 15-Action Popover Menu (PDF Page 5) ───────────── */}
                               {activeActionMenuQuoteId === q.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
@@ -5253,7 +5233,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
 
-                              {/* ── 21-Action Popover Menu (PDF Page 7) ───────────── */}
                               {activeActionMenuProformaId === p.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
@@ -5717,7 +5696,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
 
-                              {/* ── 18-Action Popover Menu (PDF Pages 9-10) ─────────── */}
                               {activeActionMenuInvoiceId === inv.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
@@ -6168,7 +6146,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                 <MoreHorizontal className="w-3.5 h-3.5" />
                               </button>
 
-                              {/* ── 9-Action Popover Menu (PDF Page 11) ─────────────── */}
                               {activeActionMenuPaymentId === p.id && actionMenuCoords && createPortal(
                                 <>
                                   <div
@@ -6417,7 +6394,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
       </div>
       )}
 
-      {/* ── 5. Vendors & Suppliers Register (PDF Pages 11-13, Refrens Purchases Suite) ─ */}
       {activeTab === 'vendors' && (
         <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl">
           
@@ -6588,7 +6564,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             </div>
           )}
 
-          {/* Refrens 10-Column Vendors Table (PDF Page 12) */}
           <div className="overflow-x-auto rounded-2xl border border-white/5">
             <table className="w-full text-left text-xs border-separate border-spacing-0">
               <thead>
@@ -6805,7 +6780,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                               <MoreHorizontal className="w-3.5 h-3.5" />
                             </button>
 
-                            {/* ── 13-Action Popover Menu (PDF Page 13) ─────────────── */}
                             {isMenuOpen && actionMenuCoords && createPortal(
                               <>
                                 <div
@@ -6910,7 +6884,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         </div>
       )}
 
-      {/* ── 6. Purchases & Expenses Register (PDF Pages 13-16, Refrens Suite Batch 7) ─ */}
       {activeTab === 'purchases' && (
         <div className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -7068,7 +7041,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               </div>
             </div>
 
-            {/* 26-Column Refrens Purchases Table (PDF Page 13) */}
             <div className="overflow-x-auto rounded-2xl border border-white/5 relative">
               <table className="w-full text-left text-xs border-separate border-spacing-0">
                 <thead>
@@ -7191,7 +7163,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                               {formatINR(pb.amount)}
                             </td>
 
-                            {/* Status (with Due Date Underneath per PDF Page 13) */}
                             <td className="py-6 px-3 text-center align-middle whitespace-nowrap">
                               <div className="flex flex-col items-center justify-center gap-0.5">
                                 <span className={cn(
@@ -7302,7 +7273,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   <Clock className="w-3.5 h-3.5" />
                                 </button>
 
-                                {/* 15-Action Popover Menu Trigger (PDF Page 15) */}
                                 <div className="relative">
                                   <button
                                     type="button"
@@ -7313,7 +7283,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                     <MoreHorizontal className="w-3.5 h-3.5" />
                                   </button>
 
-                                  {/* 15-Action Popover Menu on ... (PDF Page 15) */}
                                   {activeActionMenuPurchaseId === pb.id && actionMenuCoords && createPortal(
                                       <>
                                         <div
@@ -7612,7 +7581,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                                   );
                                                 })}
 
-                                                {/* Group Subtotal Row (PDF Page 14) */}
                                                 <tr className="bg-purple-950/20 border-t border-purple-500/20 font-black text-xs text-purple-200">
                                                   <td colSpan={5} className="py-2.5 px-3 text-right uppercase tracking-wider font-extrabold text-[11px]">
                                                     Sub total
@@ -7642,7 +7610,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                     </div>
                                   )}
 
-                                  {/* Grand Totals Block (PDF Page 14) */}
                                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/10 bg-white/[0.02] p-3 rounded-2xl">
                                     <div className="text-xs text-gray-400">
                                       <span>Payment Status: </span>
@@ -7754,7 +7721,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         </div>
       )}
 
-      {/* ── 7. Payout Receipts Register (PDF Pages 15-16, Batch 8) ────────────────── */}
       {activeTab === 'payouts' && (
         <div className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -7854,7 +7820,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
 
           {/* B. Main Payout Receipts Register Table Container */}
           <div className="bg-[#0c0d15]/95 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4 shadow-xl">
-            {/* Table Header Bar (PDF Page 15 & 16) */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
@@ -7912,7 +7877,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               </div>
             </div>
 
-            {/* Table (PDF Page 15 & 16) */}
             <div className="overflow-x-auto rounded-2xl border border-white/5">
               <table className="w-full text-left text-xs border-separate border-spacing-0">
                 <thead>
@@ -8066,7 +8030,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                               </span>
                             </td>
 
-                            {/* Sticky Dedicated Actions Column (PDF Page 15 & 16) */}
                             {showActionsColumn && (
                               <td className={cn(
                                 "py-6 px-3 text-center align-middle whitespace-nowrap w-[170px] min-w-[170px] max-w-[170px] sticky right-0 border-l border-white/30 shadow-[inset_1px_0_0_0_rgba(255,255,255,0.3),-12px_0_24px_rgba(0,0,0,0.9)] transition-colors",
@@ -8104,7 +8067,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
 
-                                {/* Shortcut 4: More (3-Dots Popover matching PDF Page 16) */}
                                 <button
                                   type="button"
                                   onClick={(e) => handleToggleActionMenu(e, 'payout', po.id)}
@@ -8117,7 +8079,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                   <MoreHorizontal className="w-3.5 h-3.5" />
                                 </button>
 
-                                {/* 9-Action Popover Menu (PDF Page 16) */}
                                 {activeActionMenuPayoutId === po.id && actionMenuCoords && createPortal(
                                     <>
                                       <div
@@ -8253,7 +8214,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                           )}
                         </tr>
 
-                        {/* ── Expandable Linked Purchases Drawer (PDF Page 15) ── */}
                         {isExpanded && (
                           <tr className="bg-[#08090f]/90 border-y border-amber-400/20">
                             <td colSpan={showActionsColumn ? 10 : 9} className="p-4 sm:p-5">
@@ -9137,7 +9097,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         </div>
       )}
 
-      {/* ── 9. Refrens Quick Preview Slide-Over Drawer (PDF Pages 5, 7, 9) ───── */}
       {quickPreviewQuote && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
@@ -9540,7 +9499,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         document.body
       )}
 
-      {/* ── 8. View Client Slide-Over Drawer (PDF Pages 2-4, Refrens CRM Suite) ── */}
       {viewClientDrawerData && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           <div
@@ -9606,7 +9564,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               </div>
             </div>
 
-            {/* Drawer Sub-Tabs (PDF Page 2) */}
             <div className="flex items-center gap-1 px-4 sm:px-5 border-b border-white/[0.08] bg-[#0e1018]">
               {[
                 { id: 'details', label: 'Client Details', icon: Building2 },
@@ -9645,10 +9602,8 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             {/* Scrollable Drawer Content */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 scrollbar-thin">
 
-              {/* ── TAB 1: CLIENT DETAILS (PDF Page 2) ── */}
               {clientDrawerTab === 'details' && (
                 <div className="space-y-4">
-                  {/* Overview Card (PDF Page 2 Exact Match) */}
                   <div className="p-4 sm:p-5 rounded-2xl bg-[#10121a] border border-white/[0.08] space-y-4">
                     <div className="flex items-center gap-3">
                       <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400/20 to-amber-600/20 border border-amber-400/40 flex items-center justify-center text-amber-300 font-bold text-base shadow-sm">
@@ -9670,7 +9625,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     </div>
 
                     <div className="space-y-2 text-xs pt-1 border-t border-white/[0.06]">
-                      {/* Email Row (PDF Page 2) */}
                       <div className="flex items-center justify-between gap-2 text-gray-300">
                         <div className="flex items-center gap-2 min-w-0">
                           <Mail className="w-3.5 h-3.5 text-gray-500 shrink-0" />
@@ -9692,7 +9646,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                         )}
                       </div>
 
-                      {/* Address Row (PDF Page 2) */}
                       <div className="flex items-start justify-between gap-2 text-gray-300">
                         <div className="flex items-start gap-2 min-w-0">
                           <MapPin className="w-3.5 h-3.5 text-gray-500 shrink-0 mt-0.5" />
@@ -9716,7 +9669,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                       </div>
                     </div>
 
-                    {/* 3-Column Footer Metadata (PDF Page 2) */}
                     <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/[0.06] text-xs">
                       <div>
                         <span className="text-[10px] text-gray-500 uppercase font-bold block">Unique Key</span>
@@ -9733,7 +9685,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     </div>
                   </div>
 
-                  {/* Accordion 1: Tax Information (PDF Page 2 & 4) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -9823,7 +9774,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     )}
                   </div>
 
-                  {/* Accordion 2: Custom Fields (PDF Page 2) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -9855,7 +9805,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     )}
                   </div>
 
-                  {/* Accordion 3: Address (PDF Page 2 & 4) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -9892,7 +9841,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     )}
                   </div>
 
-                  {/* Accordion 4: Shipping Details (PDF Page 2) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -9914,7 +9862,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     )}
                   </div>
 
-                  {/* Accordion 5: Attachments (PDF Page 2) */}
                   <div className="rounded-2xl border border-white/[0.08] bg-[#10121a] overflow-hidden">
                     <button
                       type="button"
@@ -9948,7 +9895,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               )}
 
-              {/* ── TAB 2: CONTACTS (PDF Page 2) ── */}
               {clientDrawerTab === 'contacts' && (
                 <div className="space-y-4">
                   {/* Primary Contact Card */}
@@ -10031,7 +9977,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 </div>
               )}
 
-              {/* ── TAB 3: INVOICES & QUOTATIONS (PDF Page 3) ── */}
               {clientDrawerTab === 'invoices' && (
                 <div className="space-y-4">
                   {/* Financial KPI Summary Cards */}
@@ -10473,7 +10418,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         document.body
       )}
 
-      {/* ── 9.3 Quick Preview Slide-Over Drawer for Purchases (PDF Page 14) ───── */}
       {quickPreviewPurchase && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
@@ -10490,7 +10434,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             transition={{ type: 'spring', damping: 26, stiffness: 220 }}
             className="relative w-full max-w-4xl bg-[#0e1018] border-l border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden"
           >
-            {/* Top Bar with ID and Action Icons (PDF Page 14) */}
             <div className="px-6 py-4 bg-[#141522] border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="font-mono font-bold text-base text-white">#{quickPreviewPurchase.id}</span>
@@ -10570,7 +10513,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
               </div>
             </div>
 
-            {/* Scrollable Document Body matching PDF Page 14 */}
             <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 bg-[#0c0d15] text-white">
               
               {/* Top Banner: Purchase Header + Metadata Table */}
@@ -10657,7 +10599,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <div>Place of Supply: <strong className="text-white">Tamil Nadu (33)</strong></div>
               </div>
 
-              {/* ── Grouped Line Items Table (PDF Page 14) ── */}
               <div className="space-y-4">
                 <div className="text-xs font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" />
@@ -10728,7 +10669,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                                 );
                               })}
 
-                              {/* Section Subtotal Row matching PDF Page 14 */}
                               <tr className="bg-amber-500/[0.06] border-t border-amber-400/20 font-black text-xs text-amber-200">
                                 <td colSpan={4} className="py-2.5 px-3 text-right uppercase tracking-wider font-extrabold text-[11px]">
                                   Sub total
@@ -10754,7 +10694,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   </div>
                 ) : null}
 
-                {/* Overall Financial Totals Card matching PDF Page 14 */}
                 <div className="flex justify-end pt-4">
                   <div className="w-full sm:w-80 bg-white/[0.03] border border-white/10 rounded-2xl p-4 space-y-2 text-xs font-mono">
                     <div className="flex items-center justify-between">
@@ -11767,7 +11706,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         document.body
       )}
 
-      {/* ── 9.1 View Vendor Slide-Over Drawer (PDF Page 12 - "on clicking view vendor") ─ */}
       {viewVendorDrawerData && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           <div
@@ -11781,7 +11719,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             transition={{ type: 'spring', damping: 25, stiffness: 220 }}
             className="relative w-full max-w-2xl bg-[#0c0d15] border-l border-white/10 shadow-2xl flex flex-col h-full z-10 overflow-hidden"
           >
-            {/* Drawer Top Header (PDF Page 12) */}
             <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3 bg-[#0e1018]">
               <div>
                 <h2 className="text-lg font-black text-white tracking-tight uppercase">
@@ -11858,7 +11795,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             {/* Drawer Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5">
               
-              {/* TAB 1: VENDOR DETAILS (PDF Page 12 - "on clicking view vendor") */}
               {vendorDrawerTab === 'details' && (
                 <div className="space-y-4">
                   {/* Avatar Profile Card */}
@@ -11914,7 +11850,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     </div>
                   </div>
 
-                  {/* Collapsible Accordion 1: Tax Information (PDF Page 12) */}
                   <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#11131e]/70">
                     <button
                       type="button"
@@ -12003,7 +11938,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     )}
                   </div>
 
-                  {/* Collapsible Accordion 2: Custom Fields (PDF Page 12) */}
                   <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#11131e]/70">
                     <button
                       type="button"
@@ -12039,7 +11973,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                     )}
                   </div>
 
-                  {/* Collapsible Accordion 3: Address (PDF Page 12) */}
                   <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#11131e]/70">
                     <button
                       type="button"
@@ -12199,7 +12132,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         document.body
       )}
 
-      {/* ── 9.2 Add / Edit Vendor Floating Modal (PDF Page 12) ────────────────── */}
       {vendorModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
           <div
@@ -12504,7 +12436,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         document.body
       )}
 
-      {/* ── 9.4 Quick Preview Slide-Over Drawer for Payout Receipts (PDF Page 15-16) ───── */}
       {quickPreviewPayout && createPortal(
         <div className="fixed inset-0 z-[99999] flex justify-end">
           {/* Backdrop */}
@@ -12521,7 +12452,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
             transition={{ type: 'spring', damping: 26, stiffness: 220 }}
             className="relative w-full max-w-3xl bg-[#0e1018] border-l border-white/10 shadow-2xl flex flex-col z-10 overflow-hidden"
           >
-            {/* Top Bar with ID and Action Icons (PDF Page 15 & 16) */}
             <div className="px-6 py-4 bg-[#141522] border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="font-mono font-bold text-base text-white">#{quickPreviewPayout.receiptNo}</span>
@@ -12752,7 +12682,6 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
         document.body
       )}
 
-      {/* ── 9.5 Record / Edit Payout Receipt Modal (PDF Page 15-16) ───────────── */}
       {payoutModalOpen && createPortal(
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4">
           <div

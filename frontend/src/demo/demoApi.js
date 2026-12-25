@@ -605,7 +605,11 @@ const rawDemoApi = {
     const totalReceivables = Math.max(0, totalInvoiced - totalCollected);
     const grossProfit = Math.round(totalInvoiced * 0.36);
     const netProfit = Math.round(totalInvoiced * 0.22);
+    const estCOGS = Math.round(totalInvoiced * 0.52);
     const ordersWon = store.visits.filter(v => v.outcome_status === 'Order Won').length;
+    const overdueInvoices = store.invoices.filter(i => i.status === 'Unpaid');
+    const overdueAmount = overdueInvoices.reduce((s, i) => s + (Number(i.outstanding_balance ?? i.total_amount) || 0), 0);
+    const visitedCount = new Set(store.visits.map(v => v.school_name)).size;
     return {
       finance: {
         totalInvoiced,
@@ -613,12 +617,58 @@ const rawDemoApi = {
         totalReceivables,
         grossProfit,
         netProfit,
-        collectionRate: totalInvoiced > 0 ? Math.round((totalCollected / totalInvoiced) * 100) : 0
+        collectionRate: totalInvoiced > 0 ? ((totalCollected / totalInvoiced) * 100).toFixed(1) : '0',
+        commissionsPayable: Math.round(totalInvoiced * 0.03),
+        estimatedCOGS: estCOGS,
+        grossMarginPct: '48.0',
+        netMarginPct: '21.6',
+        agingBuckets: {
+          current: { label: '0 - 30 Days', amount: Math.round(totalReceivables * 0.65), count: 1 },
+          days31_60: { label: '31 - 60 Days', amount: Math.round(totalReceivables * 0.35), count: 1 },
+          days61_90: { label: '61 - 90 Days', amount: 0, count: 0 },
+          days90Plus: { label: '90+ Days', amount: 0, count: 0 }
+        },
+        overdueCount: overdueInvoices.length,
+        overdueAmount,
+        recentPayments: store.payments.slice(0, 5)
       },
       operations: {
+        totalOrders: ordersWon,
         totalVisits: store.visits.length,
         ordersWon,
-        estCOGS: Math.round(totalInvoiced * 0.52),
+        sampleSentCount: store.visits.filter(v => (v.outcome_status || '').toLowerCase().includes('sample')).length,
+        quoteGivenCount: store.visits.filter(v => (v.outcome_status || '').toLowerCase().includes('quote')).length,
+        activeInvoices: store.invoices.length,
+        overdueFollowUpsCount: 0,
+        overdueFollowUps: []
+      },
+      inventory: {
+        productsCatalogCount: store.products.length,
+        categories: ['Apparel', 'Hosiery', 'Footwear', 'Accessories', 'Bags'],
+        demandDistribution: [
+          { product: 'Classic Cotton Uniform Set', count: 14 },
+          { product: 'Combed Cotton School Socks', count: 18 },
+          { product: 'Canvas Sports Shoes', count: 10 },
+          { product: 'Crest School Belt', count: 9 },
+          { product: 'Woven School Tie', count: 7 },
+          { product: 'Ergonomic School Backpack', count: 6 }
+        ],
+        products: store.products
+      },
+      customers: {
+        masterSchoolsTotal: store.masterSchools.length,
+        visitedCount,
+        penetrationRate: store.masterSchools.length > 0 ? ((visitedCount / store.masterSchools.length) * 100).toFixed(1) : '0',
+        topCustomers: store.invoices.slice(0, 6).map(i => ({
+          name: i.school_name || 'Demo School',
+          district: i.district || 'Chennai',
+          totalBilled: Number(i.total_amount) || 0,
+          totalPaid: Number(i.paid_amount) || 0,
+          outstanding: Number(i.outstanding_balance) || 0
+        }))
+      },
+      procurement: {
+        estCOGS,
         cogsRatio: '52%',
         avgMarginPerUnit: '48%',
         topCategories: ['Apparel', 'Hosiery', 'Footwear', 'Accessories']
