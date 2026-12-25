@@ -12245,7 +12245,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                 <input
                   type="text"
                   required
-                  placeholder="e.g. EBI fashion / ACTIVE FOOT MART"
+                  placeholder="e.g. Apex Textiles"
                   value={vendorFormData.name}
                   onChange={(e) => setVendorFormData({ ...vendorFormData, name: e.target.value })}
                   className="w-full bg-[#141620] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-semibold uppercase"
@@ -12333,7 +12333,7 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
                   </label>
                   <input
                     type="email"
-                    placeholder="e.g. care@refrens.com"
+                    placeholder="e.g. billing@vendor.example"
                     value={vendorFormData.email}
                     onChange={(e) => setVendorFormData({ ...vendorFormData, email: e.target.value })}
                     className="w-full bg-[#141620] border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/60 font-mono"
