@@ -30,7 +30,7 @@ export function formatUsername(name, role) {
 export async function getUsers(req, res) {
   try {
     const users = await db.prepare(`
-      SELECT id, username, name, email, role, role_title, status, requires_password_reset, created_at 
+      SELECT id, username, name, role, role_title, status, requires_password_reset, created_at 
       FROM users 
       WHERE status != 'DELETED'
       ORDER BY id ASC
@@ -74,13 +74,12 @@ export async function createUser(req, res) {
     // ── CEO: Execute immediately in database
     if (actor.role === 'ceo') {
       const passwordHash = bcrypt.hashSync(initial_password, 10);
-      const email = `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@murugan.com`;
 
       const stmt = db.prepare(`
-        INSERT INTO users (username, email, password_hash, name, role, role_title, status, requires_password_reset)
-        VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 0)
+        INSERT INTO users (username, password_hash, name, role, role_title, status, requires_password_reset)
+        VALUES (?, ?, ?, ?, ?, 'ACTIVE', 0)
       `);
-      const result = await stmt.run(username, email, passwordHash, name, role.toLowerCase(), roleTitle);
+      const result = await stmt.run(username, passwordHash, name, role.toLowerCase(), roleTitle);
       const latestUser = await db.prepare('SELECT id FROM users ORDER BY id DESC LIMIT 1').get();
       const newUserId = result.lastInsertRowid || (latestUser ? latestUser.id : 1);
 
@@ -96,7 +95,7 @@ export async function createUser(req, res) {
         JSON.stringify([{ field: 'User Provisioned', from: 'None', to: `Created ${username} (${roleTitle})` }])
       );
 
-      const createdUser = await db.prepare('SELECT id, username, name, email, role, role_title, status, requires_password_reset, created_at FROM users WHERE id = ?').get(newUserId);
+      const createdUser = await db.prepare('SELECT id, username, name, role, role_title, status, requires_password_reset, created_at FROM users WHERE id = ?').get(newUserId);
       return res.status(201).json({
         status: 'SUCCESS',
         message: `User ${username} created and activated immediately.`,
@@ -191,7 +190,7 @@ export async function updateUserRole(req, res) {
         ])
       );
 
-      const updated = await db.prepare('SELECT id, username, name, email, role, role_title, status, requires_password_reset, created_at FROM users WHERE id = ?').get(targetId);
+      const updated = await db.prepare('SELECT id, username, name, role, role_title, status, requires_password_reset, created_at FROM users WHERE id = ?').get(targetId);
       return res.json({
         status: 'SUCCESS',
         message: `Role for ${targetUser.name} updated to ${new_role} (${newUsername}) immediately.`,
@@ -646,7 +645,6 @@ export async function decideApproval(req, res) {
     if (action.action_type === 'CREATE') {
       const initialPassword = targetData.initial_password || targetData.password || 'password';
       const passwordHash = bcrypt.hashSync(initialPassword, 10);
-      const email = `${targetData.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@murugan.com`;
 
       const existing = await db.prepare('SELECT id FROM users WHERE LOWER(username) = ?').get(targetData.username.toLowerCase());
       if (existing) {
@@ -657,9 +655,9 @@ export async function decideApproval(req, res) {
         `).run(targetData.name, targetData.role, targetData.role_title, passwordHash, existing.id);
       } else {
         await db.prepare(`
-          INSERT INTO users (username, email, password_hash, name, role, role_title, status, requires_password_reset)
-          VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', 0)
-        `).run(targetData.username, email, passwordHash, targetData.name, targetData.role, targetData.role_title);
+          INSERT INTO users (username, password_hash, name, role, role_title, status, requires_password_reset)
+          VALUES (?, ?, ?, ?, ?, 'ACTIVE', 0)
+        `).run(targetData.username, passwordHash, targetData.name, targetData.role, targetData.role_title);
       }
     } else if (action.action_type === 'ROLE_CHANGE') {
       await db.prepare(`
