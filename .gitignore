@@ -11,8 +11,10 @@ frontend/dist/
 .env.local
 backend/.env
 backend/.env*
+!backend/.env.example
 frontend/.env
 frontend/.env*
+!frontend/.env.example
 frontend/.env.local
 
 # External Integration Credentials, Keys & Secrets (SMTP, WhatsApp, GST E-Invoice, API Banking)
@@ -40,9 +42,11 @@ Thumbs.db
 .vscode/
 .idea/
 
-# SQLite runtime locks
+# SQLite runtime locks & local data dumps
 *.db-shm
 *.db-wal
+backend/data/*.db
+backend/data/*.csv
 
 # Reference dumps & screenshots
 refrens/
