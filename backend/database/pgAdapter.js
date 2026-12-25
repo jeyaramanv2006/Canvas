@@ -16,7 +16,7 @@ export async function getPgPool() {
     });
 
     pool.on('error', (err) => {
-      console.error('Unexpected Supabase PostgreSQL Pool Error:', err);
+      console.error('Unexpected Neon PostgreSQL Pool Error:', err);
     });
   }
   return pool;
@@ -73,7 +73,7 @@ export async function initPgDB() {
   const p = await getPgPool();
   if (!p) return;
 
-  console.log('🔗 Connecting to Supabase PostgreSQL...');
+  console.log('🔗 Connecting to Neon PostgreSQL...');
 
   // Create Tables
   await p.query(`
@@ -511,7 +511,7 @@ export async function initPgDB() {
   } catch (err) {
     console.warn('Refrens seed on Postgres skipped/errored:', err.message);
   }
-  console.log('✅ Supabase PostgreSQL schema initialized and verified.');
+  console.log('✅ Neon PostgreSQL schema initialized and verified.');
 }
 
 async function seedPgData(p) {
@@ -626,7 +626,7 @@ async function seedPgData(p) {
   const currentCount = parseInt(countRes.rows[0].count, 10) || 0;
 
   if (currentCount < 2500) {
-    console.log(`📥 Seeding 2,561 Master Schools into Supabase PostgreSQL...`);
+    console.log(`📥 Seeding 2,561 Master Schools into Neon PostgreSQL...`);
     const schools = loadAndParseSchoolsFromCSVs();
     
     const batchSize = 200;
@@ -665,7 +665,7 @@ async function seedPgData(p) {
         await p.query(insertSql, values);
       }
     }
-    console.log(`🎉 Master Schools seeding to Supabase complete.`);
+    console.log(`🎉 Master Schools seeding to Neon complete.`);
   }
 
   // 3. Seed Products
