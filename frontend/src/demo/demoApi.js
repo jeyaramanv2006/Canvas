@@ -1,6 +1,16 @@
 // In-memory mock implementation of mockApi used strictly when isDemoMode() is true.
 // Never sends any HTTP request to Render or Neon.
-import { getDemoStore, getDemoUser } from './demoState';
+import { getDemoStoreRaw, setDemoStoreRaw, getDemoUser } from './demoState';
+import { createDemoSeed } from './demoData';
+
+function getDemoStore() {
+  let store = getDemoStoreRaw();
+  if (!store) {
+    store = createDemoSeed();
+    setDemoStoreRaw(store);
+  }
+  return store;
+}
 
 function calculateCommissionSlab(amount) {
   const invoiced = Number(amount) || 0;
@@ -782,6 +792,7 @@ const rawDemoApi = {
 // Safety net: any unimplemented method returns a safe empty resolved promise in Demo Mode
 export const demoApi = new Proxy(rawDemoApi, {
   get(target, prop) {
+    if (prop === 'then' || typeof prop === 'symbol') return undefined;
     if (prop in target) return target[prop];
     return async () => [];
   }

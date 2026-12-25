@@ -1,6 +1,5 @@
 // Isolated session & in-memory state controller for Demo Mode.
 // Uses sessionStorage so demo sessions survive page refresh but reset cleanly on tab close / exit.
-import { createDemoSeed } from './demoData';
 
 const DEMO_FLAG_KEY = 'mg_demo_mode';
 const DEMO_ROLE_KEY = 'mg_demo_role';
@@ -83,7 +82,7 @@ export function enterDemoMode(roleId = 'ceo') {
   const safeRole = DEMO_ROLES.some(r => r.id === roleId) ? roleId : 'ceo';
   sessionStorage.setItem(DEMO_FLAG_KEY, 'true');
   sessionStorage.setItem(DEMO_ROLE_KEY, safeRole);
-  demoStore = createDemoSeed();
+  demoStore = null;
   return getDemoUser(safeRole);
 }
 
@@ -103,14 +102,15 @@ export function exitDemoMode() {
   demoStore = null;
 }
 
-export function getDemoStore() {
-  if (!demoStore) {
-    demoStore = createDemoSeed();
-  }
+export function getDemoStoreRaw() {
   return demoStore;
 }
 
+export function setDemoStoreRaw(nextStore) {
+  demoStore = nextStore;
+}
+
 export function resetDemoStore() {
-  demoStore = createDemoSeed();
+  demoStore = null;
   return demoStore;
 }

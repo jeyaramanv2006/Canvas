@@ -1,20 +1,27 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-import CanvasserDashboard from './pages/CanvasserDashboard';
-import ManagerDashboard from './pages/ManagerDashboard';
-import CEODashboard from './pages/CEODashboard';
-import CFODashboard from './pages/CFODashboard';
-import CCODashboard from './pages/CCODashboard';
-import CSODashboard from './pages/CSODashboard';
-import ForcePasswordResetModal from './components/ForcePasswordResetModal';
-import TopographicBackground from './components/TopographicBackground';
 import LoginTopographicBackground from './components/LoginTopographicBackground';
 import { getHomeRoute } from './lib/rbac';
 import { getToken, setToken } from './api/client';
 import { mockApi } from './mockApi';
-import DemoBanner from './components/DemoBanner';
 import { isDemoMode, getDemoUser, exitDemoMode } from './demo/demoState';
+
+const CanvasserDashboard = React.lazy(() => import('./pages/CanvasserDashboard'));
+const ManagerDashboard = React.lazy(() => import('./pages/ManagerDashboard'));
+const CEODashboard = React.lazy(() => import('./pages/CEODashboard'));
+const CFODashboard = React.lazy(() => import('./pages/CFODashboard'));
+const CCODashboard = React.lazy(() => import('./pages/CCODashboard'));
+const CSODashboard = React.lazy(() => import('./pages/CSODashboard'));
+const ForcePasswordResetModal = React.lazy(() => import('./components/ForcePasswordResetModal'));
+const TopographicBackground = React.lazy(() => import('./components/TopographicBackground'));
+const DemoBanner = React.lazy(() => import('./components/DemoBanner'));
+
+const RouteLoader = () => (
+  <div className="min-h-screen bg-[#0d0e12] flex items-center justify-center">
+    <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+  </div>
+);
 
 export const AuthContext = React.createContext(null);
 
@@ -89,10 +96,25 @@ function App() {
     <AuthContext.Provider value={{ user, setUser, setNavDimmed }}>
       <Router>
         <div className="min-h-screen bg-transparent text-white font-sans selection:bg-amber-400 selection:text-black relative isolate">
-          <DemoBanner />
-          {!user ? <LoginTopographicBackground /> : <TopographicBackground dimmed={navDimmed} />}
-          <ForcePasswordResetModal />
-          <Routes>
+          {isDemoMode() && (
+            <Suspense fallback={null}>
+              <DemoBanner />
+            </Suspense>
+          )}
+          {!user ? (
+            <LoginTopographicBackground />
+          ) : (
+            <Suspense fallback={null}>
+              <TopographicBackground dimmed={navDimmed} />
+            </Suspense>
+          )}
+          {user && (
+            <Suspense fallback={null}>
+              <ForcePasswordResetModal />
+            </Suspense>
+          )}
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
             {/* Root — redirect based on role */}
             <Route
               path="/"
@@ -143,7 +165,8 @@ function App() {
 
             {/* Fallback Catch-all */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </div>
       </Router>
     </AuthContext.Provider>

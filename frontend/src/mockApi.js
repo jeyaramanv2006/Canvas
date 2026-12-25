@@ -1,7 +1,6 @@
 import { isAdmin, isCanvasser, getRoleConfig } from './lib/rbac';
 import { api, setToken, getToken, BASE_URL } from './api/client';
 import { isDemoMode } from './demo/demoState';
-import { demoApi } from './demo/demoApi';
 
 export const HIDE_REFRENS_FOR_PRESENTATION = false;
 
@@ -1492,10 +1491,26 @@ const rawMockApi = {
   }
 };
 
+let demoApiPromise = null;
+function loadDemoApi() {
+  if (!demoApiPromise) {
+    demoApiPromise = import('./demo/demoApi').then(m => m.demoApi);
+  }
+  return demoApiPromise;
+}
+
 export const mockApi = new Proxy(rawMockApi, {
   get(target, prop) {
+    if (prop === 'then' || typeof prop === 'symbol') {
+      return undefined;
+    }
     if (isDemoMode()) {
-      return demoApi[prop];
+      if (prop === 'clearCache') return () => {};
+      if (prop === 'exportToCSV') return target[prop];
+      return async (...args) => {
+        const demo = await loadDemoApi();
+        return demo[prop](...args);
+      };
     }
     return target[prop];
   }

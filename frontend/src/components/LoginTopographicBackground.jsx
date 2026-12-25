@@ -26,6 +26,15 @@ export default function TopographicBackground() {
     let height = 0;
     let dpr = 1;
     let isMobile = false;
+    let pointsPerLoop = 56;
+    let thetaVals = new Float64Array(0);
+    let cosTheta = new Float64Array(0);
+    let sinTheta = new Float64Array(0);
+    let cachedFeatures = [];
+    const bgCanvas = document.createElement('canvas');
+    const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+    const overlayCanvas = document.createElement('canvas');
+    const overlayCtx = overlayCanvas.getContext('2d');
 
     // Smooth lerp pointer tracking
     const mouse = {
@@ -53,6 +62,100 @@ export default function TopographicBackground() {
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.scale(dpr, dpr);
+
+      // Rebuild cached trig lookup tables & feature geometry only on resize
+      pointsPerLoop = isMobile ? 42 : 56;
+      thetaVals = new Float64Array(pointsPerLoop + 1);
+      cosTheta = new Float64Array(pointsPerLoop + 1);
+      sinTheta = new Float64Array(pointsPerLoop + 1);
+      for (let p = 0; p <= pointsPerLoop; p++) {
+        const theta = (p / pointsPerLoop) * Math.PI * 2;
+        thetaVals[p] = theta;
+        cosTheta[p] = Math.cos(theta);
+        sinTheta[p] = Math.sin(theta);
+      }
+
+      cachedFeatures = getFeatures(width, height, isMobile).map((feat) => {
+        const stepR = feat.maxRadius / feat.rings;
+        const cosRot = Math.cos(feat.rotation);
+        const sinRot = Math.sin(feat.rotation);
+        const amberMask = new Uint8Array(feat.rings + 1);
+        for (let i = 0; i < feat.amberRings.length; i++) {
+          const idx = feat.amberRings[i];
+          if (idx >= 0 && idx <= feat.rings) amberMask[idx] = 1;
+        }
+        return { ...feat, stepR, cosRot, sinRot, amberMask };
+      });
+
+      // Pre-render static background (base + radial glows + tactical matrix grid)
+      const pw = Math.floor(width * dpr);
+      const ph = Math.floor(height * dpr);
+      if (bgCtx) {
+        bgCanvas.width = pw;
+        bgCanvas.height = ph;
+        bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+        bgCtx.scale(dpr, dpr);
+
+        bgCtx.fillStyle = '#08080c';
+        bgCtx.fillRect(0, 0, width, height);
+
+        const gradBg = bgCtx.createRadialGradient(
+          width * 0.46, height * 0.48, 50,
+          width * 0.50, height * 0.50, Math.max(width, height) * 0.8
+        );
+        gradBg.addColorStop(0, 'rgba(45, 30, 8, 0.28)');
+        gradBg.addColorStop(0.40, 'rgba(28, 18, 5, 0.16)');
+        gradBg.addColorStop(0.75, 'rgba(15, 10, 3, 0.06)');
+        gradBg.addColorStop(1, 'rgba(8, 6, 2, 0.0)');
+        bgCtx.fillStyle = gradBg;
+        bgCtx.fillRect(0, 0, width, height);
+
+        const amberBloom = bgCtx.createRadialGradient(
+          width * 0.44, height * 0.48, 20,
+          width * 0.46, height * 0.50, Math.min(width, height) * 0.45
+        );
+        amberBloom.addColorStop(0, 'rgba(245, 158, 11, 0.08)');
+        amberBloom.addColorStop(0.6, 'rgba(217, 119, 6, 0.025)');
+        amberBloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        bgCtx.fillStyle = amberBloom;
+        bgCtx.fillRect(0, 0, width, height);
+
+        const gridSize = isMobile ? 64 : 52;
+        bgCtx.strokeStyle = 'rgba(245, 158, 11, 0.035)';
+        bgCtx.lineWidth = 0.5;
+        bgCtx.beginPath();
+        for (let x = 0; x < width; x += gridSize) {
+          bgCtx.moveTo(x, 0);
+          bgCtx.lineTo(x, height);
+        }
+        for (let y = 0; y < height; y += gridSize) {
+          bgCtx.moveTo(0, y);
+          bgCtx.lineTo(width, y);
+        }
+        bgCtx.stroke();
+      }
+
+      // Pre-render static scrim + edge vignette overlay
+      if (overlayCtx) {
+        overlayCanvas.width = pw;
+        overlayCanvas.height = ph;
+        overlayCtx.setTransform(1, 0, 0, 1, 0, 0);
+        overlayCtx.scale(dpr, dpr);
+        overlayCtx.clearRect(0, 0, width, height);
+
+        overlayCtx.fillStyle = 'rgba(8, 8, 12, 0.14)';
+        overlayCtx.fillRect(0, 0, width, height);
+
+        const vignette = overlayCtx.createRadialGradient(
+          width * 0.5, height * 0.5, Math.min(width, height) * 0.45,
+          width * 0.5, height * 0.5, Math.max(width, height) * 0.8
+        );
+        vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vignette.addColorStop(0.7, 'rgba(8, 8, 12, 0.35)');
+        vignette.addColorStop(1, 'rgba(5, 5, 8, 0.78)');
+        overlayCtx.fillStyle = vignette;
+        overlayCtx.fillRect(0, 0, width, height);
+      }
     };
 
     handleResize();
@@ -83,7 +186,7 @@ export default function TopographicBackground() {
     window.addEventListener('touchmove', onTouchMove, { passive: true });
 
     // Features definition covering all screen quadrants (including bottom-right)
-    const getFeatures = (w, h, isMob) => {
+    function getFeatures(w, h, isMob) {
       if (isMob) {
         return [
           {
@@ -292,121 +395,95 @@ export default function TopographicBackground() {
         }
       }
 
-      // ── 1. Deep Atmospheric Dark Base (Warm Obsidian & Gold) ──
-      ctx.fillStyle = '#08080c';
-      ctx.fillRect(0, 0, width, height);
-
-      // Radial ambient lighting: warm amber and subtle gold bleed
-      const gradBg = ctx.createRadialGradient(
-        width * 0.46, height * 0.48, 50,
-        width * 0.50, height * 0.50, Math.max(width, height) * 0.8
-      );
-      gradBg.addColorStop(0, 'rgba(45, 30, 8, 0.28)');
-      gradBg.addColorStop(0.40, 'rgba(28, 18, 5, 0.16)');
-      gradBg.addColorStop(0.75, 'rgba(15, 10, 3, 0.06)');
-      gradBg.addColorStop(1, 'rgba(8, 6, 2, 0.0)');
-      ctx.fillStyle = gradBg;
-      ctx.fillRect(0, 0, width, height);
-
-      // Warm amber ambient bloom behind center & bottom-right
-      const amberBloom = ctx.createRadialGradient(
-        width * 0.44, height * 0.48, 20,
-        width * 0.46, height * 0.50, Math.min(width, height) * 0.45
-      );
-      amberBloom.addColorStop(0, 'rgba(245, 158, 11, 0.08)');
-      amberBloom.addColorStop(0.6, 'rgba(217, 119, 6, 0.025)');
-      amberBloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = amberBloom;
-      ctx.fillRect(0, 0, width, height);
-
-      // ── 2. Subtle Faint Tactical Matrix Grid ──
-      const gridSize = isMobile ? 64 : 52;
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.035)';
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      for (let x = 0; x < width; x += gridSize) {
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, height);
+      // ── 1 & 2. Cached Deep Atmospheric Base, Radial Glows & Tactical Matrix Grid ──
+      if (bgCtx) {
+        ctx.drawImage(bgCanvas, 0, 0, width, height);
       }
-      for (let y = 0; y < height; y += gridSize) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(width, y);
-      }
-      ctx.stroke();
 
       // ── 3. High-Performance Batched Topographic Rendering ──
-      // Separate emerald lines and amber lines into single batch paths
-      // This eliminates dozens of canvas state changes for 60fps locked rendering
-      const features = getFeatures(width, height, isMobile);
-      const pointsPerLoop = isMobile ? 42 : 56; // Perfectly smooth curves with half the trig overhead
-
-      const emeraldPath = new Path2D();
-      const amberGlowPath = new Path2D();
-      const amberCorePath = new Path2D();
+      // Build emerald and amber paths once per frame with zero Path2D allocations
       const beaconList = [];
+      const maxDist = isMobile ? 150 : 220;
+      const maxDistSq = maxDist * maxDist;
+      const mouseActive = mouse.active;
+      const mx = mouse.x;
+      const my = mouse.y;
+      const cos3Shift = elapsed * 0.18;
 
-      features.forEach((feat) => {
-        const { cx, cy, scaleX, scaleY, rotation, rings, maxRadius, harmonics, amberRings, beacons } = feat;
-        const stepR = maxRadius / rings;
-        const cosRot = Math.cos(rotation);
-        const sinRot = Math.sin(rotation);
+      const traceLoop = (feat, rIdx) => {
+        const { cx, cy, scaleX, scaleY, stepR, cosRot, sinRot, harmonics } = feat;
+        const baseRadius = rIdx * stepR;
+        const hLen = harmonics.length;
+        let firstX = 0;
+        let firstY = 0;
 
-        for (let rIdx = 1; rIdx <= rings; rIdx++) {
-          const baseRadius = rIdx * stepR;
-          const isAmber = amberRings.includes(rIdx);
-          const targetPath = isAmber ? amberCorePath : emeraldPath;
+        for (let p = 0; p <= pointsPerLoop; p++) {
+          const theta = thetaVals[p];
 
-          let firstX = 0;
-          let firstY = 0;
+          let deformation = 0;
+          for (let hIdx = 0; hIdx < hLen; hIdx++) {
+            const h = harmonics[hIdx];
+            deformation += h.amp * Math.sin(h.freq * theta + h.phase + elapsed * h.speed);
+          }
+          deformation += 0.03 * Math.cos(theta * 3 - cos3Shift);
 
-          for (let p = 0; p <= pointsPerLoop; p++) {
-            const theta = (p / pointsPerLoop) * Math.PI * 2;
+          const r = baseRadius * (1 + deformation);
+          const ex = r * cosTheta[p] * scaleX;
+          const ey = r * sinTheta[p] * scaleY;
 
-            let deformation = 0;
-            for (let hIdx = 0; hIdx < harmonics.length; hIdx++) {
-              const h = harmonics[hIdx];
-              deformation += h.amp * Math.sin(h.freq * theta + h.phase + elapsed * h.speed);
+          let px = cx + (ex * cosRot - ey * sinRot);
+          let py = cy + (ex * sinRot + ey * cosRot);
+
+          if (mouseActive) {
+            const dx = px - mx;
+            const dy = py - my;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < maxDistSq && distSq > 1) {
+              const dist = Math.sqrt(distSq);
+              const t = 1 - dist / maxDist;
+              const pushAmp = 18 * t * t;
+              px += (dx / dist) * pushAmp;
+              py += (dy / dist) * pushAmp;
             }
-            deformation += 0.03 * Math.cos(theta * 3 - elapsed * 0.18);
+          }
 
-            const r = baseRadius * (1 + deformation);
-            const ex = r * Math.cos(theta) * scaleX;
-            const ey = r * Math.sin(theta) * scaleY;
+          if (p === 0) {
+            firstX = px;
+            firstY = py;
+            ctx.moveTo(px, py);
+          } else if (p === pointsPerLoop) {
+            ctx.lineTo(firstX, firstY);
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+      };
 
-            let px = cx + (ex * cosRot - ey * sinRot);
-            let py = cy + (ex * sinRot + ey * cosRot);
+      // Pass A: Gold/Amber base contours
+      ctx.beginPath();
+      for (let fIdx = 0; fIdx < cachedFeatures.length; fIdx++) {
+        const feat = cachedFeatures[fIdx];
+        for (let rIdx = 1; rIdx <= feat.rings; rIdx++) {
+          if (!feat.amberMask[rIdx]) {
+            traceLoop(feat, rIdx);
+          }
+        }
+      }
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(217, 180, 99, 0.32)';
+      ctx.stroke();
 
-            // Responsive cursor interaction: localized smooth wave ripple
-            if (mouse.active) {
-              const dx = px - mouse.x;
-              const dy = py - mouse.y;
-              const dist = Math.hypot(dx, dy);
-              const maxDist = isMobile ? 150 : 220;
-
-              if (dist < maxDist && dist > 1) {
-                const force = Math.pow(1 - dist / maxDist, 2.0);
-                const pushAmp = 18 * force;
-                px += (dx / dist) * pushAmp;
-                py += (dy / dist) * pushAmp;
-              }
-            }
-
-            if (p === 0) {
-              firstX = px;
-              firstY = py;
-              targetPath.moveTo(px, py);
-              if (isAmber) amberGlowPath.moveTo(px, py);
-            } else if (p === pointsPerLoop) {
-              targetPath.lineTo(firstX, firstY);
-              if (isAmber) amberGlowPath.lineTo(firstX, firstY);
-            } else {
-              targetPath.lineTo(px, py);
-              if (isAmber) amberGlowPath.lineTo(px, py);
-            }
+      // Pass B: Build amber contours ONCE, then stroke glow + core (zero duplicate vertices)
+      ctx.beginPath();
+      for (let fIdx = 0; fIdx < cachedFeatures.length; fIdx++) {
+        const feat = cachedFeatures[fIdx];
+        const { cx, cy, scaleX, scaleY, stepR, cosRot, sinRot, harmonics, beacons } = feat;
+        for (let rIdx = 1; rIdx <= feat.rings; rIdx++) {
+          if (feat.amberMask[rIdx]) {
+            traceLoop(feat, rIdx);
           }
         }
 
-        // Store beacon positions
         if (beacons && beacons.length > 0) {
           for (let bIdx = 0; bIdx < beacons.length; bIdx++) {
             const b = beacons[bIdx];
@@ -422,36 +499,31 @@ export default function TopographicBackground() {
             let bx = cx + (ex * cosRot - ey * sinRot);
             let by = cy + (ex * sinRot + ey * cosRot);
 
-            if (mouse.active) {
-              const dx = bx - mouse.x;
-              const dy = by - mouse.y;
-              const dist = Math.hypot(dx, dy);
-              if (dist < 180 && dist > 1) {
-                const force = Math.pow(1 - dist / 180, 2);
-                bx += (dx / dist) * 14 * force;
-                by += (dy / dist) * 14 * force;
+            if (mouseActive) {
+              const dx = bx - mx;
+              const dy = by - my;
+              const distSq = dx * dx + dy * dy;
+              if (distSq < 180 * 180 && distSq > 1) {
+                const dist = Math.sqrt(distSq);
+                const t = 1 - dist / 180;
+                bx += (dx / dist) * 14 * t * t;
+                by += (dy / dist) * 14 * t * t;
               }
             }
             beaconList.push({ x: bx, y: by, color: b.color, idx: bIdx });
           }
         }
-      });
+      }
 
-      // ── Stroke Gold/Amber Contours (Crisp & Luminous for Login) ──
-      ctx.lineWidth = 1.1;
-      ctx.strokeStyle = 'rgba(217, 180, 99, 0.32)';
-      ctx.stroke(emeraldPath);
-
-      // ── Stroke Amber Ridge Highlights (Hardware-Accelerated Glow without CPU shadowBlur) ──
       // Pass 1: Wider translucent amber glow line
       ctx.lineWidth = isMobile ? 3.4 : 4.5;
       ctx.strokeStyle = 'rgba(245, 158, 11, 0.28)';
-      ctx.stroke(amberGlowPath);
+      ctx.stroke();
 
       // Pass 2: Sharp luminous gold core line
       ctx.lineWidth = isMobile ? 1.6 : 2.0;
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.88)';
-      ctx.stroke(amberCorePath);
+      ctx.stroke();
 
       // ── Render Glowing Beacon Nodes ──
       beaconList.forEach((b) => {
@@ -497,20 +569,10 @@ export default function TopographicBackground() {
         ctx.stroke();
       }
 
-      // ── 5. Recessed Depth Overlay (Subtle scrim for Login) ──
-      ctx.fillStyle = 'rgba(8, 8, 12, 0.14)';
-      ctx.fillRect(0, 0, width, height);
-
-      // Soft vignette for edge blend
-      const vignette = ctx.createRadialGradient(
-        width * 0.5, height * 0.5, Math.min(width, height) * 0.45,
-        width * 0.5, height * 0.5, Math.max(width, height) * 0.8
-      );
-      vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vignette.addColorStop(0.7, 'rgba(8, 8, 12, 0.35)');
-      vignette.addColorStop(1, 'rgba(5, 5, 8, 0.78)');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, width, height);
+      // ── 5. Cached Recessed Depth Overlay & Vignette ──
+      if (overlayCtx) {
+        ctx.drawImage(overlayCanvas, 0, 0, width, height);
+      }
 
       animationFrameId = requestAnimationFrame(render);
     };

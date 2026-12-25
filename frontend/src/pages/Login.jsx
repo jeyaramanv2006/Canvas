@@ -1,5 +1,4 @@
 import React, { useState, useContext } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowUpRight, Fingerprint, LogIn, Loader2, ShieldCheck } from 'lucide-react';
 import { mockApi } from '../mockApi';
 import { AuthContext } from '../App';
@@ -35,11 +34,8 @@ export default function Login() {
       </div>
 
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1440px] items-center px-4 py-5 sm:px-8 sm:py-10 lg:px-12">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto grid w-full max-w-6xl overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#101117]/75 shadow-[0_30px_120px_rgba(0,0,0,0.48)] backdrop-blur-[18px] lg:min-h-[640px] lg:grid-cols-[1.05fr_0.95fr]"
+        <div
+          className="login-card-enter mx-auto grid w-full max-w-6xl overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#101117]/75 shadow-[0_30px_120px_rgba(0,0,0,0.48)] backdrop-blur-[18px] lg:min-h-[640px] lg:grid-cols-[1.05fr_0.95fr]"
         >
           {/* Brand panel: compact on mobile, architectural hero on desktop. */}
           <section className="relative flex min-h-[168px] flex-col justify-between overflow-hidden border-b border-white/10 p-5 sm:min-h-[210px] sm:p-8 lg:min-h-full lg:border-b-0 lg:border-r lg:border-white/10 lg:p-11">
@@ -82,16 +78,28 @@ export default function Login() {
               </div>
             </div>
 
-            <motion.div
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: 0.985 }}
-              transition={{ type: 'spring', stiffness: 340, damping: 24 }}
-              className="group relative z-10 mt-4 flex w-fit cursor-default items-center gap-2 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025] px-2 py-2 transition-colors duration-300 hover:border-[#d9b763]/35 hover:bg-white/[0.045] sm:mt-12 sm:gap-4 sm:px-12 sm:py-8"
+            <div
+              className="group relative z-10 mt-4 flex w-fit cursor-default items-center gap-2 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.025] px-2 py-2 transition-[background-color,border-color,transform] duration-300 hover:-translate-y-px hover:border-[#d9b763]/35 hover:bg-white/[0.045] active:scale-[0.985] sm:mt-12 sm:gap-4 sm:px-12 sm:py-8"
               aria-label="Murugan Groups — The One"
             >
               <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[#e8cc83]/[0.14] to-transparent opacity-0 transition-all duration-700 group-hover:left-[130%] group-hover:opacity-100" />
               <div className="relative h-[70px] w-[84px] shrink-0 overflow-hidden rounded-xl border border-[#d9b763]/25 bg-[#242321] transition-colors duration-300 group-hover:border-[#d9b763]/50 sm:h-[98px] sm:w-[142px]">
-                <img src="/logo.jpg" alt="Murugan Groups logo" className="h-full w-full scale-[1.6] object-cover transition-transform duration-500 group-hover:scale-[1.24] -translate-x-1 -translate-y-1" />
+                <picture className="block h-full w-full">
+                  <source
+                    type="image/webp"
+                    srcSet="/logo-320.webp 320w, /logo-480.webp 480w, /logo-680.webp 680w"
+                    sizes="(max-width: 639px) 135px, 228px"
+                  />
+                  <img
+                    src="/logo.jpg"
+                    alt="Murugan Groups logo"
+                    width={480}
+                    height={320}
+                    decoding="sync"
+                    fetchPriority="high"
+                    className="h-full w-full scale-[1.6] object-cover transition-transform duration-500 group-hover:scale-[1.24] -translate-x-1 -translate-y-1"
+                  />
+                </picture>
               </div>
               <div className="relative min-w-0 pr-1">
                 <p style={{ fontFamily: '"Google Sans Flex", "Google Sans", sans-serif' }} className="whitespace-nowrap text-[clamp(0.78rem,4.5vw,1.35rem)] font-bold leading-tight tracking-[0.035em] text-[#f4f0e7] sm:text-2xl sm:tracking-[0.055em]">
@@ -102,7 +110,7 @@ export default function Login() {
                 </p>
                 <span aria-hidden="true" className="mt-2 block h-px w-0 bg-gradient-to-r from-[#e6c875]/80 to-transparent transition-all duration-500 group-hover:w-full" />
               </div>
-            </motion.div>
+            </div>
 
             <div className="relative z-10 mt-7 lg:mb-8 lg:mt-auto lg:max-w-lg">
               <div className="mb-4 hidden items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200/85 lg:flex">
@@ -186,29 +194,25 @@ export default function Login() {
                 </div>
 
                 {error && (
-                  <motion.p
+                  <p
                     id="login-error"
                     role="alert"
                     aria-live="polite"
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="rounded-xl border border-rose-300/20 bg-rose-400/[0.08] px-3.5 py-3 text-sm leading-5 text-rose-200"
+                    className="login-error-enter rounded-xl border border-rose-300/20 bg-rose-400/[0.08] px-3.5 py-3 text-sm leading-5 text-rose-200"
                   >
                     {error}
-                  </motion.p>
+                  </p>
                 )}
 
-                <motion.button
-                  whileHover={loading ? undefined : { y: -1 }}
-                  whileTap={loading ? undefined : { scale: 0.99 }}
+                <button
                   disabled={loading}
                   type="submit"
-                  className="mt-2 flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-extrabold text-black shadow-[0_8px_28px_rgba(245,158,11,0.22)] transition hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#101117] disabled:cursor-wait disabled:opacity-65"
+                  className="mt-2 flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-extrabold text-black shadow-[0_8px_28px_rgba(245,158,11,0.22)] transition hover:bg-amber-300 enabled:hover:-translate-y-px enabled:active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#101117] disabled:cursor-wait disabled:opacity-65"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogIn className="h-4 w-4" aria-hidden="true" />}
                   <span>{loading ? 'Authenticating…' : 'Sign In'}</span>
                   {!loading && <ArrowUpRight className="ml-auto h-4 w-4 opacity-60" aria-hidden="true" />}
-                </motion.button>
+                </button>
               </form>
 
               <div className="mt-7 border-t border-white/10 pt-5 sm:mt-8">
@@ -222,7 +226,7 @@ export default function Login() {
               </div>
             </div>
           </section>
-        </motion.div>
+        </div>
       </div>
     </main>
   );
