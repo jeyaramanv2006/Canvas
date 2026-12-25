@@ -14,7 +14,7 @@ export const DEMO_ROLES = [
     user: {
       id: 901,
       username: 'demo@ceo',
-      name: 'Arjun Nair (Demo)',
+      name: 'John Doe (Demo)',
       role: 'ceo',
       roleTitle: 'Chief Executive Officer',
       status: 'ACTIVE',
@@ -29,7 +29,7 @@ export const DEMO_ROLES = [
     user: {
       id: 902,
       username: 'demo@admin',
-      name: 'Priya Menon (Demo)',
+      name: 'Alice (Demo)',
       role: 'admin',
       roleTitle: 'Admin Executive',
       status: 'ACTIVE',
@@ -38,13 +38,13 @@ export const DEMO_ROLES = [
   },
   {
     id: 'cvs',
-    label: 'Canvasser',
+    label: 'CVS',
     title: 'Field Sales Executive',
     route: '/canvasser',
     user: {
       id: 903,
       username: 'demo@cvs',
-      name: 'Karthik Raj (Demo)',
+      name: 'Bob Miller (Demo)',
       role: 'cvs',
       roleTitle: 'Senior Field Executive',
       status: 'ACTIVE',

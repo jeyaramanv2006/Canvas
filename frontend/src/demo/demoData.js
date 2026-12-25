@@ -18,7 +18,7 @@ export function createDemoSeed() {
     {
       id: 901,
       username: 'demo@ceo',
-      name: 'Arjun Nair (Demo)',
+      name: 'John Doe (Demo)',
       role: 'ceo',
       role_title: 'Chief Executive Officer',
       roleTitle: 'Chief Executive Officer',
@@ -29,7 +29,7 @@ export function createDemoSeed() {
     {
       id: 902,
       username: 'demo@admin',
-      name: 'Priya Menon (Demo)',
+      name: 'Alice (Demo)',
       role: 'admin',
       role_title: 'Admin Executive',
       roleTitle: 'Admin Executive',
@@ -40,7 +40,7 @@ export function createDemoSeed() {
     {
       id: 903,
       username: 'demo@cvs',
-      name: 'Karthik Raj (Demo)',
+      name: 'Bob Miller (Demo)',
       role: 'cvs',
       role_title: 'Senior Field Executive',
       roleTitle: 'Senior Field Executive',
@@ -50,8 +50,8 @@ export function createDemoSeed() {
     },
     {
       id: 904,
-      username: 'meera@cvs',
-      name: 'Meera Das (Demo)',
+      username: 'clara@cvs',
+      name: 'Clara Evans (Demo)',
       role: 'cvs',
       role_title: 'Field Sales Executive',
       roleTitle: 'Field Sales Executive',
@@ -61,8 +61,8 @@ export function createDemoSeed() {
     },
     {
       id: 905,
-      username: 'vikram@cvs',
-      name: 'Vikram Iyer (Demo)',
+      username: 'david@cvs',
+      name: 'David Brooks (Demo)',
       role: 'cvs',
       role_title: 'Field Sales Executive',
       roleTitle: 'Field Sales Executive',
@@ -73,14 +73,14 @@ export function createDemoSeed() {
   ];
 
   const masterSchools = [
-    { id: 'DEMO-SCH-001', school_name: 'Sunrise Public Academy', district: 'Chennai', block_or_cluster: 'Central Zone', zone: 'North', board: 'CBSE', area: 'Lakeview Road', student_strength: 1240, contact_person: 'Dr. Anita Rao', phone: '+91 90000 00101', priority: 'High', status: 'ACTIVE' },
-    { id: 'DEMO-SCH-002', school_name: 'Riverdale International School', district: 'Coimbatore', block_or_cluster: 'West Cluster', zone: 'West', board: 'ICSE', area: 'Maple Avenue', student_strength: 980, contact_person: 'Mr. Sanjay Verma', phone: '+91 90000 00102', priority: 'High', status: 'ACTIVE' },
-    { id: 'DEMO-SCH-003', school_name: 'Oakwood Vidya Kendra', district: 'Madurai', block_or_cluster: 'East Block', zone: 'South', board: 'State Board', area: 'Garden Street', student_strength: 1560, contact_person: 'Mrs. Lakshmi Sen', phone: '+91 90000 00103', priority: 'Medium', status: 'ACTIVE' },
-    { id: 'DEMO-SCH-004', school_name: 'Cedar Grove Matriculation School', district: 'Tiruchirappalli', block_or_cluster: 'Riverfront', zone: 'Central', board: 'Matriculation', area: 'Station Road', student_strength: 820, contact_person: 'Mr. Deepak Pillai', phone: '+91 90000 00104', priority: 'Medium', status: 'ACTIVE' },
-    { id: 'DEMO-SCH-005', school_name: 'Bluebell Heritage Academy', district: 'Salem', block_or_cluster: 'Hillside', zone: 'West', board: 'CBSE', area: 'Park Enclave', student_strength: 640, contact_person: 'Ms. Kavya Bose', phone: '+91 90000 00105', priority: 'Low', status: 'ACTIVE' },
-    { id: 'DEMO-SCH-006', school_name: 'Silverline Scholars School', district: 'Erode', block_or_cluster: 'Market Zone', zone: 'West', board: 'CBSE', area: 'Ring Road', student_strength: 1100, contact_person: 'Mr. Rajesh Kapoor', phone: '+91 90000 00106', priority: 'High', status: 'ACTIVE' },
-    { id: 'DEMO-SCH-007', school_name: 'Greenfield Global School', district: 'Vellore', block_or_cluster: 'Campus Area', zone: 'North', board: 'IGCSE', area: 'College Lane', student_strength: 730, contact_person: 'Dr. Nina Mathew', phone: '+91 90000 00107', priority: 'Medium', status: 'ACTIVE' },
-    { id: 'DEMO-SCH-008', school_name: 'Horizon Model High School', district: 'Tirunelveli', block_or_cluster: 'South Block', zone: 'South', board: 'State Board', area: 'Temple View Rd', student_strength: 900, contact_person: 'Mr. Rohit Sharma', phone: '+91 90000 00108', priority: 'Medium', status: 'ACTIVE' }
+    { id: 'DEMO-SCH-001', school_name: 'Sunrise Public Academy', district: 'Chennai', block_or_cluster: 'Central Zone', zone: 'North', board: 'CBSE', area: 'Lakeview Road', student_strength: 1240, contact_person: 'Dr. Emma Clark', phone: '+91 90000 00101', priority: 'High', status: 'ACTIVE' },
+    { id: 'DEMO-SCH-002', school_name: 'Riverdale International School', district: 'Coimbatore', block_or_cluster: 'West Cluster', zone: 'West', board: 'ICSE', area: 'Maple Avenue', student_strength: 980, contact_person: 'Mr. Frank Turner', phone: '+91 90000 00102', priority: 'High', status: 'ACTIVE' },
+    { id: 'DEMO-SCH-003', school_name: 'Oakwood Learning Academy', district: 'Madurai', block_or_cluster: 'East Block', zone: 'South', board: 'State Board', area: 'Garden Street', student_strength: 1560, contact_person: 'Mrs. Grace Hall', phone: '+91 90000 00103', priority: 'Medium', status: 'ACTIVE' },
+    { id: 'DEMO-SCH-004', school_name: 'Cedar Grove Matriculation School', district: 'Tiruchirappalli', block_or_cluster: 'Riverfront', zone: 'Central', board: 'Matriculation', area: 'Station Road', student_strength: 820, contact_person: 'Mr. Henry Adams', phone: '+91 90000 00104', priority: 'Medium', status: 'ACTIVE' },
+    { id: 'DEMO-SCH-005', school_name: 'Bluebell Heritage Academy', district: 'Salem', block_or_cluster: 'Hillside', zone: 'West', board: 'CBSE', area: 'Park Enclave', student_strength: 640, contact_person: 'Ms. Iris Foster', phone: '+91 90000 00105', priority: 'Low', status: 'ACTIVE' },
+    { id: 'DEMO-SCH-006', school_name: 'Silverline Scholars School', district: 'Erode', block_or_cluster: 'Market Zone', zone: 'West', board: 'CBSE', area: 'Ring Road', student_strength: 1100, contact_person: 'Mr. Jack Parker', phone: '+91 90000 00106', priority: 'High', status: 'ACTIVE' },
+    { id: 'DEMO-SCH-007', school_name: 'Greenfield Global School', district: 'Vellore', block_or_cluster: 'Campus Area', zone: 'North', board: 'IGCSE', area: 'College Lane', student_strength: 730, contact_person: 'Dr. Kate Wilson', phone: '+91 90000 00107', priority: 'Medium', status: 'ACTIVE' },
+    { id: 'DEMO-SCH-008', school_name: 'Horizon Model High School', district: 'Tirunelveli', block_or_cluster: 'South Block', zone: 'South', board: 'State Board', area: 'Temple View Rd', student_strength: 900, contact_person: 'Mr. Liam Scott', phone: '+91 90000 00108', priority: 'Medium', status: 'ACTIVE' }
   ];
 
   const products = [
@@ -96,13 +96,13 @@ export function createDemoSeed() {
     {
       id: 1001,
       canvasser_id: 903,
-      canvasser_name: 'Karthik Raj (Demo)',
+      canvasser_name: 'Bob Miller (Demo)',
       school_name: 'Sunrise Public Academy',
       master_school_id: 'DEMO-SCH-001',
       is_from_master_db: true,
       district: 'Chennai',
       institution_type: 'CBSE',
-      contact_person: 'Dr. Anita Rao',
+      contact_person: 'Dr. Emma Clark',
       phone: '+91 90000 00101',
       student_strength: 1240,
       product_interests: ['Classic Cotton Uniform Set', 'Combed Cotton School Socks'],
@@ -118,13 +118,13 @@ export function createDemoSeed() {
     {
       id: 1002,
       canvasser_id: 903,
-      canvasser_name: 'Karthik Raj (Demo)',
+      canvasser_name: 'Bob Miller (Demo)',
       school_name: 'Riverdale International School',
       master_school_id: 'DEMO-SCH-002',
       is_from_master_db: true,
       district: 'Coimbatore',
       institution_type: 'ICSE',
-      contact_person: 'Mr. Sanjay Verma',
+      contact_person: 'Mr. Frank Turner',
       phone: '+91 90000 00102',
       student_strength: 980,
       product_interests: ['Canvas Sports Shoes', 'Combed Cotton School Socks'],
@@ -140,13 +140,13 @@ export function createDemoSeed() {
     {
       id: 1003,
       canvasser_id: 904,
-      canvasser_name: 'Meera Das (Demo)',
-      school_name: 'Oakwood Vidya Kendra',
+      canvasser_name: 'Clara Evans (Demo)',
+      school_name: 'Oakwood Learning Academy',
       master_school_id: 'DEMO-SCH-003',
       is_from_master_db: true,
       district: 'Madurai',
       institution_type: 'State Board',
-      contact_person: 'Mrs. Lakshmi Sen',
+      contact_person: 'Mrs. Grace Hall',
       phone: '+91 90000 00103',
       student_strength: 1560,
       product_interests: ['Crest School Belt', 'Woven School Tie'],
@@ -162,13 +162,13 @@ export function createDemoSeed() {
     {
       id: 1004,
       canvasser_id: 905,
-      canvasser_name: 'Vikram Iyer (Demo)',
+      canvasser_name: 'David Brooks (Demo)',
       school_name: 'Silverline Scholars School',
       master_school_id: 'DEMO-SCH-006',
       is_from_master_db: true,
       district: 'Erode',
       institution_type: 'CBSE',
-      contact_person: 'Mr. Rajesh Kapoor',
+      contact_person: 'Mr. Jack Parker',
       phone: '+91 90000 00106',
       student_strength: 1100,
       product_interests: ['Ergonomic School Backpack', 'Classic Cotton Uniform Set'],
@@ -184,13 +184,13 @@ export function createDemoSeed() {
     {
       id: 1005,
       canvasser_id: 904,
-      canvasser_name: 'Meera Das (Demo)',
+      canvasser_name: 'Clara Evans (Demo)',
       school_name: 'Maple Leaf Learning Center',
       master_school_id: null,
       is_from_master_db: false,
       district: 'Salem',
       institution_type: 'Matriculation',
-      contact_person: 'Mr. Arun Joseph',
+      contact_person: 'Mr. Noah Reed',
       phone: '+91 90000 00109',
       student_strength: 420,
       product_interests: ['Combed Cotton School Socks'],
@@ -206,13 +206,13 @@ export function createDemoSeed() {
     {
       id: 1006,
       canvasser_id: 905,
-      canvasser_name: 'Vikram Iyer (Demo)',
+      canvasser_name: 'David Brooks (Demo)',
       school_name: 'Greenfield Global School',
       master_school_id: 'DEMO-SCH-007',
       is_from_master_db: true,
       district: 'Vellore',
       institution_type: 'IGCSE',
-      contact_person: 'Dr. Nina Mathew',
+      contact_person: 'Dr. Kate Wilson',
       phone: '+91 90000 00107',
       student_strength: 730,
       product_interests: ['Canvas Sports Shoes'],
@@ -230,7 +230,7 @@ export function createDemoSeed() {
   const clients = [
     { id: 'DEMO-CLI-01', name: 'Sunrise Public Academy', phone: '+91 90000 00101', email: 'accounts@sunrise-demo.example', district: 'Chennai', state: 'Tamil Nadu', gstin: '33DEMO0001A1Z5', address: '12 Lakeview Road, Chennai', status: 'Active' },
     { id: 'DEMO-CLI-02', name: 'Riverdale International School', phone: '+91 90000 00102', email: 'office@riverdale-demo.example', district: 'Coimbatore', state: 'Tamil Nadu', gstin: '33DEMO0002B1Z2', address: '48 Maple Avenue, Coimbatore', status: 'Active' },
-    { id: 'DEMO-CLI-03', name: 'Oakwood Vidya Kendra', phone: '+91 90000 00103', email: 'admin@oakwood-demo.example', district: 'Madurai', state: 'Tamil Nadu', gstin: '33DEMO0003C1Z9', address: '7 Garden Street, Madurai', status: 'Active' },
+    { id: 'DEMO-CLI-03', name: 'Oakwood Learning Academy', phone: '+91 90000 00103', email: 'admin@oakwood-demo.example', district: 'Madurai', state: 'Tamil Nadu', gstin: '33DEMO0003C1Z9', address: '7 Garden Street, Madurai', status: 'Active' },
     { id: 'DEMO-CLI-04', name: 'Silverline Scholars School', phone: '+91 90000 00106', email: 'finance@silverline-demo.example', district: 'Erode', state: 'Tamil Nadu', gstin: '33DEMO0004D1Z4', address: '91 Ring Road, Erode', status: 'Active' }
   ];
 
@@ -245,7 +245,7 @@ export function createDemoSeed() {
       school_name: 'Riverdale International School',
       district: 'Coimbatore',
       canvasser_id: 903,
-      canvasser_name: 'Karthik Raj (Demo)',
+      canvasser_name: 'Bob Miller (Demo)',
       status: 'Sent',
       total_amount: 148500,
       doc_date: daysFromToday(-6),
@@ -256,10 +256,10 @@ export function createDemoSeed() {
     },
     {
       id: 'DM-QT-102',
-      school_name: 'Oakwood Vidya Kendra',
+      school_name: 'Oakwood Learning Academy',
       district: 'Madurai',
       canvasser_id: 904,
-      canvasser_name: 'Meera Das (Demo)',
+      canvasser_name: 'Clara Evans (Demo)',
       status: 'Draft',
       total_amount: 82600,
       doc_date: daysFromToday(-3),
@@ -276,7 +276,7 @@ export function createDemoSeed() {
       school_name: 'Sunrise Public Academy',
       district: 'Chennai',
       canvasser_id: 903,
-      canvasser_name: 'Karthik Raj (Demo)',
+      canvasser_name: 'Bob Miller (Demo)',
       status: 'Approved',
       total_amount: 247500,
       paid_amount: 120000,
@@ -294,7 +294,7 @@ export function createDemoSeed() {
       school_name: 'Sunrise Public Academy',
       district: 'Chennai',
       canvasser_id: 903,
-      canvasser_name: 'Karthik Raj (Demo)',
+      canvasser_name: 'Bob Miller (Demo)',
       status: 'Paid',
       total_amount: 312000,
       paid_amount: 312000,
@@ -310,7 +310,7 @@ export function createDemoSeed() {
       school_name: 'Silverline Scholars School',
       district: 'Erode',
       canvasser_id: 905,
-      canvasser_name: 'Vikram Iyer (Demo)',
+      canvasser_name: 'David Brooks (Demo)',
       status: 'Partially Paid',
       total_amount: 268000,
       paid_amount: 150000,
@@ -323,10 +323,10 @@ export function createDemoSeed() {
     },
     {
       id: 'DM-INV-303',
-      school_name: 'Oakwood Vidya Kendra',
+      school_name: 'Oakwood Learning Academy',
       district: 'Madurai',
       canvasser_id: 904,
-      canvasser_name: 'Meera Das (Demo)',
+      canvasser_name: 'Clara Evans (Demo)',
       status: 'Unpaid',
       total_amount: 185000,
       paid_amount: 0,
@@ -353,7 +353,7 @@ export function createDemoSeed() {
       payment_date: daysFromToday(-16),
       recorded_at: isoDaysAgo(16),
       canvasser_id: 903,
-      canvasser_name: 'Karthik Raj (Demo)'
+      canvasser_name: 'Bob Miller (Demo)'
     },
     {
       id: 'DM-PAY-402',
@@ -368,7 +368,7 @@ export function createDemoSeed() {
       payment_date: daysFromToday(-10),
       recorded_at: isoDaysAgo(10),
       canvasser_id: 905,
-      canvasser_name: 'Vikram Iyer (Demo)'
+      canvasser_name: 'David Brooks (Demo)'
     }
   ];
 
@@ -410,7 +410,7 @@ export function createDemoSeed() {
       id: 'DM-EXP-701',
       expense_date: daysFromToday(-3),
       category: 'Field Travel',
-      employee_name: 'Karthik Raj (Demo)',
+      employee_name: 'Bob Miller (Demo)',
       petrol_amount: 1200,
       food_amount: 450,
       delivery_charges: 800,
@@ -429,8 +429,8 @@ export function createDemoSeed() {
   ];
 
   const inventoryMovements = [
-    { id: 1, item_id: 'DM-STK-01', item_name: 'Classic Cotton Uniform Set', type: 'IN', quantity: 500, reference: 'DM-PUR-501', actor_name: 'Priya Menon (Demo)', actor_role: 'admin', created_at: isoDaysAgo(12) },
-    { id: 2, item_id: 'DM-STK-01', item_name: 'Classic Cotton Uniform Set', type: 'OUT', quantity: 80, reference: 'DM-INV-301', actor_name: 'Priya Menon (Demo)', actor_role: 'admin', created_at: isoDaysAgo(5) }
+    { id: 1, item_id: 'DM-STK-01', item_name: 'Classic Cotton Uniform Set', type: 'IN', quantity: 500, reference: 'DM-PUR-501', actor_name: 'Alice (Demo)', actor_role: 'admin', created_at: isoDaysAgo(12) },
+    { id: 2, item_id: 'DM-STK-01', item_name: 'Classic Cotton Uniform Set', type: 'OUT', quantity: 80, reference: 'DM-INV-301', actor_name: 'Alice (Demo)', actor_role: 'admin', created_at: isoDaysAgo(5) }
   ];
 
   const letterheads = [
@@ -460,21 +460,21 @@ export function createDemoSeed() {
       id: 1,
       action_type: 'CREATE',
       requested_by_id: 902,
-      requested_by_name: 'Priya Menon (Demo)',
+      requested_by_name: 'Alice (Demo)',
       requested_by_role: 'admin',
-      target_user_data: JSON.stringify({ name: 'Rohan Kulkarni (Demo)', username: 'rohan@cvs', role: 'cvs', role_title: 'Field Sales Executive' }),
+      target_user_data: JSON.stringify({ name: 'Olivia Grant (Demo)', username: 'olivia@cvs', role: 'cvs', role_title: 'Field Sales Executive' }),
       status: 'PENDING',
       created_at: isoDaysAgo(1)
     }
   ];
 
   const auditLogs = [
-    { id: 1, actor_id: 903, actor_name: 'Karthik Raj (Demo)', actor_role: 'cvs', action: 'CREATE', visit_id: 1001, school_name: 'Sunrise Public Academy', changed_fields: JSON.stringify([{ field: 'Outcome', from: 'None', to: 'Order Won' }]), timestamp: isoDaysAgo(2) },
-    { id: 2, actor_id: 902, actor_name: 'Priya Menon (Demo)', actor_role: 'admin', action: 'UPDATE', visit_id: 1004, school_name: 'Silverline Scholars School', changed_fields: JSON.stringify([{ field: 'Invoice Status', from: 'Unpaid', to: 'Partially Paid' }]), timestamp: isoDaysAgo(6) }
+    { id: 1, actor_id: 903, actor_name: 'Bob Miller (Demo)', actor_role: 'cvs', action: 'CREATE', visit_id: 1001, school_name: 'Sunrise Public Academy', changed_fields: JSON.stringify([{ field: 'Outcome', from: 'None', to: 'Order Won' }]), timestamp: isoDaysAgo(2) },
+    { id: 2, actor_id: 902, actor_name: 'Alice (Demo)', actor_role: 'admin', action: 'UPDATE', visit_id: 1004, school_name: 'Silverline Scholars School', changed_fields: JSON.stringify([{ field: 'Invoice Status', from: 'Unpaid', to: 'Partially Paid' }]), timestamp: isoDaysAgo(6) }
   ];
 
   const financialAuditLogs = [
-    { id: 1, entity_type: 'invoice', entity_id: 'DM-INV-301', actor_name: 'Priya Menon (Demo)', action: 'PAYMENT_RECORDED', details: 'Recorded ₹3,12,000 payment (Demo)', created_at: isoDaysAgo(16) }
+    { id: 1, entity_type: 'invoice', entity_id: 'DM-INV-301', actor_name: 'Alice (Demo)', action: 'PAYMENT_RECORDED', details: 'Recorded ₹3,12,000 payment (Demo)', created_at: isoDaysAgo(16) }
   ];
 
   return {
