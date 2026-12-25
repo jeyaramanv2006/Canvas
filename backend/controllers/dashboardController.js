@@ -1,6 +1,5 @@
 import { db } from '../database/db.js';
 
-// [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
 export const HIDE_REFRENS_FOR_PRESENTATION = false;
 
 export function calculateCommissionSlab(amount, newSchoolsCount = 0) {
@@ -378,7 +377,6 @@ export async function getCEOExecutiveMIS(req, res) {
   try {
     const visits = (await db.prepare('SELECT id, school_name, district, outcome_status, interest_level, product_interests, canvasser_id, canvasser_name, follow_up_date, contact_person, phone, created_at FROM visits').all()) || [];
     
-    // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
     const invSql = HIDE_REFRENS_FOR_PRESENTATION
       ? "SELECT id, school_name, district, canvasser_name, grand_total, paid_amount, outstanding_balance, due_date, created_at FROM invoices WHERE canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'"
       : "SELECT id, school_name, district, canvasser_name, grand_total, paid_amount, outstanding_balance, due_date, created_at FROM invoices";

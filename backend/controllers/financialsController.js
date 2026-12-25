@@ -1,7 +1,6 @@
 import nodemailer from 'nodemailer';
 import { db } from '../database/db.js';
 
-// [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
 export const HIDE_REFRENS_FOR_PRESENTATION = false;
 
 function extractDocumentId(req) {
@@ -383,7 +382,6 @@ export async function getQuotations(req, res) {
   try {
     const user = req.user;
     let query = 'SELECT * FROM quotations WHERE 1=1';
-    // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
     if (HIDE_REFRENS_FOR_PRESENTATION) {
       query += " AND canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'";
     }
@@ -566,7 +564,6 @@ export async function getProformaInvoices(req, res) {
   try {
     const user = req.user;
     let query = 'SELECT * FROM proforma_invoices WHERE 1=1';
-    // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
     if (HIDE_REFRENS_FOR_PRESENTATION) {
       query += " AND canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'";
     }
@@ -797,7 +794,6 @@ export async function getInvoices(req, res) {
   try {
     const user = req.user;
     let query = 'SELECT * FROM invoices WHERE 1=1';
-    // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
     if (HIDE_REFRENS_FOR_PRESENTATION) {
       query += " AND canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'";
     }
@@ -1285,7 +1281,6 @@ export async function deletePayment(req, res) {
 export async function getPayments(req, res) {
   try {
     let query = 'SELECT * FROM payments WHERE 1=1';
-    // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
     if (HIDE_REFRENS_FOR_PRESENTATION) {
       query += " AND invoice_id NOT LIKE 'A%' AND notes NOT LIKE '%Refrens%'";
     }
@@ -1308,7 +1303,6 @@ export async function getCFOAnalytics(req, res) {
     let invSql = 'SELECT id, school_name, district, canvasser_name, items, grand_total, paid_amount, outstanding_balance, due_date, created_at FROM invoices WHERE 1=1';
     let qtnSql = 'SELECT id FROM quotations WHERE 1=1';
     let paySql = 'SELECT id, amount, recorded_at FROM payments WHERE 1=1';
-    // [TEMPORARY PRESENTATION HIDE - TO BE REVERTED AFTER 1 HR]
     if (HIDE_REFRENS_FOR_PRESENTATION) {
       invSql += " AND canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'";
       qtnSql += " AND canvasser_name != 'Refrens Import' AND id NOT LIKE 'A%'";
@@ -1445,7 +1439,6 @@ export async function getCFOAnalytics(req, res) {
   }
 }
 
-// ── Batch 3: Clients & Prospects (CRM Suite) ──────────────────────────────
 export async function getClients(req, res) {
   try {
     const clients = await db.prepare('SELECT * FROM clients ORDER BY name ASC').all() || [];
@@ -1756,7 +1749,6 @@ export async function deleteClient(req, res) {
   }
 }
 
-// ── Batch 6: Vendors & Suppliers (Purchases & Expenses Suite) ───────────────
 export async function getVendors(req, res) {
   try {
     const vendors = await db.prepare('SELECT * FROM vendors ORDER BY name ASC').all() || [];
@@ -2103,7 +2095,6 @@ export async function deleteVendor(req, res) {
   }
 }
 
-// ── Batch 7: Purchases & Expenses Register & Grouped Items ──────────────────
 export async function getPurchases(req, res) {
   try {
     const rawBills = await db.prepare('SELECT * FROM purchase_bills ORDER BY expense_date DESC').all() || [];
@@ -2434,7 +2425,6 @@ export async function deletePurchase(req, res) {
   }
 }
 
-// ── Batch 8: Payout Receipts Register & Reconciliation ──────────────────
 export async function getPayouts(req, res) {
   try {
     const rawPayouts = await db.prepare('SELECT * FROM payout_receipts ORDER BY date DESC, id DESC').all() || [];

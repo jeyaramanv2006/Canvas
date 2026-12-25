@@ -130,28 +130,24 @@ app.delete(['/api/payments/:id', '/api/payments/*'], authenticateToken, financia
 app.get('/api/payments', authenticateToken, financialsController.getPayments);
 app.get('/api/cfo/analytics', authenticateToken, financialsController.getCFOAnalytics);
 
-// Clients & Prospects (Batch 3 Refrens CRM)
 app.get('/api/clients', authenticateToken, financialsController.getClients);
 app.get(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.getClientById);
 app.post('/api/clients', authenticateToken, financialsController.createClient);
 app.put(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.updateClient);
 app.delete(['/api/clients/:id', '/api/clients/*'], authenticateToken, financialsController.deleteClient);
 
-// Vendors & Suppliers (Batch 6 Refrens Purchases Suite)
 app.get(['/api/financials/vendors', '/api/vendors'], authenticateToken, financialsController.getVendors);
 app.get(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.getVendorById);
 app.post(['/api/financials/vendors', '/api/vendors'], authenticateToken, financialsController.createVendor);
 app.put(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.updateVendor);
 app.delete(['/api/financials/vendors/:id', '/api/financials/vendors/*', '/api/vendors/:id', '/api/vendors/*'], authenticateToken, financialsController.deleteVendor);
 
-// Purchases & Expenses Register & Grouped Items (Batch 7 Refrens Purchases Suite)
 app.get(['/api/financials/purchases', '/api/purchases'], authenticateToken, financialsController.getPurchases);
 app.get(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.getPurchaseById);
 app.post(['/api/financials/purchases', '/api/purchases'], authenticateToken, financialsController.createPurchase);
 app.put(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.updatePurchase);
 app.delete(['/api/financials/purchases/:id', '/api/financials/purchases/*', '/api/purchases/:id', '/api/purchases/*'], authenticateToken, financialsController.deletePurchase);
 
-// Payout Receipts & Reconciliation (Batch 8 Refrens Payouts Suite)
 app.get(['/api/financials/payouts', '/api/payouts'], authenticateToken, financialsController.getPayouts);
 app.get(['/api/financials/payouts/:id', '/api/financials/payouts/*', '/api/payouts/:id', '/api/payouts/*'], authenticateToken, financialsController.getPayoutById);
 app.post(['/api/financials/payouts', '/api/payouts'], authenticateToken, financialsController.createPayout);
