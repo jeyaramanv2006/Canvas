@@ -14,12 +14,15 @@ import DynamicDotGridBackground from './components/DynamicDotGridBackground';
 import { getHomeRoute } from './lib/rbac';
 import { getToken, setToken } from './api/client';
 import { mockApi } from './mockApi';
+import DemoBanner from './components/DemoBanner';
+import { isDemoMode, getDemoUser, exitDemoMode } from './demo/demoState';
 
 export const AuthContext = React.createContext(null);
 
 function App() {
   const [user, setUserState] = React.useState(() => {
     try {
+      if (isDemoMode()) return getDemoUser();
       const cached = localStorage.getItem('mg_current_user');
       return cached ? JSON.parse(cached) : null;
     } catch {
@@ -30,6 +33,13 @@ function App() {
   const [navDimmed, setNavDimmed] = React.useState(false);
 
   const setUser = React.useCallback((newUser) => {
+    if (isDemoMode()) {
+      if (!newUser) {
+        exitDemoMode();
+      }
+      setUserState(newUser);
+      return;
+    }
     if (newUser) {
       localStorage.setItem('mg_current_user', JSON.stringify(newUser));
       setUserState(newUser);
@@ -42,6 +52,11 @@ function App() {
 
   React.useEffect(() => {
     async function restoreSession() {
+      if (isDemoMode()) {
+        setUserState(getDemoUser());
+        setInitializing(false);
+        return;
+      }
       const token = getToken();
       if (token) {
         try {
@@ -75,6 +90,7 @@ function App() {
     <AuthContext.Provider value={{ user, setUser, setNavDimmed }}>
       <Router>
         <div className="min-h-screen bg-transparent text-white font-sans selection:bg-amber-400 selection:text-black relative isolate">
+          <DemoBanner />
           {!user ? <LoginTopographicBackground /> : <TopographicBackground dimmed={navDimmed} />}
           <ForcePasswordResetModal />
           <Routes>

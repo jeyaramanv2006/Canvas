@@ -11,6 +11,7 @@ import {
   Info
 } from 'lucide-react';
 import { BASE_URL, getToken } from '../api/client';
+import { isDemoMode } from '../demo/demoState';
 
 // Clean Markdown & structured item formatter
 function FormattedMessage({ text }) {
@@ -134,6 +135,22 @@ export default function GeminiChatAssistant() {
     ]);
 
     abortControllerRef.current = new AbortController();
+
+    if (isDemoMode()) {
+      const demoReply = `You're in **Demo Mode**, so I'm running offline with sample data (no calls to the live backend or Gemini).\n\nIn the live workspace, I can answer questions about your visits, invoices, follow-ups, master schools, and revenue directly from Neon PostgreSQL.`;
+      setMessages((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = {
+          role: 'assistant',
+          text: demoReply,
+          isStreaming: false,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        return next;
+      });
+      setIsStreaming(false);
+      return;
+    }
 
     try {
       const token = getToken();
