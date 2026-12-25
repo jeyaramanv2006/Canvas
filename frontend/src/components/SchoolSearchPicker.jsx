@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, Building2, MapPin, Check, Plus, X, Sparkles, Loader2 } from 'lucide-react';
-import { MASTER_SCHOOLS_DATABASE, TAMIL_NADU_DISTRICTS } from '../data/masterSchools';
+import { TAMIL_NADU_DISTRICTS } from '../data/masterSchools';
 import { mockApi } from '../mockApi';
 import { cn } from '../lib/utils';
 import AestheticSelect from './AestheticSelect';
@@ -68,20 +68,9 @@ export default function SchoolSearchPicker({
     ...TAMIL_NADU_DISTRICTS.map(d => ({ value: d, label: d }))
   ], []);
 
-  // Combine live database results with local database
+  // Filter live database results
   const filteredSchools = React.useMemo(() => {
     const cleanQ = query.trim().toLowerCase();
-    const localFiltered = MASTER_SCHOOLS_DATABASE.filter(s => {
-      const matchesDist = districtFilter === 'All' || s.district?.toLowerCase() === districtFilter.toLowerCase();
-      const matchesQ = !cleanQ || 
-        (s.school_name || '').toLowerCase().includes(cleanQ) || 
-        (s.area || '').toLowerCase().includes(cleanQ) ||
-        (s.block_or_cluster || '').toLowerCase().includes(cleanQ) ||
-        (s.id || '').toLowerCase().includes(cleanQ);
-      return matchesDist && matchesQ;
-    });
-
-    // Merge live database rows ahead of local static rows to prioritize newly verified additions
     const combined = [];
     const seenIds = new Set();
 
@@ -96,13 +85,6 @@ export default function SchoolSearchPicker({
       if (matchesDist && matchesQ) {
         seenIds.add(ls.id);
         combined.push(ls);
-      }
-    }
-
-    for (const loc of localFiltered) {
-      if (loc && loc.id && !seenIds.has(loc.id)) {
-        seenIds.add(loc.id);
-        combined.push(loc);
       }
     }
 

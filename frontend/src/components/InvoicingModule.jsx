@@ -302,207 +302,10 @@ function ExpandedLineItemsRow({ doc, lineItems, colSpan, showActionsColumn, acce
   );
 }
 
-// ── Initial Mock Data for Purchases & Expenses Suite (Pre-Batch 6/7/8 Integration) ─
-const INITIAL_VENDORS = [
-  { id: 'VND-0001', name: 'ACTIVE FOOT MART', industry: 'Footwear & Uniforms', phone: '+91 98401 23456', email: 'sales@activefootmart.in', country: 'IN', currency: 'INR', status: 'Active', lastComm: 'Nov 16, 2026' },
-  { id: 'VND-0002', name: 'EBI fashion', industry: 'socks manufacture', phone: '+91 91040 43036', email: 'care@refrens.com', country: 'IN', currency: 'INR', status: 'Active', lastComm: 'Feb 24, 2026' }
-];
-
-const INITIAL_PURCHASE_BILLS = [
-  {
-    id: 'A00001',
-    invoiceNumber: 'INV-2026-902',
-    vendorId: 'VND-0001',
-    vendorName: 'ACTIVE FOOT MART',
-    expenseDate: 'Nov 02, 2026',
-    dueDate: 'Nov 17, 2026',
-    paymentDate: 'Nov 16, 2026',
-    amount: 49980.00,
-    amountPaid: 25390.00,
-    dueAmount: 24590.00,
-    subtotal: 47600.00,
-    taxTotal: 2380.00,
-    taxName: 'GST',
-    status: 'Part Paid',
-    isOverdue: true,
-    expenditureType: 'Regular',
-    pettyExpenditure: 'No',
-    acceptanceStatus: '-',
-    emailStatus: 'Not Sent',
-    reverseCharge: 'No',
-    acknowledged: 'Yes',
-    workflowName: '-',
-    currentAssignee: '-',
-    currentStage: '-',
-    currentStatus: 'Pending',
-    scannedDocuments: '-',
-    tags: ['Footwear', 'Inventory'],
-    notes: 'Refrens recreation sample bill with WOMENS and MENS shoes breakdown',
-    groups: [
-      {
-        name: 'WOMENS',
-        items: [
-          { description: 'WOMENS SHOE', hsn: '6404', size: '5', gstRate: 5, quantity: 20, unit: 'PRS', rate: 280, amount: 5600.00, igst: 280.00, total: 5880.00 },
-          { description: 'WOMENS SHOE', hsn: '6404', size: '6', gstRate: 5, quantity: 24, unit: 'PRS', rate: 280, amount: 6720.00, igst: 336.00, total: 7056.00 },
-          { description: 'WOMENS SHOE', hsn: '6404', size: '7', gstRate: 5, quantity: 32, unit: 'PRS', rate: 280, amount: 8960.00, igst: 448.00, total: 9408.00 },
-          { description: 'WOMENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 30, unit: 'PRS', rate: 280, amount: 8400.00, igst: 420.00, total: 8820.00 }
-        ]
-      },
-      {
-        name: 'MENS',
-        items: [
-          { description: 'MENS SHOE', hsn: '6404', size: '7', gstRate: 5, quantity: 4, unit: 'PRS', rate: 280, amount: 1120.00, igst: 56.00, total: 1176.00 },
-          { description: 'MENS SHOE', hsn: '6404', size: '8', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280, amount: 2520.00, igst: 126.00, total: 2646.00 },
-          { description: 'MENS SHOE', hsn: '6404', size: '9', gstRate: 5, quantity: 19, unit: 'PRS', rate: 280, amount: 5320.00, igst: 266.00, total: 5586.00 },
-          { description: 'MENS SHOE', hsn: '6404', size: '10', gstRate: 5, quantity: 23, unit: 'PRS', rate: 280, amount: 6440.00, igst: 322.00, total: 6762.00 },
-          { description: 'MENS SHOE', hsn: '6404', size: '11', gstRate: 5, quantity: 9, unit: 'PRS', rate: 280, amount: 2520.00, igst: 126.00, total: 2646.00 }
-        ]
-      }
-    ]
-  },
-  {
-    id: 'A00002',
-    invoiceNumber: 'EBI-2026-441',
-    vendorId: 'VND-0002',
-    vendorName: 'EBI fashion',
-    expenseDate: 'Feb 18, 2026',
-    dueDate: 'Mar 05, 2026',
-    paymentDate: 'Feb 24, 2026',
-    amount: 85004.72,
-    amountPaid: 85004.72,
-    dueAmount: 0.00,
-    subtotal: 72037.90,
-    taxTotal: 12966.82,
-    taxName: 'GST',
-    status: 'Paid',
-    isOverdue: false,
-    expenditureType: 'Regular',
-    pettyExpenditure: 'No',
-    acceptanceStatus: 'Accepted',
-    emailStatus: 'Sent',
-    reverseCharge: 'No',
-    acknowledged: 'Yes',
-    workflowName: '-',
-    currentAssignee: '-',
-    currentStage: '-',
-    currentStatus: 'Approved',
-    scannedDocuments: 'INV_EBI_441.pdf',
-    tags: ['School Uniforms', 'Textiles'],
-    notes: 'Complete standard uniform consignment for academic season',
-    groups: [
-      {
-        name: 'PRIMARY UNIFORMS',
-        items: [
-          { description: 'Checked Cotton Shirts', hsn: '6205', size: '28', gstRate: 18, quantity: 150, unit: 'PCS', rate: 210, amount: 31500.00, igst: 5670.00, total: 37170.00 },
-          { description: 'Navy Blue Skirts/Shorts', hsn: '6204', size: '26', gstRate: 18, quantity: 150, unit: 'PCS', rate: 190, amount: 28500.00, igst: 5130.00, total: 33630.00 }
-        ]
-      },
-      {
-        name: 'ACCESSORIES',
-        items: [
-          { description: 'Custom School Ties', hsn: '6215', size: 'Standard', gstRate: 18, quantity: 150, unit: 'PCS', rate: 45, amount: 6750.00, igst: 1215.00, total: 7965.00 },
-          { description: 'Embroidered School Belt', hsn: '6217', size: '30', gstRate: 18, quantity: 150, unit: 'PCS', rate: 35.25, amount: 5287.90, igst: 951.82, total: 6239.72 }
-        ]
-      }
-    ]
-  },
-  {
-    id: 'A00003',
-    invoiceNumber: 'AML-26-880',
-    vendorId: 'VND-0003',
-    vendorName: 'Arvind Mills Ltd',
-    expenseDate: 'Oct 25, 2026',
-    dueDate: 'Nov 20, 2026',
-    paymentDate: 'Nov 10, 2026',
-    amount: 124500.00,
-    amountPaid: 95000.00,
-    dueAmount: 29500.00,
-    subtotal: 118571.43,
-    taxTotal: 5928.57,
-    taxName: 'GST',
-    status: 'Part Paid',
-    isOverdue: false,
-    expenditureType: 'Regular',
-    pettyExpenditure: 'No',
-    acceptanceStatus: 'Accepted',
-    emailStatus: 'Sent',
-    reverseCharge: 'No',
-    acknowledged: 'Yes',
-    workflowName: '-',
-    currentAssignee: '-',
-    currentStage: '-',
-    currentStatus: 'Pending',
-    scannedDocuments: '-',
-    tags: ['Raw Material', 'Fabric'],
-    notes: 'Bulk fabric material roll delivery for tailoring division',
-    groups: [
-      {
-        name: 'FABRICS',
-        items: [
-          { description: 'Poly-Cotton Shirting Fabric', hsn: '5208', size: 'MTR', gstRate: 5, quantity: 600, unit: 'MTR', rate: 115, amount: 69000.00, igst: 3450.00, total: 72450.00 },
-          { description: 'Heavy Suiting Fabric Navy Blue', hsn: '5515', size: 'MTR', gstRate: 5, quantity: 300, unit: 'MTR', rate: 165.24, amount: 49571.43, igst: 2478.57, total: 52050.00 }
-        ]
-      }
-    ]
-  }
-];
-
-const INITIAL_PAYOUTS = [
-  {
-    id: 'A00002',
-    receiptNo: 'A00002',
-    date: 'Nov 16, 2026',
-    vendorId: 'VND-0002',
-    vendorName: 'ACTIVE FOOT MART',
-    amount: 25390,
-    type: 'Payout',
-    status: 'Settled',
-    paymentMode: 'Bank Transfer',
-    referenceNo: 'AXIS-NEFT-99214481',
-    emailVendor: 'Not Sent',
-    taxName: 'GST',
-    notes: 'Settlement payout against shoe inventory bill INV-2026-902',
-    tags: ['Footwear', 'Batch-Settlement'],
-    linkedPurchases: [
-      {
-        purchaseId: 'A00001',
-        invoiceNumber: 'INV-2026-902',
-        billDate: 'Nov 15, 2026',
-        billAmount: 49980,
-        allocatedAmount: 25390,
-        remainingDue: 24590,
-        billStatus: 'Part Paid'
-      }
-    ]
-  },
-  {
-    id: 'A00001',
-    receiptNo: 'A00001',
-    date: 'Feb 24, 2026',
-    vendorId: 'VND-0001',
-    vendorName: 'EBI fashion',
-    amount: 85004.72,
-    type: 'Payout',
-    status: 'Advance',
-    paymentMode: 'NEFT',
-    referenceNo: 'HDFC-NEFT-44109282',
-    emailVendor: 'Not Sent',
-    taxName: 'GST',
-    notes: 'Advance payout disbursement for fabric and apparel run EBI-2026-081',
-    tags: ['Advance', 'Fabric'],
-    linkedPurchases: [
-      {
-        purchaseId: 'A00002',
-        invoiceNumber: 'EBI-2026-081',
-        billDate: 'Feb 23, 2026',
-        billAmount: 85004.72,
-        allocatedAmount: 85004.72,
-        remainingDue: 0,
-        billStatus: 'Paid'
-      }
-    ]
-  }
-];
+// ── Empty Defaults (live data is fetched from Neon PostgreSQL via API) ─────────
+const INITIAL_VENDORS = [];
+const INITIAL_PURCHASE_BILLS = [];
+const INITIAL_PAYOUTS = [];
 
 // ── Dynamic Sub-Tabs Configuration per Refrens Specification (PDF Pages 16-18) ─────
 const SUB_TABS_CONFIG = {
@@ -1631,8 +1434,8 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     setPayoutFormData({
       receipt_no: '',
       date: formatAppDate(new Date()),
-      vendor_name: displayVendors[0]?.name || 'ACTIVE FOOT MART',
-      vendor_id: displayVendors[0]?.id || 'VND-0002',
+      vendor_name: displayVendors[0]?.name || '',
+      vendor_id: displayVendors[0]?.id || '',
       amount: '',
       type: 'Payout',
       status: 'Settled',
@@ -1789,8 +1592,8 @@ export default function InvoicingModule({ currentUser, externalTab = null, hideS
     setPurchaseUseGroups(false);
     setPurchasePreviewTab(false);
     setPurchaseFormData({
-      vendor_name: displayVendors[0]?.name || 'ACTIVE FOOT MART',
-      vendor_id: displayVendors[0]?.id || 'VND-0001',
+      vendor_name: displayVendors[0]?.name || '',
+      vendor_id: displayVendors[0]?.id || '',
       invoice_number: '',
       expense_date: new Date().toISOString().split('T')[0],
       due_date: new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0],

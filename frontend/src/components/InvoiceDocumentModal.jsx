@@ -33,7 +33,6 @@ import { mockApi } from '../mockApi';
 import { cn, formatAppDate } from '../lib/utils';
 import { downloadSalesDocAsPdf } from '../lib/pdfExport';
 import { buildSalesDocumentA4Html } from '../lib/documentTemplates';
-import { searchMasterSchoolsLocal } from '../data/masterSchools';
 import AestheticSelect from './AestheticSelect';
 import AestheticDatePicker from './AestheticDatePicker';
 
@@ -187,11 +186,29 @@ export default function InvoiceDocumentModal({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Filter master schools matching typed school name
-  const matchingSchools = useMemo(() => {
-    if (!schoolName || schoolName.trim().length < 2) return [];
-    return searchMasterSchoolsLocal(schoolName, 'all', 10);
-  }, [schoolName]);
+  // Fetch matching master schools live from backend API
+  const [matchingSchools, setMatchingSchools] = useState([]);
+  useEffect(() => {
+    if (!isOpen || !schoolName || schoolName.trim().length < 2) {
+      setMatchingSchools([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await mockApi.getMasterSchools({ q: schoolName.trim(), limit: 10 });
+        if (active) {
+          setMatchingSchools(Array.isArray(res) ? res : (res?.schools || []));
+        }
+      } catch {
+        if (active) setMatchingSchools([]);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isOpen, schoolName]);
 
   const handleSelectMasterSchool = (school) => {
     setSchoolName(school.school_name || '');
