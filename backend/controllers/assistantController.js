@@ -27,7 +27,7 @@ function buildRoleBasedSchema(user = {}) {
   const isCLevelLimited = ['cfo', 'cso', 'cco'].includes(role);
 
   let schema = `
-You are the Canvass AI Assistant for the "Murugan Canvass" application.
+You are the Canvass AI Assistant for the "MG TheOne" application.
 Current user: ${userName} (Role: ${role.toUpperCase()}, User ID: ${userId || 'N/A'})
 Today's local date reference is: ${new Date().toISOString().split('T')[0]}.
 

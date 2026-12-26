@@ -32,7 +32,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // ── Health Check ─────────────────────────────────────────────────────────────
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'Murugan Canvass API Backend', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', service: 'MG TheOne API Backend', timestamp: new Date().toISOString() });
 });
 
 // ── Authentication Endpoints ─────────────────────────────────────────────────
@@ -208,7 +208,7 @@ const isMainModule = process.argv[1] && (process.argv[1].endsWith('server.js') |
 
 if (isMainModule && process.env.NODE_ENV !== 'test') {
   const server = app.listen(PORT, () => {
-    console.log(`🚀 Murugan Canvass Backend Server running on http://localhost:${PORT}`);
+    console.log(`🚀 MG TheOne Backend Server running on http://localhost:${PORT}`);
   });
 
   server.on('error', (err) => {

@@ -1,6 +1,6 @@
 /**
  * Role-Based Access Control (RBAC)
- * Murugan Canvass Platform
+ * MG TheOne Platform
  *
  * Roles:
  * 1. CEO   — ROLE_CEO / SUPER_ADMIN  — Global unrestricted

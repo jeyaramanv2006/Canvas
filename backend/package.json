@@ -1,7 +1,7 @@
 {
   "name": "canvas-backend",
   "version": "1.0.0",
-  "description": "Murugan Canvass REST API Backend with RBAC and Full Audit Trail",
+  "description": "MG TheOne REST API Backend with RBAC and Full Audit Trail",
   "main": "server.js",
   "type": "module",
   "scripts": {
