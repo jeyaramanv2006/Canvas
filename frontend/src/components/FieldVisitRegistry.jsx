@@ -656,7 +656,7 @@ export default function FieldVisitRegistry({ currentUser }) {
                           title="Inspect audit history"
                         >
                           <History className="w-3 h-3 text-white/30" />
-                          <span>({visit.edit_history?.length || 0})</span>
+                          <span>({visit.edit_count ?? visit.edit_history?.length ?? 0})</span>
                         </button>
                       </>
                     )}
@@ -838,7 +838,7 @@ export default function FieldVisitRegistry({ currentUser }) {
                     className="text-white/50 hover:text-amber-400 transition-colors flex items-center gap-1.5 cursor-pointer text-xs"
                   >
                     <History className="w-3.5 h-3.5" />
-                    <span>Edited by {selectedDetailVisit.last_edited_by_name} ({selectedDetailVisit.edit_history?.length || 0})</span>
+                    <span>Edited by {selectedDetailVisit.last_edited_by_name} ({selectedDetailVisit.edit_count ?? selectedDetailVisit.edit_history?.length ?? 0})</span>
                   </button>
                 )}
               </div>

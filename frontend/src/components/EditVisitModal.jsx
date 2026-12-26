@@ -512,7 +512,7 @@ export default function EditVisitModal({ isOpen, onClose, visit, onSave, onDelet
                 className="px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-amber-400 hover:text-amber-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
               >
                 <History className="w-4 h-4" />
-                <span>Audit Trail ({formData.edit_history?.length || 0})</span>
+                <span>Audit Trail ({formData.edit_count ?? formData.edit_history?.length ?? 0})</span>
               </button>
             </div>
 

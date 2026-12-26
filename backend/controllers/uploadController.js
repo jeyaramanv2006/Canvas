@@ -35,24 +35,16 @@ export async function uploadImage(req, res) {
           }
         });
       } catch (ikError) {
-        console.warn('⚠️ [ImageKit] Upload attempt encountered error, activating seamless fallback:', ikError.message);
+        console.error('⚠️ [ImageKit] Upload attempt failed:', ikError.message);
+        return res.status(502).json({
+          error: 'Cloud image upload failed. Please verify ImageKit credentials or retry.'
+        });
       }
     }
 
-    // Graceful fallback if ImageKit keys are not provided yet:
-    // Store compressed payload metadata so functionality does not fail
-    const sizeInBytes = Math.round((image.length * 3) / 4);
-    return res.json({
-      success: true,
-      storage: 'local_fallback',
-      attachment: {
-        id: `att-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-        name: fileName || `visit_photo_${Date.now()}.jpg`,
-        url: image, // compressed data URL
-        size: sizeInBytes,
-        type: 'image/jpeg',
-        uploadedAt: new Date().toISOString()
-      }
+    // Refuse silent Base64 storage in PostgreSQL to prevent database bloat
+    return res.status(502).json({
+      error: 'Cloud image storage (ImageKit) is not configured. Please set IMAGEKIT_* environment variables.'
     });
   } catch (error) {
     console.error('Image upload error:', error);

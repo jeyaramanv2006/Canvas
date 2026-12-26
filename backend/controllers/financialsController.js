@@ -257,19 +257,19 @@ export async function generateNextSequentialId(tableName, customPrefix = null, d
       return formatSequenceId(maxSeq + 1, systemPrefix);
     }
 
-    // Company format: e.g. ME-QTN-26-27/0001
-    const rows = await db.prepare(`SELECT id FROM ${tableName} WHERE id LIKE ?`).all(`${systemPrefix}/%`);
+    // Company format: e.g. ME-QTN-26-27/0001 (query only the highest existing ID)
+    const latestRow = await db.prepare(
+      `SELECT id FROM ${tableName} WHERE id LIKE ? ORDER BY LENGTH(id) DESC, id DESC LIMIT 1`
+    ).get(`${systemPrefix}/%`);
     let maxSeq = 0;
     const regex = new RegExp(`^${systemPrefix.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}/(\\d+)$`, 'i');
-    (rows || []).forEach(r => {
-      if (r && r.id) {
-        const match = r.id.match(regex);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (num > maxSeq) maxSeq = num;
-        }
+    if (latestRow && latestRow.id) {
+      const match = latestRow.id.match(regex);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxSeq) maxSeq = num;
       }
-    });
+    }
 
     return `${systemPrefix}/${String(maxSeq + 1).padStart(4, '0')}`;
   } catch (err) {

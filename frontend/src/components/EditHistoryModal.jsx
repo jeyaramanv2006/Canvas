@@ -1,9 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, History, User, Clock, ArrowRight, ShieldCheck, UserCheck } from 'lucide-react';
+import { mockApi } from '../mockApi';
 
 export default function EditHistoryModal({ isOpen, onClose, visit }) {
+  const [lazyHistory, setLazyHistory] = useState(null);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
   useEffect(() => {
     if (isOpen) {
       const originalOverflow = document.body.style.overflow;
@@ -14,9 +18,42 @@ export default function EditHistoryModal({ isOpen, onClose, visit }) {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    let active = true;
+    const hasInlineHistory = Array.isArray(visit?.edit_history) && visit.edit_history.length > 0;
+    const needsFetch = isOpen && visit?.id && !hasInlineHistory && (Number(visit?.edit_count) > 0 || Boolean(visit?.last_edited_by_name));
+
+    if (!isOpen) {
+      setLazyHistory(null);
+      setLoadingHistory(false);
+      return;
+    }
+
+    if (needsFetch) {
+      setLoadingHistory(true);
+      mockApi.getVisitById(visit.id)
+        .then(full => {
+          if (active && full && Array.isArray(full.edit_history)) {
+            setLazyHistory(full.edit_history);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingHistory(false);
+        });
+    } else {
+      setLazyHistory(null);
+      setLoadingHistory(false);
+    }
+
+    return () => { active = false; };
+  }, [isOpen, visit?.id, visit?.edit_count, visit?.last_edited_by_name]);
+
   if (!isOpen || !visit) return null;
 
-  const history = Array.isArray(visit.edit_history) ? visit.edit_history : [];
+  const history = Array.isArray(lazyHistory)
+    ? lazyHistory
+    : (Array.isArray(visit.edit_history) ? visit.edit_history : []);
 
   const modalContent = (
     <AnimatePresence>
@@ -36,7 +73,7 @@ export default function EditHistoryModal({ isOpen, onClose, visit }) {
               <div>
                 <h2 className="text-base sm:text-lg font-black text-white leading-tight tracking-tight">Edit &amp; Audit History</h2>
                 <p className="text-xs text-white/50 mt-0.5">
-                  {visit.school_name} • <span className="text-amber-400 font-bold">{history.length} revision{history.length === 1 ? '' : 's'}</span>
+                  {visit.school_name} • <span className="text-amber-400 font-bold">{loadingHistory ? 'Loading...' : `${history.length} revision${history.length === 1 ? '' : 's'}`}</span>
                 </p>
               </div>
             </div>

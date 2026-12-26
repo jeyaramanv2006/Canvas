@@ -28,10 +28,18 @@ A full-stack **canvassing tracker, CRM, and light ERP** that manages field canva
 
 - **Canvasser Management & Field Tracking:** Manage canvassers as scoped user accounts, log visits and follow-ups against a centralized customer/institution catalog, attach field photos, and monitor performance.
 - **Visit-to-Billing Pipeline:** Turn canvassing activity directly into Quotations, Proforma Invoices, Tax Invoices, and Payment Receipts with GST-compliant PDF generation in the browser via `pdfmake`.
-- **Purchase Bills, Vendors & Inventory:** Manage vendor profiles, record purchase bills, and maintain a digital stock ledger with item-level inventory movements (`/api/financials/inventory`).
-- **Role-Based Access & Approvals:** Scoped access for Executive (`ceo`, `cfo`, `cco`, `cso`), `admin`/`manager`, and `canvasser` (`cvs`) roles, with CEO approval queues for sensitive user and master-record changes.
-- **Field-Level Audit Trail:** `calculateVisitDiff` (`backend/utils/diff.js`) records actor, role, timestamp, and before/after values on every visit update.
-- **Executive MIS & Analytics:** Aggregated revenue, receivables aging brackets, commission calculations, and monthly velocity trends backed by targeted cache invalidation in `frontend/src/mockApi.js`.
+- **Purchase Bills, Vendors & Inventory:** Manage vendor profiles, record purchase bills, and maintain a digital stock ledger with item-level inventory movements.
+- **Role-Based Access & Approvals:** Scoped access for `Executive` (ceo, cfo, cco, cso), `admin/manager`, and `canvasser` (cvs) roles, with CEO maker-checker approval queues for sensitive user and master-record changes.
+- **Field-Level Audit Trail:** The audit section records actor, role, timestamp, and before/after values on every visit update.
+- **Executive MIS & Analytics:** Aggregated revenue, receivables aging brackets, commission calculations, and monthly velocity trends across dynamic client-side time scopes.
+
+## Engineering & Performance Highlights
+
+- **Smart Indexing & Debounced Search:** Multi-strategy PostgreSQL indexing (composite, partial, functional, and trigram) paired with debounced, bounded search queries keeps lookups fast as data scales.
+- **On-Demand Data Fetching:** List views return lightweight summaries and counts first, deferring heavy detail payloads until a user actually opens a record so screens render faster.
+- **Layered Caching & Response Compression:** Gzip HTTP compression, in-memory server caching with `304` ETag revalidation, and targeted client-side cache invalidation cut redundant network traffic.
+- **Serverless-Ready Database Lifecycle:** Short idle pool timeouts and lightweight production startup checks reduce cold-start latency and unnecessary database compute usage.
+- **Client-Offloaded PDFs & Lean Storage:** Generates vector PDFs in the browser to keep server CPU free, and blocks raw Base64 media from bloating the database.
 
 ## Prerequisites
 

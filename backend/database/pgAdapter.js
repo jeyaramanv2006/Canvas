@@ -9,7 +9,10 @@ export async function getPgPool() {
       connectionString: process.env.DATABASE_URL,
       ssl: {
         rejectUnauthorized: false
-      }
+      },
+      idleTimeoutMillis: 5000,
+      connectionTimeoutMillis: 10000,
+      max: 10
     });
 
     pool.on('error', (err) => {
@@ -477,7 +480,69 @@ export async function initPgDB() {
   }
 
   await runPgMigrations(p);
+  await ensurePerformanceIndexes(p);
   console.log('✅ Neon PostgreSQL schema initialized and verified.');
+}
+
+export async function verifyPgConnection() {
+  const p = await getPgPool();
+  if (!p) throw new Error('PostgreSQL Pool not initialized. DATABASE_URL is required.');
+  await p.query('SELECT 1');
+  console.log('⚡ Neon PostgreSQL connection verified (lightweight boot check).');
+}
+
+export async function ensurePerformanceIndexes(p) {
+  const indexQueries = [
+    // Visits
+    'CREATE INDEX IF NOT EXISTS idx_visits_canvasser_created ON visits(canvasser_id, created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_visits_district_created ON visits(district, created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_visits_outcome_interest ON visits(outcome_status, interest_level)',
+    'CREATE INDEX IF NOT EXISTS idx_visits_master_school ON visits(master_school_id) WHERE master_school_id IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS idx_visits_lower_school ON visits((LOWER(TRIM(school_name))))',
+    // Audit logs
+    'CREATE INDEX IF NOT EXISTS idx_audit_logs_visit_time ON audit_logs(visit_id, timestamp DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_audit_logs_actor ON audit_logs(actor_id)',
+    // Invoices
+    'CREATE INDEX IF NOT EXISTS idx_invoices_created ON invoices(created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_invoices_canvasser ON invoices(canvasser_id, created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_invoices_status_balance ON invoices(payment_status, outstanding_balance) WHERE outstanding_balance > 0',
+    'CREATE INDEX IF NOT EXISTS idx_invoices_visit_id ON invoices(visit_id) WHERE visit_id IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS idx_invoices_lower_school ON invoices((LOWER(TRIM(school_name))))',
+    // Quotations
+    'CREATE INDEX IF NOT EXISTS idx_quotations_created ON quotations(created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_quotations_canvasser ON quotations(canvasser_id, created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_quotations_visit_id ON quotations(visit_id) WHERE visit_id IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS idx_quotations_lower_school ON quotations((LOWER(TRIM(school_name))))',
+    // Proforma invoices
+    'CREATE INDEX IF NOT EXISTS idx_proforma_created ON proforma_invoices(created_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_proforma_quotation_id ON proforma_invoices(quotation_id) WHERE quotation_id IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS idx_proforma_lower_school ON proforma_invoices((LOWER(TRIM(school_name))))',
+    // Payments
+    'CREATE INDEX IF NOT EXISTS idx_payments_invoice_id ON payments(invoice_id)',
+    'CREATE INDEX IF NOT EXISTS idx_payments_recorded_at ON payments(recorded_at DESC)',
+    // Purchase bills & inventory movements
+    'CREATE INDEX IF NOT EXISTS idx_purchase_bills_vendor ON purchase_bills(vendor_id)',
+    'CREATE INDEX IF NOT EXISTS idx_purchase_bills_expense_date ON purchase_bills(expense_date DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_inventory_movements_item_created ON inventory_movements(inventory_id, created_at DESC)',
+    // Master schools composite index
+    'CREATE INDEX IF NOT EXISTS idx_master_schools_district_name ON master_schools(district, school_name)'
+  ];
+
+  for (const sql of indexQueries) {
+    try {
+      await p.query(sql);
+    } catch (err) {
+      console.warn('Index creation warning:', err.message);
+    }
+  }
+
+  // Optional trigram index for fast ILIKE/LIKE school name search
+  try {
+    await p.query('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+    await p.query('CREATE INDEX IF NOT EXISTS idx_master_schools_trgm_name ON master_schools USING gin (school_name gin_trgm_ops)');
+  } catch (err) {
+    console.warn('Optional pg_trgm index skipped:', err.message);
+  }
 }
 
 async function runPgMigrations(p) {

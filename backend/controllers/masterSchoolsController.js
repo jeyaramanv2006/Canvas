@@ -18,6 +18,12 @@ export async function getMasterSchools(req, res) {
 
     const isUnfilteredAll = !q && (!district || district.toLowerCase() === 'all') && (!zone || zone.toLowerCase() === 'all') && (!board || board.toLowerCase() === 'all') && (limit === 'all' || !limit);
     if (isUnfilteredAll && schoolsCache && (Date.now() - schoolsCacheTime < CACHE_TTL_MS)) {
+      const etag = `W/"schools-${schoolsCacheTime}-${schoolsCache.length}"`;
+      res.set('ETag', etag);
+      res.set('Cache-Control', 'no-cache');
+      if (req.headers['if-none-match'] === etag) {
+        return res.status(304).end();
+      }
       return res.json({
         total: schoolsCache.length,
         page: 1,

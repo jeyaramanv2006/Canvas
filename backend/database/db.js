@@ -1,4 +1,4 @@
-import { pgDb, initPgDB } from './pgAdapter.js';
+import { pgDb, initPgDB, verifyPgConnection } from './pgAdapter.js';
 
 export const db = pgDb;
 
@@ -9,5 +9,11 @@ export async function initDB() {
     console.error('Set DATABASE_URL in backend/.env (see backend/.env.example) and restart.');
     process.exit(1);
   }
+
+  // Skip cold-start DDL/migration storm in production unless explicitly requested
+  if (process.env.NODE_ENV === 'production' && process.env.RUN_MIGRATIONS !== 'true') {
+    return await verifyPgConnection();
+  }
+
   return await initPgDB();
 }

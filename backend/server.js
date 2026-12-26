@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import compression from 'compression';
 import dotenv from 'dotenv';
 import { initDB } from './database/db.js';
 import { authenticateToken, requireAdmin, requireCEO } from './middleware/auth.js';
@@ -22,6 +23,7 @@ const PORT = process.env.PORT || 5000;
 await initDB();
 
 // Middlewares
+app.use(compression());
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

@@ -11,8 +11,16 @@ function safeJsonParse(val, fallback = []) {
   }
 }
 
-function formatVisitRow(row, auditLogs = []) {
+function formatVisitRow(row, auditLogs = [], editCountOverride = null) {
   if (!row) return null;
+  const formattedHistory = (auditLogs || []).map(log => ({
+    id: `EDT-${log.id}`,
+    editor_name: log.actor_name,
+    editor_role: log.actor_role,
+    action: log.action,
+    timestamp: log.timestamp,
+    changes: safeJsonParse(log.changed_fields, [])
+  }));
   return {
     ...row,
     is_from_master_db: Boolean(row.is_from_master_db),
@@ -25,14 +33,8 @@ function formatVisitRow(row, auditLogs = []) {
     verified_by_name: row.verified_by_name || null,
     verified_at: row.verified_at || null,
     verification_notes: row.verification_notes || '',
-    edit_history: (auditLogs || []).map(log => ({
-      id: `EDT-${log.id}`,
-      editor_name: log.actor_name,
-      editor_role: log.actor_role,
-      action: log.action,
-      timestamp: log.timestamp,
-      changes: safeJsonParse(log.changed_fields, [])
-    }))
+    edit_count: editCountOverride !== null ? Number(editCountOverride) : formattedHistory.length,
+    edit_history: formattedHistory
   };
 }
 
@@ -78,19 +80,34 @@ export async function getVisits(req, res) {
 
     const rows = await db.prepare(query).all(...params);
 
-    // Fetch audit logs ONLY for matching visits returned
+    const includeHistory = req.query.include_history === 'true';
+
+    // Avoid eager transfer of all audit_logs JSON diffs on list queries.
+    // Return lightweight edit_count by default; full history is fetched lazily via GET /api/visits/:id.
     const auditMap = {};
+    const editCountMap = {};
     if (rows && rows.length > 0) {
       const visitIds = rows.map(r => r.id);
       const placeholders = visitIds.map(() => '?').join(',');
-      const logs = await db.prepare(`SELECT * FROM audit_logs WHERE visit_id IN (${placeholders}) ORDER BY timestamp DESC`).all(...visitIds);
-      for (const log of (logs || [])) {
-        if (!auditMap[log.visit_id]) auditMap[log.visit_id] = [];
-        auditMap[log.visit_id].push(log);
+      if (includeHistory) {
+        const logs = await db.prepare(`SELECT * FROM audit_logs WHERE visit_id IN (${placeholders}) ORDER BY timestamp DESC`).all(...visitIds);
+        for (const log of (logs || [])) {
+          if (!auditMap[log.visit_id]) auditMap[log.visit_id] = [];
+          auditMap[log.visit_id].push(log);
+        }
+      } else {
+        const counts = await db.prepare(`SELECT visit_id, COUNT(*) AS cnt FROM audit_logs WHERE visit_id IN (${placeholders}) GROUP BY visit_id`).all(...visitIds);
+        for (const c of (counts || [])) {
+          editCountMap[c.visit_id] = Number(c.cnt) || 0;
+        }
       }
     }
 
-    const visits = (rows || []).map(r => formatVisitRow(r, auditMap[r.id] || []));
+    const visits = (rows || []).map(r =>
+      includeHistory
+        ? formatVisitRow(r, auditMap[r.id] || [])
+        : formatVisitRow(r, [], editCountMap[r.id] || 0)
+    );
     return res.json(visits);
   } catch (error) {
     console.error('getVisits error:', error);

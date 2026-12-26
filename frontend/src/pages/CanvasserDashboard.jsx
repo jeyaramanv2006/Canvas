@@ -1563,7 +1563,7 @@ export default function CanvasserDashboard() {
                                   title="Inspect audit history"
                                 >
                                   <History className="w-3 h-3 text-white/30" />
-                                  <span>Edited by {visit.last_edited_by_name} ({visit.edit_history?.length || 0})</span>
+                                  <span>Edited by {visit.last_edited_by_name} ({visit.edit_count ?? visit.edit_history?.length ?? 0})</span>
                                 </button>
                               </>
                             )}
